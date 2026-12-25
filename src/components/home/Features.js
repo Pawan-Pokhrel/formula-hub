@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/common/IntentLink';
 import { useRef } from 'react';
 import {
 	FaCarSide,
@@ -84,7 +84,6 @@ function FeatureCard({ item }) {
 		<Link
 			ref={cardRef}
 			href={item.href}
-			prefetch={true}
 			onMouseMove={handleMouseMove}
 			onMouseLeave={handleMouseLeave}
 			style={{ '--glow-x': '50%', '--glow-y': '50%' }}
@@ -128,7 +127,6 @@ export default function Features() {
 					</div>
 					<Link
 						href="/dashboard"
-						prefetch={true}
 						className="inline-flex cursor-pointer w-fit items-center rounded-full border border-white/15 bg-white/3 px-5 py-2 text-sm font-bold text-zinc-200 transition-colors hover:border-red-500/40 hover:bg-red-600/10"
 					>
 						Go to workspace

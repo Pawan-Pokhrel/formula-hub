@@ -4,7 +4,7 @@
 import CachedAvatarImage from '@/components/common/CachedAvatarImage';
 import { useAuth } from '@/providers/AuthProvider';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/IntentLink';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -205,7 +205,6 @@ export default function Navbar() {
 					<div className="flex items-center gap-1 rounded-2xl border border-white/10 bg-white/5 p-1.5 backdrop-blur-xl">
 						<Link
 							href="/dashboard"
-							prefetch={true}
 							onMouseEnter={collapseHoverMenu}
 							className={desktopLinkClass(
 								isRouteActive(pathname, '/dashboard')
@@ -241,7 +240,6 @@ export default function Navbar() {
 											<Link
 												key={item.href}
 												href={item.href}
-												prefetch={true}
 												onClick={() => {
 													setMegaMenuOpen(null);
 												}}
@@ -265,7 +263,6 @@ export default function Navbar() {
 
 						<Link
 							href="/drivers"
-							prefetch={true}
 							onMouseEnter={() => openHoverMenu('drivers')}
 							className={desktopLinkClass(isRouteActive(pathname, '/drivers'))}
 						>
@@ -279,7 +276,6 @@ export default function Navbar() {
 
 						<Link
 							href="/teams"
-							prefetch={true}
 							onMouseEnter={() => openHoverMenu('teams')}
 							className={desktopLinkClass(isRouteActive(pathname, '/teams'))}
 						>
@@ -297,7 +293,6 @@ export default function Navbar() {
 								<Link
 									key={item.href}
 									href={item.href}
-									prefetch={true}
 									onMouseEnter={collapseHoverMenu}
 									onClick={(event) => handleProtectedNavigation(event, item)}
 									className={desktopLinkClass(active)}
@@ -333,7 +328,6 @@ export default function Navbar() {
 														<Link
 															key={driver.slug}
 															href={`/drivers/${driver.slug}`}
-															prefetch={true}
 															onClick={() => {
 																setMegaMenuOpen(null);
 															}}
@@ -372,7 +366,6 @@ export default function Navbar() {
 												<Link
 													key={team.id}
 													href={`/teams/${team.slug}`}
-													prefetch={true}
 													onClick={() => {
 														setMegaMenuOpen(null);
 													}}
@@ -477,14 +470,12 @@ export default function Navbar() {
 										'bg-white/10 text-white'
 									:	'text-gray-200 hover:text-white hover:bg-white/10'
 								}`}
-								prefetch={true}
 							>
 								Login
 							</Link>
 							<Link
 								href="/register"
 								className="bg-linear-to-r from-red-600 to-red-700 px-4 py-2 rounded-full font-bold text-white hover:from-red-500 hover:to-red-600 transition-all duration-300 shadow-lg shadow-red-600/20 hover:shadow-red-600/30 cursor-pointer"
-								prefetch={true}
 							>
 								Register
 							</Link>
@@ -525,7 +516,6 @@ export default function Navbar() {
 								<Link
 									key={item.href}
 									href={item.href}
-									prefetch={true}
 									onClick={(event) => {
 										handleProtectedNavigation(event, item);
 										if (!event.defaultPrevented) setIsOpen(false);
@@ -576,7 +566,6 @@ export default function Navbar() {
 						:	<>
 								<Link
 									href="/login"
-									prefetch={true}
 									onClick={() => setIsOpen(false)}
 									className={`px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 text-center bg-white/8 mb-1 cursor-pointer ${
 										isRouteActive(pathname, '/login') ?
@@ -588,7 +577,6 @@ export default function Navbar() {
 								</Link>
 								<Link
 									href="/register"
-									prefetch={true}
 									onClick={() => setIsOpen(false)}
 									className="mt-1 bg-linear-to-r from-red-600 to-red-700 px-4 py-2.5 rounded-xl font-bold text-white hover:from-red-500 hover:to-red-600 transition-all duration-300 text-center cursor-pointer"
 								>

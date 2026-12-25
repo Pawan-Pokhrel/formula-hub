@@ -22,7 +22,7 @@ import {
 } from '@/lib/compare/compare';
 import { useAuth } from '@/providers/AuthProvider';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/IntentLink';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -3251,7 +3251,6 @@ export default function DriverComparisonPageClient() {
 												<Link
 													key={l.href}
 													href={l.href}
-													prefetch={true}
 													className="flex items-center justify-between rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-white/55 transition hover:bg-white/6 hover:text-white"
 												>
 													<span>{l.label}</span>

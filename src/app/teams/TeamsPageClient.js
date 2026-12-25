@@ -5,7 +5,7 @@ import {
 	getDriverStandings,
 } from '@/lib/api/standingsApi';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/IntentLink';
 import { useEffect, useMemo, useState } from 'react';
 import { FaTrophy } from 'react-icons/fa';
 import { CURRENT_DRIVERS, getDriverCardImage } from '@/lib/drivers';

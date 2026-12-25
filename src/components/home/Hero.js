@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/IntentLink';
 import { FaArrowRight } from 'react-icons/fa';
 import MouseGlow from './MouseGlow';
 
@@ -56,7 +56,6 @@ export default function Hero() {
 					<div className="max-w-4xl mt-12 flex flex-wrap items-center gap-4 animate-fade-in [animation-delay:320ms]">
 						<Link
 							href="/dashboard"
-							prefetch={true}
 							className="group inline-flex cursor-pointer items-center gap-2 rounded-full bg-linear-to-r from-red-600 to-red-700 px-8 py-4 text-sm font-bold uppercase tracking-widest text-white shadow-[0_0_40px_rgba(220,38,38,0.4)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_0_60px_rgba(220,38,38,0.6)]"
 						>
 							Open Dashboard
@@ -68,7 +67,6 @@ export default function Hero() {
 
 						<Link
 							href="/register"
-							prefetch={true}
 							className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/5 backdrop-blur-md px-8 py-4 text-sm font-bold uppercase tracking-widest text-zinc-100 transition-all duration-300 hover:-translate-y-1 hover:border-red-500/50 hover:bg-red-600/20"
 						>
 							Create Account
@@ -76,7 +74,6 @@ export default function Hero() {
 
 						<Link
 							href="/schedule"
-							prefetch={true}
 							className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-500/35 bg-red-600/10 px-6 py-4 text-sm font-bold uppercase tracking-widest text-red-100 transition-all duration-300 hover:-translate-y-1 hover:bg-red-600/20"
 						>
 							Race Schedule
@@ -84,7 +81,6 @@ export default function Hero() {
 
 						<Link
 							href="/standings"
-							prefetch={true}
 							className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-red-500/35 bg-red-600/10 px-6 py-4 text-sm font-bold uppercase tracking-widest text-red-100 transition-all duration-300 hover:-translate-y-1 hover:bg-red-600/20"
 						>
 							Standings

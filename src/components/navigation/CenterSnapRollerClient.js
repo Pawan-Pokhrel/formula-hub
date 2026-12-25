@@ -99,31 +99,12 @@ export default function CenterSnapRollerClient({ items, activeId, ariaLabel }) {
 		return () => window.removeEventListener('resize', handleResize);
 	}, [activeIndex]);
 
-	useEffect(() => {
-		if (!safeItems.length || typeof router.prefetch !== 'function') return;
-
-		const prefetchAll = () => {
-			safeItems.forEach((item) => {
-				if (!item?.href || item.href === pathname) return;
-				router.prefetch(item.href);
-			});
-		};
-
-		if (typeof window === 'undefined') {
-			prefetchAll();
-			return;
-		}
-
-		if (typeof window.requestIdleCallback === 'function') {
-			const idleId = window.requestIdleCallback(() => prefetchAll());
-			return () => window.cancelIdleCallback?.(idleId);
-		}
-
-		const timer = window.setTimeout(prefetchAll, 120);
-		return () => window.clearTimeout(timer);
-	}, [safeItems, pathname, router]);
-
 	if (!safeItems.length) return null;
+
+	// Only the page someone is reaching for, not the whole strip.
+	function prefetch(item) {
+		if (item.href && item.href !== pathname) router.prefetch(item.href);
+	}
 
 	function navigateToIndex(index) {
 		const item = safeItems[index];
@@ -248,6 +229,8 @@ export default function CenterSnapRollerClient({ items, activeId, ariaLabel }) {
 									itemRefs.current[index] = node;
 								}}
 								onClick={() => handleItemClick(index)}
+								onPointerEnter={() => prefetch(item)}
+								onFocus={() => prefetch(item)}
 								className={styles.item}
 								style={{
 									width: `${ITEM_WIDTH_PX}px`,

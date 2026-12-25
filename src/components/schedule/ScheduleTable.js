@@ -6,7 +6,7 @@ import {
 	getTelemetrySessionSnapshot,
 } from '@/lib/api/scheduleApi';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/IntentLink';
 import { Fragment, useState } from 'react';
 import { FaChevronDown } from 'react-icons/fa';
 import { getCircuitDrawing, getCountryCode } from '@/lib/circuits';

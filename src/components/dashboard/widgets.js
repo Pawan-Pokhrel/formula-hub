@@ -4,7 +4,7 @@ import { parseRaceDateTime } from '@/components/schedule/scheduleHelpers';
 import { getTelemetrySessionSnapshot } from '@/lib/api/scheduleApi';
 import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/IntentLink';
 import { useEffect, useMemo, useState } from 'react';
 import {
 	FaChevronRight,

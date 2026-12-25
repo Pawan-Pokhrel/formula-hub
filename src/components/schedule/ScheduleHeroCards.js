@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/IntentLink';
 import { FaCalendarAlt, FaMapMarkerAlt, FaTrophy } from 'react-icons/fa';
 
 import { parseRaceDateTime } from './scheduleHelpers';

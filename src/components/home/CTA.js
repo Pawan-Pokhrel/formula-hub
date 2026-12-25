@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/common/IntentLink';
 import { FaArrowRight } from 'react-icons/fa';
 import RevealOnScroll from './RevealOnScroll';
 
@@ -24,7 +24,6 @@ export default function CTA() {
 					<div className="mt-8 flex flex-wrap gap-3">
 						<Link
 							href="/register"
-							prefetch={true}
 							className="group inline-flex items-center gap-2 rounded-full bg-red-600 px-6 py-3 text-sm font-bold tracking-wide text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-red-500 hover:shadow-[0_0_20px_rgba(220,38,38,0.4)]"
 						>
 							Create free account
@@ -35,7 +34,6 @@ export default function CTA() {
 						</Link>
 						<Link
 							href="/predict"
-							prefetch={true}
 							className="inline-flex items-center rounded-full border border-white/35 bg-white/10 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/20"
 						>
 							Try lap predictor

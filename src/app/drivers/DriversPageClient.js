@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/IntentLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FaArrowRight, FaChevronDown, FaSearch } from 'react-icons/fa';
 import { getDriverStandings } from '@/lib/api/standingsApi';

@@ -1,7 +1,7 @@
 import CenterSnapRollerClient from '@/components/navigation/CenterSnapRollerClient';
 import { getCareers } from '@/lib/api/driverCareerApi';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/common/IntentLink';
 import { notFound } from 'next/navigation';
 import { FaArrowLeft, FaArrowRight, FaBalanceScale } from 'react-icons/fa';
 import SeasonStats from '@/components/standings/SeasonStats';
@@ -224,7 +224,6 @@ export default async function DriverDetailPage({ params }) {
 			<div className="relative z-10 max-w-[1300px] mx-auto pb-12 animate-fade-in">
 				<Link
 					href="/drivers"
-					prefetch={true}
 					className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white transition-colors mb-5"
 				>
 					<FaArrowLeft className="text-red-500" />
@@ -325,7 +324,6 @@ export default async function DriverDetailPage({ params }) {
 							<div className="mt-6 inline-flex flex-wrap items-center gap-3">
 								<Link
 									href={compareHref}
-									prefetch={true}
 									className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-black/18 px-5 py-2.5 text-sm font-bold text-white hover:bg-black/28 transition-colors"
 								>
 									<FaBalanceScale className="text-xs" />
