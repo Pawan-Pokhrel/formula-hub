@@ -26,7 +26,8 @@ function fromAddress() {
 
 /**
  * One race for its four pages: the data, the clock and the chosen cars stay the same when you
- * move between Replay, Laps, Strategy and Forecast.
+ * move between Replay, Laps, Strategy and Forecast. `race` becomes a new object whenever more of
+ * it has loaded; `replay` is the same race and never changes, for work that must start only once.
  */
 export function RaceProvider({ year, round, row, children }) {
 	const { isAuthenticated } = useAuth();
@@ -44,12 +45,15 @@ export function RaceProvider({ year, round, row, children }) {
 		const wanted = fromAddress();
 		(async () => {
 			try {
-				let want = () => {};
-				const loading = loadRace(year, round, { signal: stop.signal, start: wanted.second, onPart: () => setState((now) => (now.race ? { ...now, parts: (now.parts ?? 0) + 1 } : now)) });
-				const { race, rest, want: ask } = await loading;
-				want = ask;
+				const startOf = (race) => wanted.second || (wanted.lap > 1 ? Math.ceil(race.lapStarts[Math.min(wanted.lap, race.totalLaps) - 1] ?? 0) : 0);
+				const { race, rest, want } = await loadRace(year, round, {
+					signal: stop.signal,
+					start: startOf,
+					// More of the race is known: a new object, so everything that asked it asks again.
+					onPart: () => setState((now) => (now.race ? { ...now, race: { ...now.race } } : now)),
+				});
 				clock = createClock({ end: race.end, isLoaded: race.isLoaded });
-				const start = wanted.second || (wanted.lap > 1 ? Math.ceil(race.lapStarts[Math.min(wanted.lap, race.totalLaps) - 1] ?? 0) : 0);
+				const start = startOf(race);
 				if (start) clock.seek(start);
 				let seeks = -1;
 				clock.subscribe(() => {
@@ -59,7 +63,7 @@ export function RaceProvider({ year, round, row, children }) {
 				});
 				want(clock.time);
 				setChosen(wanted.cars.filter((car) => race.cars.includes(car)).slice(0, MAX_CHOSEN));
-				setState({ phase: 'ready', race, clock, parts: 1 });
+				setState({ phase: 'ready', race, replay: race, clock });
 				rest.catch((error) => {
 					if (!stop.signal.aborted) setState((now) => ({ ...now, partError: error }));
 				});
@@ -78,18 +82,18 @@ export function RaceProvider({ year, round, row, children }) {
 		setAttempt((n) => n + 1);
 	}, []);
 
-	const { race, phase } = state;
+	const { replay, phase } = state;
 	useEffect(() => {
 		if (phase !== 'ready' || !isAuthenticated) return;
 		logActivity(null, {
 			activity_type: 'Simulation',
-			title: `Race replay: ${race.name}`,
-			subtitle: `${race.year}, round ${race.round}`,
+			title: `Race replay: ${replay.name}`,
+			subtitle: `${replay.year}, round ${replay.round}`,
 			image_url: null,
-			color_hex: race.drivers[race.grid[0]]?.color,
-			reference_url: `/races/${race.year}/${race.round}/replay`,
+			color_hex: replay.drivers[replay.grid[0]]?.color,
+			reference_url: `/races/${replay.year}/${replay.round}/replay`,
 		}).catch(() => {}); // the list of recent races is not worth an error message
-	}, [phase, isAuthenticated, race]);
+	}, [phase, isAuthenticated, replay]);
 
 	/** Follows this car; pressed again, or without a car, nobody. */
 	const choose = useCallback((car) => {

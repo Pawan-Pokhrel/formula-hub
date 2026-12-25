@@ -1,5 +1,6 @@
+import Link from '@/components/common/IntentLink';
 import TyreRing from '@/components/ui/TyreRing';
-import { compareWords, opinions, percent, TYRE_WORDS } from '@/lib/race/calls';
+import { compareWords, opinions, percent } from '@/lib/race/calls';
 
 const say = (one, lap) => {
 	if (!one.stop) return 'Stay out';
@@ -34,11 +35,16 @@ export default function Opinions({ race, answer, rules, model, name }) {
 						</p>
 						<p className="text-[13px] text-text-2 max-sm:order-last">
 							{one.how}
-							{one.sure !== null && one.sure !== undefined && (one.id === 'model' && one.tyre ? `. ${percent(one.sure)} sure of ${TYRE_WORDS[one.tyre]}` : one.id === 'engineer' ? `. ${percent(one.sure)} to finish ahead` : '')}
+							{one.sure !== null && one.sure !== undefined && one.id === 'engineer' && `. ${percent(one.sure)} to finish ahead`}
 						</p>
 					</li>
 				))}
 			</ul>
+			{facts && (
+				<p className="mt-4 text-[13px] text-text-2">
+					Take the trained model with care: on races it had never seen, it was no better at naming the stop than a fixed guess. <Link href="/models" className="font-semibold text-white underline underline-offset-4">Its marks</Link>
+				</p>
+			)}
 			{looked && (
 				<details className="mt-4 text-[15px]">
 					<summary className="inline-flex min-h-9 cursor-pointer items-center rounded-lg px-2 text-sm font-semibold text-white/85 hover:text-white">What the trained model looked at</summary>

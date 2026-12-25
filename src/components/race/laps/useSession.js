@@ -8,7 +8,7 @@ import { useRace } from '../RaceProvider';
 
 /** The race or another session of the weekend: { session, error, retry } while it loads. */
 export function useSession(name) {
-	const { race, phase, year, round } = useRace();
+	const { replay: race, phase, year, round } = useRace();
 	const [state, setState] = useState({});
 	const [attempt, setAttempt] = useState(0);
 	const key = `${name}-${phase}-${attempt}`;
@@ -65,7 +65,7 @@ export function useWeekend() {
 
 /** Speed traces of this race, or null when the source has none. */
 export function useTraces(wanted) {
-	const { race } = useRace();
+	const { replay: race } = useRace();
 	const [traces, setTraces] = useState(null);
 	const has = wanted && race?.header.traces;
 	useEffect(() => {

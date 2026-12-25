@@ -1,53 +1,18 @@
 import api from './api';
 
-/**
- * Fetch model metadata (drivers, teams, circuits, compounds).
- */
-export const getPredictionMetadata = async () => {
-	const response = await api.get('/prediction/metadata');
-	if (response.data.success) {
-		return response.data.data;
-	}
-	throw new Error(
-		response.data.message || 'Failed to fetch prediction metadata'
-	);
-};
+/** Every next lap of a race as the model sees it: { laps: { HAM: { 6: 83.277 } }, evaluation }. */
+export const getForecast = async (year, round, signal) => (await api.get(`/prediction/race/${year}/${round}`, { signal })).data.data;
 
-/**
- * Submit a prediction request and return the result.
- */
-export const predictLapTime = async (inputs) => {
-	const response = await api.post('/prediction/predict', inputs);
-	if (response.data.success) {
-		return response.data.data;
-	}
-	throw new Error(response.data.message || 'Prediction failed');
-};
+/** One lap from numbers you typed. */
+export const predictLapTime = async (inputs, signal) => (await api.post('/prediction/predict', inputs, { signal })).data.data;
 
-/**
- * Simulate a historical race lap-by-lap and predict the next lap.
- */
-export const simulateRacePredictions = async ({
-	year,
-	round,
-	start_lap = 4,
-	end_lap,
-	drivers,
-	circuit,
-}) => {
-	const payload = {
-		year,
-		round,
-		start_lap,
-	};
-
-	if (end_lap != null && end_lap !== '') payload.end_lap = end_lap;
-	if (drivers?.length) payload.drivers = drivers;
-	if (circuit) payload.circuit = circuit;
-
-	const response = await api.post('/prediction/simulate-race', payload, { timeout: 120000 });
-	if (response.data.success) {
-		return response.data.data;
-	}
-	throw new Error(response.data.message || 'Replay simulation failed');
-};
+let card = null;
+/** How good each model is, on races it did not learn from. Asked for once. */
+export const getScorecard = () =>
+	(card ??= api.get('/models/scorecard').then(
+		(answer) => answer.data.data,
+		(error) => {
+			card = null;
+			throw error;
+		}
+	));

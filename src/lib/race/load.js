@@ -24,7 +24,10 @@ async function get(url, signal) {
 	return response;
 }
 
-/** The race with its first minutes: enough to play. `onPart` hears about the rest. */
+/**
+ * The race with the minutes around `start` (a second, or a function that finds it in the race):
+ * enough to play. `onPart` hears about the rest.
+ */
 export async function loadRace(year, round, { signal, start = 0, onPart }) {
 	const header = await (await get(replayUrl(year, round), signal)).json();
 	if (header.format !== FORMAT) throw new Error('This replay is newer than the page. Reload the page.');
@@ -36,7 +39,7 @@ export async function loadRace(year, round, { signal, start = 0, onPart }) {
 		race.add(part, await (await get(fileUrl(race, `${part}.bin`), signal)).arrayBuffer());
 		onPart?.();
 	};
-	let wanted = partOf(header, start);
+	let wanted = partOf(header, Math.min(typeof start === 'function' ? start(race) : start, header.seconds - 1));
 	await load(wanted);
 
 	const rest = (async () => {

@@ -11,7 +11,7 @@ const REACH = { mouse: 16, touch: 28, pen: 20 };
 
 /** The circuit with every car on it. Press a car to follow it. */
 export default function TrackMap({ battle, follow, insets }) {
-	const { race, clock, car, choose } = useRace();
+	const { replay: race, clock, car, choose } = useRace();
 	const { calm } = useMotion();
 	const box = useRef(null);
 	const back = useRef(null);

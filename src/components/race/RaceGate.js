@@ -57,7 +57,7 @@ export function Missing() {
 					<>
 						<h2 className="text-xl font-bold">This race hasn’t happened yet</h2>
 						<p className="max-w-md text-[15px] text-text-2">{row.date ? `It starts on ${DAY.format(new Date(row.date))}.` : 'The date is not set.'} The replay can be prepared a few hours after the finish.</p>
-						<Button href="/schedule">See the calendar</Button>
+						<Button href="/races">See the calendar</Button>
 					</>
 				: !possible ?
 					<>
@@ -79,7 +79,7 @@ export function Missing() {
 						{isAuthenticated ?
 							<Button look="red" onClick={start}>{error ? 'Try again' : 'Prepare this race'}</Button>
 						:	<Button look="red" href={loginHref(path)}>Sign in to prepare it</Button>}
-						<Button look="quiet" href="/schedule">Choose another race</Button>
+						<Button look="quiet" href="/races">Choose another race</Button>
 					</>
 				}
 			</div>
