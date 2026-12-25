@@ -7,6 +7,11 @@ function stopped(info) {
 	return ['DNF', 'DNS'].includes(info?.status) || (info?.status === 'DSQ' && info.retired_at_sec != null);
 }
 
+/** Whether the replay knows when each car crossed the line. Older ones only know the winner. */
+export function hasLineTimes(data) {
+	return Object.values(data?.strategy_driver_laps || {}).some((rows) => rows.at(-1)?.end_sec != null);
+}
+
 /**
  * `{ HAM: 5588 }`: the first replay second at which each car has taken the flag.
  * A car disqualified after the race took the flag too; one that stopped did not.
@@ -41,11 +46,13 @@ export function gapAtLine(entry, info, totalLaps) {
 
 /**
  * The official podium, and the cars placed lower in the result than at the line
- * (time penalties, mostly, but the data does not say why).
+ * (time penalties, mostly, but the data does not say why). Without line times
+ * the gaps and the order at the line are not known, so only the result is given.
  */
 export function raceResult(data, finalBoard) {
 	const totalLaps = data?.info?.total_laps;
 	const drivers = data?.drivers || {};
+	const timed = hasLineTimes(data);
 	const atLine = (finalBoard || []).filter((entry) => entry.finished);
 	const result = atLine
 		.filter((entry) => drivers[entry.abbr]?.status !== 'DSQ' && drivers[entry.abbr]?.finish_position)
@@ -53,14 +60,14 @@ export function raceResult(data, finalBoard) {
 			abbr: entry.abbr,
 			official: drivers[entry.abbr].finish_position,
 			atLine: entry.position,
-			gap: gapAtLine(entry, drivers[entry.abbr], totalLaps),
+			gap: timed ? gapAtLine(entry, drivers[entry.abbr], totalLaps) : '',
 		}))
 		.sort((a, b) => a.official - b.official);
 	return {
 		podium: result.slice(0, 3),
-		dropped: result.filter((car) => car.official > car.atLine),
+		dropped: result.filter((car) => timed && car.official > car.atLine),
 		disqualified: atLine
-			.filter((entry) => drivers[entry.abbr]?.status === 'DSQ')
+			.filter((entry) => timed && drivers[entry.abbr]?.status === 'DSQ')
 			.map((entry) => ({ abbr: entry.abbr, atLine: entry.position })),
 	};
 }

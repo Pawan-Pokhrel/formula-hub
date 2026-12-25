@@ -21,7 +21,7 @@ import {
 	stoppedDrivers,
 	visibleIncidents,
 } from '@/lib/track/incidents';
-import { finishSeconds, gapAtLine, raceResult } from '@/lib/track/finish';
+import { finishSeconds, gapAtLine, hasLineTimes, raceResult } from '@/lib/track/finish';
 import { carLap, currentLap, lapStartSecond, lastCompletedLap } from '@/lib/track/laps';
 import RaceFinishCard from './RaceFinishCard';
 import TimingTower from './TimingTower';
@@ -355,6 +355,8 @@ function precomputeRaceInsights(data, boards, finishAt) {
 	const bestOfLap = new Map();
 	for (const [abbr, laps] of Object.entries(lap_times || {})) {
 		for (const [lap, time] of Object.entries(laps)) {
+			// Some older replays hold a flat 90 s where the first lap's time is unknown
+			if (lap === '1' && time === 90) continue;
 			if (time != null && !(bestOfLap.get(lap)?.time <= time)) {
 				const row = data.strategy_driver_laps?.[abbr]?.find((r) => r.lap === Number(lap));
 				const end = row?.end_sec ?? lap_starts?.[lap] ?? lap * 90;
@@ -492,7 +494,7 @@ function precomputeRaceInsights(data, boards, finishAt) {
 
 	// 8. The first three across the line
 	const finalBoard = boards?.[boards.length - 1] || [];
-	for (const entry of finalBoard.filter((e) => e.finished).slice(0, 3)) {
+	for (const entry of finalBoard.filter((e) => e.finished).slice(0, hasLineTimes(data) ? 3 : 1)) {
 		const gap = gapAtLine(entry, drivers[entry.abbr], totalLaps);
 		events.push({
 			type: 'finish',

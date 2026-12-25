@@ -44,6 +44,12 @@ test('the result is official and says what changed', () => {
 	assert.equal(gapAtLine(board[4], race.drivers.LAP, 3), '+1 lap');
 });
 
+test('a replay without line times shows the result and claims nothing else', () => {
+	const result = raceResult({ ...race, strategy_driver_laps: {} }, board);
+	assert.deepEqual(result.podium.map((c) => [c.abbr, c.gap]), [['AAA', ''], ['CCC', ''], ['BBB', '']]);
+	assert.deepEqual([result.dropped, result.disqualified], [[], []]);
+});
+
 const folder = new URL('../../formula-hub-backend/track_data/', import.meta.url);
 const files = existsSync(folder) ? readdirSync(folder).filter((f) => /^202[12]_\d+\.json$/.test(f)) : [];
 
