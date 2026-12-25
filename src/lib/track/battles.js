@@ -12,6 +12,8 @@
  * interval history between calls.
  */
 
+import { carLap } from './laps.js';
+
 export const ENTER_GAP = 1.0; // s, the DRS detection window
 export const EXIT_GAP = 1.4; // s
 export const INTENSE_GAP = 0.5; // s, "about to attack"
@@ -30,7 +32,7 @@ export function isNeutralised(activeFlags) {
 function isRunning(entry) {
 	if (!entry) return false;
 	const status = String(entry.status || '').toUpperCase();
-	return entry.active !== false && !['DNF', 'DNS', 'DSQ'].includes(status);
+	return entry.active !== false && !entry.finished && !['DNF', 'DNS', 'DSQ'].includes(status);
 }
 
 export function linkKey(ahead, behind) {
@@ -96,7 +98,7 @@ export function detectBattleTrains(
 		return { trains: [], links };
 	}
 
-	const inPitLane = (abbr) => pitLaneLaps?.[abbr]?.has(lap) ?? false;
+	const inPitLane = (entry) => pitLaneLaps?.[entry.abbr]?.has(carLap(entry, lap)) ?? false;
 	const trains = [];
 	let current = null;
 
@@ -118,8 +120,8 @@ export function detectBattleTrains(
 			interval >= 0 &&
 			interval <= threshold &&
 			sameLap &&
-			!inPitLane(ahead.abbr) &&
-			!inPitLane(behind.abbr);
+			!inPitLane(ahead) &&
+			!inPitLane(behind);
 
 		if (!linked) {
 			current = null;

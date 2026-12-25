@@ -13,6 +13,13 @@
 	}
 }
 
+@keyframes finish-in {
+	from {
+		opacity: 0;
+		translate: 0 14px;
+	}
+}
+
 @keyframes shimmer {
 	from {
 		background-position: -200% center;
@@ -82,6 +89,7 @@
 	--animate-fade-in: fade-in 0.5s ease-out both;
 	--animate-slide-across: slide-across 3s linear infinite;
 	--animate-shimmer: shimmer 2.5s ease-in-out infinite;
+	--animate-finish-in: finish-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 	--animate-dashboard-gradient-drift: dashboard-gradient-drift 18s ease-in-out
 		infinite;
 	--color-background: var(--background);

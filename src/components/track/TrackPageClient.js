@@ -21,7 +21,9 @@ import {
 	stoppedDrivers,
 	visibleIncidents,
 } from '@/lib/track/incidents';
-import { lastCompletedLap } from '@/lib/track/odds';
+import { finishSeconds, gapAtLine, raceResult } from '@/lib/track/finish';
+import { carLap, currentLap, lapStartSecond, lastCompletedLap } from '@/lib/track/laps';
+import RaceFinishCard from './RaceFinishCard';
 import TimingTower from './TimingTower';
 import { useOvertakeOdds } from './useOvertakeOdds';
 import {
@@ -237,7 +239,7 @@ function shouldShowLeaderCrown(flags) {
 function isRaceOrderEntryActive(entry) {
 	if (!entry) return false;
 	const status = String(entry.status || '').toUpperCase();
-	return entry.active !== false && !['DNF', 'DNS', 'DSQ'].includes(status);
+	return entry.active !== false && !entry.finished && !['DNF', 'DNS', 'DSQ'].includes(status);
 }
 
 function isDriverSelectableForOvertake(entry) {
@@ -247,20 +249,6 @@ function isDriverSelectableForOvertake(entry) {
 function getCompletedLapCount(currentLap, isPreRaceState) {
 	if (isPreRaceState) return 0;
 	return Math.max(0, Number(currentLap || 0) - 1);
-}
-
-function getVisibleFastestLap(sessionData, playbackSecond) {
-	if (!sessionData?.events) return null;
-
-	let best = null;
-	for (const evt of sessionData.events) {
-		if (evt.time_sec > playbackSecond) continue;
-		if (evt.type === 'fastest_lap') {
-			const abbr = evt.title.split(' ')[0];
-			best = { abbr, lap: evt.lap, time: evt.detail };
-		}
-	}
-	return best;
 }
 
 function getDriverSortPosition(info, fallback) {
@@ -302,13 +290,12 @@ function getTimingSampleIndex(timeSec, maxIndex) {
  * Pre-compute race insights/events for the entire race.
  * Returns an array of events sorted by time.
  */
-function precomputeRaceInsights(data) {
+function precomputeRaceInsights(data, boards, finishAt) {
 	const events = [];
 	const {
 		drivers,
 		race_positions,
 		lap_times,
-		fastest_lap,
 		pit_stops,
 		flags,
 		info,
@@ -319,7 +306,7 @@ function precomputeRaceInsights(data) {
 	// 1. Formation lap / Race start
 	events.push({
 		type: 'race_start',
-		lap: 0,
+		lap: 1,
 		time_sec: 0,
 		icon: 'flag',
 		color: 'green',
@@ -364,38 +351,32 @@ function precomputeRaceInsights(data) {
 		}
 	}
 
-	// 3. Fastest laps — per-lap fastest
-	if (lap_times) {
-		const abbrs = Object.keys(lap_times);
-		let overallBest = Infinity;
-		let overallBestAbbr = null;
-		for (let lap = 1; lap <= totalLaps; lap++) {
-			let lapBestTime = Infinity;
-			let lapBestAbbr = null;
-			for (const abbr of abbrs) {
-				const t = lap_times[abbr]?.[String(lap)];
-				if (t != null && t < lapBestTime) {
-					lapBestTime = t;
-					lapBestAbbr = abbr;
-				}
-			}
-			if (lapBestAbbr && lapBestTime < overallBest) {
-				overallBest = lapBestTime;
-				overallBestAbbr = lapBestAbbr;
-				const lapStart = lap_starts?.[lap] ?? lap * 90;
-				const tSec = lap_starts?.[lap + 1] ?? lapStart + lapBestTime;
-				events.push({
-					type: 'fastest_lap',
-					lap,
-					time_sec: tSec,
-					icon: 'tachometer',
-					color: '#a855f7',
-					title: `${lapBestAbbr} FASTEST LAP`,
-					detail: `${formatLapTime(lapBestTime)} on Lap ${lap}`,
-					abbr: lapBestAbbr,
-				});
+	// 3. Fastest laps, each at the moment that car finished it
+	const bestOfLap = new Map();
+	for (const [abbr, laps] of Object.entries(lap_times || {})) {
+		for (const [lap, time] of Object.entries(laps)) {
+			if (time != null && !(bestOfLap.get(lap)?.time <= time)) {
+				const row = data.strategy_driver_laps?.[abbr]?.find((r) => r.lap === Number(lap));
+				const end = row?.end_sec ?? lap_starts?.[lap] ?? lap * 90;
+				bestOfLap.set(lap, { abbr, lap: Number(lap), time, end });
 			}
 		}
+	}
+	let bestTime = Infinity;
+	for (const best of [...bestOfLap.values()].sort((a, b) => a.end - b.end)) {
+		if (best.time >= bestTime) continue;
+		bestTime = best.time;
+		events.push({
+			type: 'fastest_lap',
+			lap: best.lap,
+			time_sec: best.end,
+			icon: 'tachometer',
+			color: '#a855f7',
+			title: `${best.abbr} FASTEST LAP`,
+			detail: `${formatLapTime(best.time)} on Lap ${best.lap}`,
+			abbr: best.abbr,
+			lapTime: formatLapTime(best.time),
+		});
 	}
 
 	// 4. Pit stops
@@ -418,7 +399,7 @@ function precomputeRaceInsights(data) {
 	if (flags) {
 		for (const f of flags) {
 			if (['SC', 'VSC', 'Red'].includes(f.type)) {
-				const lap = getCurrentLap(lap_starts || [], f.start_sec);
+				const lap = currentLap(lap_starts, f.start_sec);
 				const labelMap = {
 					SC: 'SAFETY CAR',
 					VSC: 'VIRTUAL SAFETY CAR',
@@ -445,7 +426,7 @@ function precomputeRaceInsights(data) {
 			const completedLaps = Number(drvInfo.laps_completed);
 			const lap = Number.isFinite(completedLaps) ?
 				completedLaps
-			:	getCurrentLap(lap_starts || [], t);
+			:	currentLap(lap_starts, t);
 			events.push({
 				type: 'retirement',
 				lap,
@@ -463,7 +444,7 @@ function precomputeRaceInsights(data) {
 	if (totalLaps > 0) {
 		// Pit window (usually lap ~15-20 for a standard race)
 		const pitWindowLap = Math.max(8, Math.round(totalLaps * 0.25));
-		const pitWindowT = lap_starts?.[pitWindowLap] ?? pitWindowLap * 90;
+		const pitWindowT = lap_starts?.[pitWindowLap - 1] ?? (pitWindowLap - 1) * 90;
 		events.push({
 			type: 'milestone',
 			lap: pitWindowLap,
@@ -485,50 +466,43 @@ function precomputeRaceInsights(data) {
 				icon: 'flag',
 				color: '#64748b',
 				title: 'HALF DISTANCE',
-				detail: `Lap ${halfLap} of ${totalLaps}`,
+				detail: `${halfLap} of ${totalLaps} laps done`,
 			});
 		}
 
-		// 10 laps to go
-		const tenToGo = totalLaps - 10;
-		if (tenToGo > 0) {
-			const tenT = lap_starts?.[tenToGo] ?? tenToGo * 90;
+		// Counted when the leader starts the first of those laps
+		for (const [toGo, title, color] of [
+			[10, '10 LAPS TO GO', '#f97316'],
+			[5, '5 LAPS TO GO', '#ef4444'],
+			[1, 'FINAL LAP', '#22c55e'],
+		]) {
+			const lap = totalLaps - toGo + 1;
+			if (lap < 1 || (toGo > 1 && lap === 1)) continue;
 			events.push({
 				type: 'milestone',
-				lap: tenToGo,
-				time_sec: tenT,
-				icon: 'flag',
-				color: '#f97316',
-				title: '10 LAPS TO GO',
-				detail: `Lap ${tenToGo} — Sprint to the finish`,
+				lap,
+				time_sec: lap_starts?.[lap - 1] ?? (lap - 1) * 90,
+				icon: toGo === 1 ? 'checkered' : 'flag',
+				color,
+				title,
+				detail: `The leader starts lap ${lap} of ${totalLaps}`,
 			});
 		}
+	}
 
-		// 5 laps to go
-		const fiveToGo = totalLaps - 5;
-		if (fiveToGo > 0) {
-			const fiveT = lap_starts?.[fiveToGo] ?? fiveToGo * 90;
-			events.push({
-				type: 'milestone',
-				lap: fiveToGo,
-				time_sec: fiveT,
-				icon: 'flag',
-				color: '#ef4444',
-				title: '5 LAPS TO GO',
-				detail: `Lap ${fiveToGo} — Final stint`,
-			});
-		}
-
-		// Last lap
-		const lastLapT = lap_starts?.[totalLaps] ?? totalLaps * 90;
+	// 8. The first three across the line
+	const finalBoard = boards?.[boards.length - 1] || [];
+	for (const entry of finalBoard.filter((e) => e.finished).slice(0, 3)) {
+		const gap = gapAtLine(entry, drivers[entry.abbr], totalLaps);
 		events.push({
-			type: 'milestone',
+			type: 'finish',
 			lap: totalLaps,
-			time_sec: lastLapT,
+			time_sec: finishAt[entry.abbr],
 			icon: 'checkered',
-			color: '#22c55e',
-			title: 'FINAL LAP',
-			detail: `Lap ${totalLaps} — Last lap of the race`,
+			color: drivers[entry.abbr]?.color || '#fff',
+			title: entry.position === 1 ? `CHEQUERED FLAG · ${entry.abbr}` : `${entry.abbr} P${entry.position}`,
+			detail: entry.position === 1 ? 'First across the line' : `${gap} at the line`,
+			abbr: entry.abbr,
 		});
 	}
 
@@ -537,20 +511,10 @@ function precomputeRaceInsights(data) {
 	return events;
 }
 
-/** Binary-search the lap_starts array for the current lap number. */
-function getCurrentLap(lapStarts, timeSec) {
-	if (!lapStarts || lapStarts.length === 0) return 0;
-	let lo = 0,
-		hi = lapStarts.length - 1;
-	while (lo < hi) {
-		const mid = (lo + hi + 1) >> 1;
-		if (lapStarts[mid] <= timeSec) lo = mid;
-		else hi = mid - 1;
-	}
-	return Math.max(1, lo);
-}
-
+/** When a car stopped, or null if it took the flag. */
 function getRetirementTime(driverInfo, lapStarts) {
+	const status = driverInfo?.status;
+	if (status !== 'DNF' && !(status === 'DSQ' && driverInfo.retired_at_sec != null)) return null;
 	const explicitTime = Number(driverInfo?.retired_at_sec);
 	if (
 		driverInfo?.retired_at_sec != null &&
@@ -824,7 +788,7 @@ function getTrackParameter(px, py, trackX, trackY, arcLen, stride = 3) {
  *
  * Returns boards[sampleIdx] = [{abbr, position, laps, active, status}, …]
  */
-function precomputeRacePositions(data) {
+function precomputeRacePositions(data, finishAt) {
 	const { drivers, info, lap_starts } = data;
 	const rp = data.race_positions;
 	const secondLevel = data.second_level_timing || {};
@@ -837,25 +801,15 @@ function precomputeRacePositions(data) {
 	);
 	const gridBoard = buildGridBoard(drivers);
 
+	// A crash on the last lap can be timed at the very end; show it by the last second.
+	const lastSecond = Math.floor(info?.duration_sec || 0) || Infinity;
 	const retiredAtSecond = {};
 	for (const [abbr, drvInfo] of Object.entries(drivers)) {
 		const retiredAt = getRetirementTime(drvInfo, lap_starts);
 		if (retiredAt != null) {
-			retiredAtSecond[abbr] = Math.floor(retiredAt);
+			retiredAtSecond[abbr] = Math.min(Math.floor(retiredAt), lastSecond - 1);
 		}
 	}
-
-	const getLap = (timeSec) => {
-		if (!lap_starts || lap_starts.length === 0) return 1;
-		let lo = 0,
-			hi = lap_starts.length - 1;
-		while (lo < hi) {
-			const mid = (lo + hi + 1) >> 1;
-			if (lap_starts[mid] <= timeSec) lo = mid;
-			else hi = mid - 1;
-		}
-		return Math.max(1, lo);
-	};
 
 	const boards = new Array(maxSamples);
 
@@ -867,7 +821,8 @@ function precomputeRacePositions(data) {
 
 		const board = [];
 		const timeSec = s;
-		const currentLap = getLap(timeSec);
+		const lapsDone = lastCompletedLap(lap_starts, timeSec);
+		const leaderLap = currentLap(lap_starts, timeSec);
 
 		for (const abbr of Object.keys(drivers)) {
 			const drvInfo = drivers[abbr];
@@ -909,7 +864,7 @@ function precomputeRacePositions(data) {
 			if (Number.isFinite(secondLevelPos) && secondLevelPos > 0) {
 				officialPos = secondLevelPos;
 			} else if (rp && rp[abbr]) {
-				for (let l = currentLap; l >= 1; l--) {
+				for (let l = lapsDone; l >= 1; l--) {
 					const p = rp[abbr][String(l)];
 					if (p != null) {
 						officialPos = p;
@@ -941,9 +896,10 @@ function precomputeRacePositions(data) {
 				laps:
 					Number.isFinite(progressLaps) ?
 						Math.max(1, Math.floor(progressLaps))
-					:	currentLap,
-				progressLaps: Number.isFinite(progressLaps) ? progressLaps : currentLap,
+					:	leaderLap,
+				progressLaps: Number.isFinite(progressLaps) ? progressLaps : lapsDone,
 				active: !isRetired,
+				finished: timeSec >= finishAt[abbr],
 				status: dynamicStatus,
 				officialPos,
 				gridPosition: getDriverSortPosition(
@@ -1480,9 +1436,9 @@ function drawDrivers(
 		if (info.status === 'DNS') continue;
 
 		const idx = t * sr;
-		const i = Math.floor(idx);
-		const frac = idx - i;
-		if (i >= pos.x.length - 1) continue;
+		// The last sample is the end of the race: cars stay where they are then
+		const i = Math.min(Math.floor(idx), pos.x.length - 2);
+		const frac = Math.min(idx - i, 1);
 
 		// Check if this driver has retired
 		const retiredAt = getRetirementTime(info, data.lap_starts);
@@ -1510,7 +1466,11 @@ function drawDrivers(
 			: 10;
 
 		ctx.save();
-		ctx.globalAlpha = dimmed ? 0.72 : 1.0;
+		// Cars on their slowing-down lap step back from those still racing
+		ctx.globalAlpha =
+			posMap[abbr]?.finished && !isSelected ? 0.55
+			: dimmed ? 0.72
+			: 1.0;
 
 		// Leader gold outer ring
 		if (isLeader) {
@@ -1852,17 +1812,18 @@ export default function TrackPage() {
 	}, []);
 
 	/* ── Pre-compute race positions ── */
+	const finishAt = useMemo(() => finishSeconds(sessionData), [sessionData]);
 	const racePositions = useMemo(() => {
 		if (!sessionData) return null;
-		return precomputeRacePositions(sessionData);
-	}, [sessionData]);
+		return precomputeRacePositions(sessionData, finishAt);
+	}, [finishAt, sessionData]);
 
 	/* ── Retirements and stopped cars, with the place they were running ── */
 	const incidents = useMemo(() => {
 		if (!sessionData) return [];
 		return buildIncidents(sessionData, {
 			retirementTime: getRetirementTime,
-			lapAt: getCurrentLap,
+			lapAt: currentLap,
 		}).map((inc) => {
 			const board =
 				racePositions?.[
@@ -1913,7 +1874,7 @@ export default function TrackPage() {
 	/* ── Pre-compute race insights/events ── */
 	const raceInsights = useMemo(() => {
 		if (!sessionData) return [];
-		const base = precomputeRaceInsights(sessionData).filter(
+		const base = precomputeRaceInsights(sessionData, racePositions, finishAt).filter(
 			(evt) =>
 				!(
 					evt.type === 'retirement' &&
@@ -1923,7 +1884,7 @@ export default function TrackPage() {
 		return [...base, ...incidentFeedEvents(incidents, sessionData.drivers)].sort(
 			(a, b) => (a.time_sec ?? 0) - (b.time_sec ?? 0)
 		);
-	}, [incidents, sessionData]);
+	}, [finishAt, incidents, racePositions, sessionData]);
 
 	/* ── Current weather at playback time ── */
 	const currentWeather = useMemo(() => {
@@ -2171,13 +2132,26 @@ export default function TrackPage() {
 		};
 	}, [sessionData]);
 
+	const seekTo = useCallback((sec) => {
+		timeRef.current = sec;
+		setDisplayTime(sec);
+	}, []);
+
+	const togglePlay = useCallback(() => {
+		// Play at the end starts the race again. The slider can stop just short of it.
+		if (!playRef.current && timeRef.current >= (dataRef.current?.info?.duration_sec ?? Infinity) - 1) {
+			seekTo(0);
+		}
+		setIsPlaying((p) => !p);
+	}, [seekTo]);
+
 	/* ── Keyboard shortcuts ── */
 	useEffect(() => {
 		const onKey = (e) => {
 			if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
 			if (e.code === 'Space') {
 				e.preventDefault();
-				setIsPlaying((p) => !p);
+				togglePlay();
 			}
 			if (e.code === 'ArrowRight') {
 				timeRef.current = Math.min(
@@ -2196,11 +2170,9 @@ export default function TrackPage() {
 		};
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
-	}, [selectedDriver]);
+	}, [selectedDriver, togglePlay]);
 
 	/* ── Handlers ── */
-	const togglePlay = useCallback(() => setIsPlaying((p) => !p), []);
-
 	const handleSeek = useCallback((e) => {
 		const t = parseFloat(e.target.value);
 		timeRef.current = t;
@@ -2217,9 +2189,8 @@ export default function TrackPage() {
 		const d = dataRef.current;
 		if (!d?.lap_starts) return;
 		const clamped = Math.max(1, Math.min(lap, d.lap_starts.length - 1));
-		timeRef.current = d.lap_starts[clamped] || 0;
-		setDisplayTime(timeRef.current);
-	}, []);
+		seekTo(lapStartSecond(d.lap_starts, clamped));
+	}, [seekTo]);
 
 	const handleDriverClick = useCallback((abbr) => {
 		setSelectedDriver((prev) => (prev === abbr ? null : abbr));
@@ -2343,7 +2314,7 @@ export default function TrackPage() {
 
 	/* ── Derived values ── */
 	const lapNum =
-		sessionData ? getCurrentLap(sessionData.lap_starts, playbackSecond) : 0;
+		sessionData ? currentLap(sessionData.lap_starts, playbackSecond) : 0;
 	const isPreRaceState = playbackSecond === 0;
 	const completedLaps = getCompletedLapCount(lapNum, isPreRaceState);
 	const totalLaps = sessionData?.info?.total_laps ?? 0;
@@ -2367,10 +2338,23 @@ export default function TrackPage() {
 		return m;
 	}, [currentBoard]);
 	const showLeaderCrown = shouldShowLeaderCrown(activeFlags);
-	const visibleFastestLap = useMemo(
-		() => getVisibleFastestLap(sessionData, playbackSecond),
-		[playbackSecond, sessionData]
+	const visibleFastestLap = visibleInsights.findLast((evt) => evt.type === 'fastest_lap');
+
+	/* ── The end of the race ── */
+	const finishes = Object.values(finishAt);
+	const leaderFinished = finishes.length > 0 && playbackSecond >= Math.min(...finishes);
+	const everyoneHome = finishes.length > 0 && playbackSecond >= Math.max(...finishes);
+	const result = useMemo(
+		() => sessionData && raceResult(sessionData, racePositions?.[racePositions.length - 1]),
+		[racePositions, sessionData]
 	);
+	const [resultClosed, setResultClosed] = useState(false);
+	if (resultClosed && !everyoneHome) setResultClosed(false);
+	const showResult = everyoneHome && !resultClosed && result?.podium.length > 0;
+	const watchLastLap = () => {
+		jumpToLap(totalLaps);
+		setIsPlaying(true);
+	};
 
 	const pitLaneLaps = useMemo(
 		() => buildPitLaneLaps(sessionData?.strategy_driver_laps),
@@ -3158,6 +3142,7 @@ export default function TrackPage() {
 												lap={Math.max(1, lapNum)}
 												totalLaps={totalLaps}
 												isPreRace={isPreRaceState}
+												isFinished={leaderFinished}
 												board={currentBoard}
 												drivers={sessionData.drivers}
 												flags={activeFlags}
@@ -3167,7 +3152,9 @@ export default function TrackPage() {
 												activeBattle={activeBattle}
 												trainIndex={activeBattleIndex}
 												showBattle={showBattleHUD}
-												compoundFor={(abbr) => compoundAt(compoundByLap, abbr, lapNum)}
+												compoundFor={(abbr) =>
+													compoundAt(compoundByLap, abbr, carLap(posMap[abbr], lapNum))
+												}
 												trendFor={(ahead, behind) =>
 													intervalTrend(battleState.history, ahead, behind, battleSecond)
 												}
@@ -3238,6 +3225,28 @@ export default function TrackPage() {
 															</div>
 														</button>
 													))}
+											</div>
+										</div>
+									)}
+
+									{/* Result, once every car is home */}
+									{showResult && (
+										<div className="pointer-events-none absolute inset-x-3 bottom-24 top-12 z-50 flex items-center justify-center">
+											<div className="pointer-events-auto flex max-h-full w-full max-w-[420px] overflow-y-auto">
+												<RaceFinishCard
+													event={sessionData.info.event}
+													result={result}
+													drivers={sessionData.drivers}
+													fastestLap={
+														visibleFastestLap && {
+															abbr: visibleFastestLap.abbr,
+															lap: visibleFastestLap.lap,
+															time: visibleFastestLap.lapTime,
+														}
+													}
+													onReplay={watchLastLap}
+													onClose={() => setResultClosed(true)}
+												/>
 											</div>
 										</div>
 									)}

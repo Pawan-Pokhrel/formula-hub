@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { FaChevronLeft, FaChevronRight, FaTimes } from 'react-icons/fa';
+import { FaChevronLeft, FaChevronRight, FaFlagCheckered, FaTimes } from 'react-icons/fa';
 
 import { getTeamCode } from '@/components/schedule/scheduleHelpers';
 import { COMPOUND_COLORS, COMPOUND_SHORT } from '@/components/strategy/constants';
@@ -92,7 +92,7 @@ function TrendMark({ trend }) {
 }
 
 /** Interval cell of a normal row: gap, PIT, OUT or LEADER. */
-function GapCell({ entry, gapMode, isLeader, inPit, stopped, isPreRace }) {
+function GapCell({ entry, gapMode, isLeader, inPit, stopped, isPreRace, lapsDown }) {
 	if (entry.active === false) {
 		return (
 			<span className="text-[10px] font-black tracking-widest text-gray-500">
@@ -100,14 +100,14 @@ function GapCell({ entry, gapMode, isLeader, inPit, stopped, isPreRace }) {
 			</span>
 		);
 	}
-	if (stopped) {
+	if (stopped && !entry.finished) {
 		return (
 			<span className="animate-pulse rounded-sm bg-amber-400 px-1 text-[10px] font-black tracking-wider text-black">
 				STOP
 			</span>
 		);
 	}
-	if (inPit) {
+	if (inPit && !entry.finished) {
 		return (
 			<span className="rounded-sm bg-white px-1 text-[10px] font-black tracking-wider text-black">
 				PIT
@@ -118,7 +118,14 @@ function GapCell({ entry, gapMode, isLeader, inPit, stopped, isPreRace }) {
 	if (isLeader) {
 		return (
 			<span className="text-[10px] font-black tracking-widest text-gray-300">
-				{gapMode === 'leader' ? 'LEADER' : 'INTERVAL'}
+				{entry.finished ? 'FIRST' : gapMode === 'leader' ? 'LEADER' : 'INTERVAL'}
+			</span>
+		);
+	}
+	if (entry.finished && lapsDown > 0 && gapMode === 'leader') {
+		return (
+			<span className="text-[11px] font-bold tabular-nums text-gray-100">
+				+{lapsDown} LAP{lapsDown === 1 ? '' : 'S'}
 			</span>
 		);
 	}
@@ -142,6 +149,7 @@ function TowerRow({
 	inOtherBattle,
 	selected,
 	isPreRace,
+	lapsDown,
 	onSelect,
 }) {
 	const retired = entry.active === false;
@@ -200,9 +208,17 @@ function TowerRow({
 					inPit={inPit}
 					stopped={stopped}
 					isPreRace={isPreRace}
+					lapsDown={lapsDown}
 				/>
 			</span>
-			<Tyre compound={retired ? null : compound} />
+			{entry.finished && !retired ?
+				<span className="flex w-3.5 shrink-0 justify-center" title="Finished">
+					<FaFlagCheckered
+						className={`text-[10px] ${selected ? 'text-black' : 'text-white'}`}
+						aria-label="Finished"
+					/>
+				</span>
+			:	<Tyre compound={retired ? null : compound} />}
 		</button>
 	);
 }
@@ -363,6 +379,7 @@ export default function TimingTower({
 	lap,
 	totalLaps,
 	isPreRace,
+	isFinished,
 	board,
 	drivers,
 	flags,
@@ -440,6 +457,7 @@ export default function TimingTower({
 				inOtherBattle={otherBattleDrivers.has(entry.abbr)}
 				selected={entry.abbr === selectedDriver}
 				isPreRace={isPreRace}
+				lapsDown={totalLaps - (drivers?.[entry.abbr]?.laps_completed ?? totalLaps)}
 				onSelect={onSelectDriver}
 			/>
 		);
@@ -457,6 +475,8 @@ export default function TimingTower({
 					<div className="text-[17px] font-black leading-none tracking-wide text-white">
 						{isPreRace ?
 							'GRID'
+						: isFinished ?
+							'FINISH'
 						:	<>
 								LAP <span className="tabular-nums">{lap}</span>
 								<span className="text-gray-500">/{totalLaps}</span>

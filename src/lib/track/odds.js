@@ -9,13 +9,6 @@
 // Before this lap the model has no pace to compare (same as FIRST_LAP on the server).
 export const FIRST_ODDS_LAP = 2;
 
-/** The last lap the leader has completed at this moment; 0 on the grid and on lap 1. */
-export function lastCompletedLap(lapStarts, timeSec) {
-	let done = 0;
-	while (done + 1 < (lapStarts?.length || 0) && lapStarts[done + 1] <= timeSec) done += 1;
-	return done;
-}
-
 /** Laps whose odds can be on screen: this one, and the one before for cars still finishing it. */
 export function lapsWithOdds(lap, totalLaps, horizon) {
 	return [lap, lap - 1].filter((n) => n >= FIRST_ODDS_LAP && n + horizon <= totalLaps);

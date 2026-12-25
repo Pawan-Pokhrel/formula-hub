@@ -4,19 +4,8 @@ import {
 	knownOdds,
 	knownSelectedOdds,
 	lapsWithOdds,
-	lastCompletedLap,
 	whyNoOdds,
 } from '../src/lib/track/odds.js';
-
-const starts = [0, 100, 190, 280, 370];
-
-test('a lap counts only once the leader has finished it', () => {
-	assert.deepEqual(
-		[0, 99.9, 100, 189, 190, 369, 370, 999].map((t) => lastCompletedLap(starts, t)),
-		[0, 0, 1, 1, 2, 3, 4, 4]
-	);
-	assert.equal(lastCompletedLap(undefined, 50), 0);
-});
 
 test('no odds before lap 2 is done, or without enough laps left', () => {
 	assert.deepEqual(lapsWithOdds(1, 50, 3), []);
