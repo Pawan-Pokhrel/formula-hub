@@ -244,7 +244,7 @@ export default function Player({ children, className = '' }) {
 				<div className="ml-1 max-sm:hidden lg:ml-4">
 					<LapBox />
 				</div>
-				<p className="ml-3 text-[15px] text-text-2 tabular-nums max-md:hidden">{clockTime(second)}</p>
+				<p className="ml-3 text-[15px] text-text-2 tabular-nums max-lg:hidden">{clockTime(second)}</p>
 				{flag && <p className="ml-3 rounded-md px-2 py-0.5 text-[13px] font-bold text-black max-lg:hidden" style={{ background: FLAG_PAINT[flag.type] }}>{flagWords(flag.type)}</p>}
 				<div className="ml-auto flex items-center gap-2">
 					{children}

@@ -384,7 +384,8 @@
 
 /* What depends on the address stays hidden until it has been read: lib/query.js. */
 html[data-query] [data-reads-query],
-html[data-account] [data-reads-account] {
+html[data-account] [data-reads-account],
+html[data-query]:has([data-grows]) footer {
 	visibility: hidden;
 }
 
@@ -519,6 +520,18 @@ html[data-account] [data-reads-account] {
 }
 
 /* The replay fills the window under the menu (69 px) and the race bar (75 px). */
+/* Below the menu, which is fixed. */
+.race-view {
+	padding-top: 69px;
+}
+/* A phone on its side: the race has the whole screen, and the menus are back when you turn it. */
+html:has([data-sideways]) :is(.site-header, .race-bar) {
+	display: none;
+}
+html:has([data-sideways]) .race-view {
+	padding-top: 0;
+}
+
 .replay-height {
 	height: calc(100dvh - 144px);
 	min-height: 520px;

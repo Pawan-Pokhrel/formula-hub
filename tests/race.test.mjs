@@ -203,3 +203,14 @@ test('play until a moment stops there', () => {
 	assert.equal(clock.time, 3);
 	assert.equal(clock.state.playing, false);
 });
+
+test('a pair far behind the leader still has odds from the last lap both finished', () => {
+	const late = structuredClone(header);
+	late.info.total_laps = 4;
+	late.lapStarts = [0, 40, 80, 120, 160];
+	for (const car of ['HAM', 'VER']) late.laps[car] = { ...late.laps[car], time: [70, 70], end: [70, 170] };
+	late.odds.laps = { 1: { 'VER>HAM': 22 } };
+	const race = createRace(late);
+	assert.deepEqual(race.odds('VER', 'HAM', 130), { chance: 22, lap: 1 });
+	assert.equal(race.odds('VER', 'HAM', 60), null);
+});

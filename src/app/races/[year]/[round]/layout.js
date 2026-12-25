@@ -39,7 +39,7 @@ export default async function RaceLayout({ params, children }) {
 	}
 	return (
 		<RaceProvider key={`${year}-${round}`} year={year} round={round} row={row}>
-			<div className="race-view flex min-h-dvh flex-col pt-[69px]">
+			<div className="race-view flex min-h-dvh flex-col">
 				<RaceBar />
 				{children}
 			</div>

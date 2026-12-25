@@ -130,7 +130,7 @@ export default function RaceTower({ race, board, second, mode, car, onChoose, ba
 								:	<span />}
 								<span>
 									Battle for {ordinal(fighting.position)}
-									{battles > 1 && <span className="ml-2 font-medium text-white/75">{battleAt + 1} of {battles}</span>}
+									{battles > 1 && <span className="ml-2 font-medium text-white">{battleAt + 1} of {battles}</span>}
 								</span>
 								{battles > 1 ?
 									<button type="button" onClick={() => onBattle(1)} aria-label="Next battle" className="grid h-8 w-8 place-items-center rounded-lg text-white/80 hover:bg-white/15 hover:text-white">

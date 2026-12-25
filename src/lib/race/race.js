@@ -14,6 +14,7 @@ const IN_LAP = 1;
 const OUT_LAP = 2;
 const ESTIMATED = 4;
 const BOARDS_KEPT = 240;
+const ODDS_LAPS_BACK = 4;
 /** Seconds after the winner that we wait for the last car to finish. */
 const LAST_LAP_TAIL = 8;
 
@@ -181,7 +182,8 @@ export function createRace(header) {
 	function odds(attacker, target, second) {
 		if (!header.odds) return null;
 		const now = lapAt(second);
-		for (const lap of [now, now - 1]) {
+		// Cars far behind the leader are a lap or more short of the lap he is on.
+		for (let lap = now; lap > now - ODDS_LAPS_BACK && lap > 0; lap--) {
 			const chance = header.odds.laps[lap]?.[`${attacker}>${target}`];
 			if (chance === undefined || Math.max(lapEnd(attacker, lap), lapEnd(target, lap)) > second) continue;
 			return chance === null ? null : { chance, lap };

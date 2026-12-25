@@ -231,10 +231,10 @@ export default function ReplayView() {
 			aria-pressed={showResults}
 			onClick={() => setShowResults(!showResults)}
 			title="Key moments and flags still to come on the line below"
-			className="press inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-white/8 px-3.5 text-[13px] font-semibold whitespace-nowrap text-white/85 hover:border-white/40 hover:text-white max-sm:w-10 max-sm:justify-center max-sm:px-0"
+			className="press inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-white/8 px-3.5 text-[13px] font-semibold whitespace-nowrap text-white/85 hover:border-white/40 hover:text-white max-lg:w-10 max-lg:justify-center max-lg:px-0"
 		>
 			{showResults ? <FaEye aria-hidden /> : <FaEyeSlash aria-hidden />}
-			<span className="max-sm:sr-only">{showResults ? 'Hide what’s coming' : 'Show what’s coming'}</span>
+			<span className="max-lg:sr-only">{showResults ? 'Hide what’s coming' : 'Show what’s coming'}</span>
 		</button>
 	);
 	const panel = { feed: <Feed count={race.eventsBy(second)} />, battles: <Battles second={second} trains={trains} />, driver: <DriverPanel second={second} /> };
@@ -268,7 +268,7 @@ export default function ReplayView() {
 	const docked = look.tower && !look.floating;
 	const sideOpen = look.side && !sideways;
 	return (
-		<div ref={stage} className={`flex flex-col bg-black ${sideways ? 'h-dvh' : full ? 'h-screen' : 'replay-height'}`}>
+		<div ref={stage} data-sideways={sideways || undefined} className={`flex flex-col bg-black ${sideways ? 'h-dvh' : full ? 'h-screen' : 'replay-height'}`}>
 			<div className="flex min-h-0 flex-1">
 				{docked && (
 					<aside aria-label="Order" className={`flex shrink-0 flex-col border-r border-white/12 bg-[#0b0b0e] ${sideways ? 'w-52' : 'w-[264px] xl:w-[284px]'}`}>
@@ -287,7 +287,7 @@ export default function ReplayView() {
 						setFollow={setFollow}
 						showBoard
 						director={director}
-						insets={{ top: 60, right: 44, bottom: director.on || second === 0 ? 128 : 60, left: 44 }}
+						insets={sideways ? { top: 26, right: 40, bottom: 26, left: 40 } : { top: 60, right: 44, bottom: director.on || second === 0 ? 128 : 60, left: 44 }}
 						tools={
 							<>
 								{!look.tower && <Tool label="Show the order" onClick={() => set({ tower: true })}><FaListOl aria-hidden /></Tool>}

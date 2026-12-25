@@ -58,18 +58,18 @@ export function useDirectorLink(start) {
 
 export function DirectorButton({ director, className = '' }) {
 	const { on, film, start, stop } = director;
-	const name = `The race in ${minutes(film.length)} minutes`;
+	const time = `${minutes(film.length)} min`;
 	return (
 		<button
 			type="button"
 			aria-pressed={on}
-			aria-label={name}
-			title={`${name}: the key moments at real speed, the rest fast (D)`}
+			aria-label={`${time}, the race as a short film`}
+			title={`The race in ${time}: the key moments at real speed, the rest fast (D)`}
 			onClick={on ? stop : start}
 			className={`press inline-flex h-10 items-center gap-2 rounded-full border px-3.5 text-[13px] font-semibold whitespace-nowrap ${on ? 'border-gold bg-gold text-black' : 'border-gold/45 bg-gold/10 text-gold hover:border-gold hover:bg-gold/20'} ${className}`}
 		>
 			<FaFilm aria-hidden />
-			<span aria-hidden>{minutes(film.length)} min</span>
+			{time}
 		</button>
 	);
 }

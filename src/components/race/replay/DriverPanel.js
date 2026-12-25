@@ -43,9 +43,10 @@ export default function DriverPanel({ second }) {
 				<ul className="mt-4 grid grid-cols-4 gap-2">
 					{(board ?? []).slice(0, 8).map((row) => (
 						<li key={row.id}>
-							<button type="button" onClick={() => choose(row.id)} aria-label={`Follow ${race.drivers[row.id].name}`} className="grid w-full place-items-center gap-1 rounded-xl p-1.5 hover:bg-white/10">
+							<button type="button" onClick={() => choose(row.id)} title={`Follow ${race.drivers[row.id].name}`} className="grid w-full place-items-center gap-1 rounded-xl p-1.5 hover:bg-white/10">
 								<Photo code={race.year === 2026 ? row.id : null} number={race.drivers[row.id].number} color={race.drivers[row.id].color} size={48} />
 								<span className="text-[13px] font-semibold">{row.id}</span>
+								<span className="sr-only">, follow {race.drivers[row.id].name}</span>
 							</button>
 						</li>
 					))}

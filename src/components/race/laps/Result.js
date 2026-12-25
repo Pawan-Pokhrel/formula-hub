@@ -78,9 +78,10 @@ export function Shown({ people, onToggle }) {
 		<ul className="flex flex-wrap gap-2">
 			{people.map((row) => (
 				<li key={row.id}>
-					<button type="button" onClick={() => onToggle(row.id)} aria-label={`Take ${row.name} out of the charts`} className="group flex h-11 items-center gap-2.5 rounded-full border border-white/20 bg-black/40 py-1 pr-4 pl-1.5 text-sm font-semibold hover:border-white/50">
+					<button type="button" onClick={() => onToggle(row.id)} title={`Take ${row.name} out of the charts`} className="group flex h-11 items-center gap-2.5 rounded-full border border-white/20 bg-black/40 py-1 pr-4 pl-1.5 text-sm font-semibold hover:border-white/50">
 						<Photo code={null} number={row.code} color={row.color} size={32} className="rounded-full! text-[11px]!" />
 						{row.surname}
+						<span className="sr-only">, take out of the charts</span>
 					</button>
 				</li>
 			))}
