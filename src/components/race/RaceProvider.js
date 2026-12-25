@@ -1,6 +1,6 @@
 'use client';
 
-import { getOvertakeModelMetadata, getGenerationStatus, toggleTrackFavorite, triggerGeneration } from '@/lib/api/trackApi';
+import { toggleTrackFavorite } from '@/lib/api/trackApi';
 import { logActivity } from '@/lib/api/historyApi';
 import { createClock } from '@/lib/race/clock';
 import { loadRace } from '@/lib/race/load';
@@ -14,7 +14,6 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncE
 const RaceContext = createContext(null);
 const RESULTS_KEY = 'fh-results';
 const MAX_CHOSEN = 4;
-const ASK_EVERY_MS = 4000;
 const ADDRESS_MS = 400;
 
 /** What the address asks for: ?t=5026 or ?lap=60, and ?drivers=HAM,VER. */
@@ -190,41 +189,3 @@ export function useClock(select) {
 	return useSyncExternalStore(clock.subscribe, () => select(clock.state), () => select(quiet.state));
 }
 export const useSecond = () => useClock((now) => now.second);
-
-/** Prepares a race nobody has watched yet: a few minutes of work, for signed-in people. */
-export function usePrepare() {
-	const { year, round, retry } = useRace();
-	const [state, setState] = useState({ busy: false });
-	useEffect(() => {
-		if (!state.busy) return undefined;
-		const timer = setInterval(async () => {
-			try {
-				const now = await getGenerationStatus(year, round);
-				if (now.status === 'ready') retry();
-				else if (now.status === 'error') setState({ busy: false, error: new Error(now.message || 'This race could not be prepared.') });
-				else setState((before) => ({ ...before, message: now.message }));
-			} catch {
-				// The next question may be answered again.
-			}
-		}, ASK_EVERY_MS);
-		return () => clearInterval(timer);
-	}, [state.busy, year, round, retry]);
-	return {
-		...state,
-		async start() {
-			setState({ busy: true });
-			try {
-				await triggerGeneration(year, round);
-			} catch (error) {
-				setState({ busy: false, error });
-			}
-		},
-	};
-}
-
-let metadata = null;
-/** Facts about the overtake model, asked for once. */
-export const overtakeModel = () => (metadata ??= getOvertakeModelMetadata().catch((error) => {
-	metadata = null;
-	throw error;
-}));

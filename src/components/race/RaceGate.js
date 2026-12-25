@@ -6,7 +6,8 @@ import { Failed } from '@/components/ui/State';
 import { loginHref } from '@/lib/nav';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePathname } from 'next/navigation';
-import { usePrepare, useRace } from './RaceProvider';
+import { usePrepareRace } from '../races/usePrepareRace';
+import { useRace } from './RaceProvider';
 
 const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -43,10 +44,10 @@ export function Loading() {
 
 /** Why there is no replay, and what can be done about it. */
 export function Missing() {
-	const { row, year } = useRace();
+	const { row, year, round, retry } = useRace();
 	const { isAuthenticated } = useAuth();
 	const path = usePathname();
-	const { busy, message, error, start } = usePrepare();
+	const { busy, message, error, start } = usePrepareRace({ year, round, state: row?.state }, retry);
 	const upcoming = row?.state === 'upcoming';
 	const possible = !row || ['possible', 'preparing', 'ready', 'estimated'].includes(row.state);
 	return (

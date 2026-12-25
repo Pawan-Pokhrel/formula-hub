@@ -14,7 +14,6 @@ import {
 	getDriverCardImage,
 	getDriverName,
 	getDrivers,
-	withOurDrivers,
 	withOurNames,
 } from '../src/lib/drivers.js';
 import { byTeamOrder, teamOrderFrom } from '../src/lib/teamOrder.js';
@@ -92,8 +91,6 @@ test('API answers are renamed at any depth, and other values are untouched', () 
 	assert.deepEqual(row, { driver_name: 'Sergio Pérez', team_name: 'Cadillac', team_color: '#909090' });
 	assert.deepEqual(withOurNames(answer).trace, [1, 2]);
 	assert.equal(withOurNames(answer).missing, null);
-	const { drivers } = withOurDrivers({ drivers: { X: { full_name: 'X', team: 'Nobody', color: '#123456' } } }, 2021);
-	assert.deepEqual(drivers.X, { full_name: 'X', team: 'Nobody', color: '#123456' });
 	assert.equal(getTeamColor('Nobody'), '#6B7280');
 });
 

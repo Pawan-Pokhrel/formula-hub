@@ -329,20 +329,3 @@ export function withOurNames(value, year = CURRENT_SEASON) {
 	}
 	return row;
 }
-
-/** The same for the `drivers` of a stored race, which are keyed by code. */
-export function withOurDrivers(race, year) {
-	if (!race?.drivers) return race;
-	const drivers = Object.fromEntries(
-		Object.entries(race.drivers).map(([code, info]) => [
-			code,
-			{
-				...info,
-				full_name: getDriverName(info.full_name),
-				team: getTeamName(info.team, year),
-				color: getTeamColor(info.team, year, info.color),
-			},
-		])
-	);
-	return { ...race, drivers };
-}
