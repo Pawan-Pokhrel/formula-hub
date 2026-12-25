@@ -104,6 +104,10 @@
 	-webkit-text-stroke: 1px rgb(var(--l) / 0.28);
 	transition: translate 700ms var(--e-out);
 }
+/* Outlined, a large "1" shows the seams inside the letter. */
+.surface-team .surface-ghost {
+	-webkit-text-stroke: 0;
+}
 
 /* The light that follows the pointer, and the band that crosses once on hover. */
 .surface-spot {
@@ -166,6 +170,8 @@
 	inset: 0;
 	overflow: hidden;
 	pointer-events: none;
+	/* The car's shape is a download of its own, so only a hover asks for it. */
+	visibility: hidden;
 	mask-repeat: no-repeat;
 	mask-position: left bottom;
 	mask-size: contain;
@@ -201,6 +207,10 @@
 	}
 	& .surface-spot {
 		opacity: 1;
+	}
+	& .surface-shine {
+		visibility: visible;
+		mask-image: var(--shape);
 	}
 }
 
@@ -465,76 +475,4 @@ html[data-query] [data-reads-query] {
 }
 .chevrons.left {
 	scale: -1 1;
-}
-
-/* The race scrubber: our own line is drawn under it, so only the handle shows. */
-.scrubber {
-	appearance: none;
-	background: transparent;
-	cursor: pointer;
-}
-.scrubber::-webkit-slider-runnable-track {
-	height: 44px;
-}
-.scrubber::-webkit-slider-thumb {
-	appearance: none;
-	width: 18px;
-	height: 18px;
-	margin-top: 12px;
-	border: 3px solid #fff;
-	border-radius: 50%;
-	background: var(--color-red);
-	box-shadow: 0 0 14px rgb(225 6 0 / 0.9);
-}
-.scrubber::-moz-range-track {
-	height: 44px;
-	background: transparent;
-}
-.scrubber::-moz-range-thumb {
-	width: 13px;
-	height: 13px;
-	border: 3px solid #fff;
-	border-radius: 50%;
-	background: var(--color-red);
-}
-.scrubber:focus-visible {
-	outline: none;
-	box-shadow: none;
-}
-.scrubber:focus-visible::-webkit-slider-thumb {
-	outline: 2px solid #fff;
-	outline-offset: 3px;
-}
-
-/* The replay fills the window under the menu (69 px) and the race bar (75 px). */
-.replay-height {
-	height: calc(100dvh - 144px);
-	min-height: 520px;
-}
-.map-light {
-	opacity: 0.3;
-	mask-image: radial-gradient(58% 62% at 50% 46%, rgb(0 0 0 / 0.75), transparent);
-	transition: background-color 1200ms;
-}
-.map-grid {
-	background-image:
-		linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
-		linear-gradient(90deg, rgb(255 255 255 / 0.03) 1px, transparent 1px);
-	background-size: 56px 56px;
-	mask-image: radial-gradient(70% 75% at 50% 50%, #000, transparent);
-}
-.map-ghost {
-	font-size: min(46vh, 34vw);
-	line-height: 1;
-	color: rgb(255 255 255 / 0.022);
-	-webkit-text-stroke: 1px rgb(255 255 255 / 0.055);
-}
-/* Tabs that share the width of a narrow column. */
-.stretch-tabs > div {
-	display: flex;
-	width: 100%;
-}
-.stretch-tabs > div > button {
-	flex: 1;
-	padding-inline: 8px;
 }

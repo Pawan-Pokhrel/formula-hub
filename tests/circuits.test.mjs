@@ -22,6 +22,6 @@ test('flags are ours or none', () => {
 	for (const country of ['Spain', 'United Kingdom', 'United Arab Emirates', 'Saudi Arabia', 'Monaco']) {
 		assert.ok(existsSync(`public/images/flags/${getCountryCode(country)}.svg`), country);
 	}
-	assert.equal(getCountryCode('Malaysia'), null);
+	assert.equal(getCountryCode('Atlantis'), null);
 	assert.equal(getCountryCode(undefined), null);
 });

@@ -59,7 +59,7 @@ export function SurfaceCar({ src, box, reflection, floor = 'h-9', sizes, priorit
 			</span>
 			<span aria-hidden className={`surface-car ${box}`}>
 				<Image src={src} alt="" fill sizes={sizes} priority={priority} />
-				<span className="surface-shine" style={{ maskImage: `url("${src}")` }}>
+				<span className="surface-shine" style={{ '--shape': `url("${src}")` }}>
 					<PointerLight />
 					<span className="surface-sweep" />
 				</span>
