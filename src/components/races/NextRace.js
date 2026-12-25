@@ -4,6 +4,7 @@ import Circuit from '@/components/ui/Circuit';
 import Flag from '@/components/ui/Flag';
 import Tabs from '@/components/ui/Tabs';
 import { getCountryCode } from '@/lib/circuits';
+import { daysUntil, openerAfter } from '@/lib/races/opener';
 import { useState, useSyncExternalStore } from 'react';
 
 const CLOCKS = [
@@ -68,8 +69,36 @@ export function Sessions({ sessions }) {
 	);
 }
 
+/** The winter: who won the season that is over, and the days to the first race of the next one. */
+function Winter({ opener, over, now, className }) {
+	const days = now === null ? null : Math.max(0, daysUntil(opener.race_day, new Date(now * 1000)));
+	const date = (iso, shape) => new Intl.DateTimeFormat('en-GB', { ...shape, timeZone: 'UTC' }).format(new Date(iso));
+	return (
+		<div className={`panel panel-red relative overflow-hidden p-6 ${className}`}>
+			<Circuit race={opener.circuit_id} weight={1.2} className="pointer-events-none absolute -top-6 -right-6 h-56 w-56 text-white/14" />
+			<div className="relative flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+				<div>
+					<p className="text-sm font-semibold text-red-200">{over.champion} won {over.year}. Next up</p>
+					<h2 className="mt-1 text-2xl leading-tight font-bold">{opener.name}</h2>
+					<p className="mt-2 flex items-center gap-2.5 text-[15px] text-white/85">
+						<Flag code={getCountryCode(opener.country)} /> {opener.place}, {date(opener.first_day, { day: 'numeric' })} to {date(opener.race_day, { day: 'numeric', month: 'long', year: 'numeric' })}
+					</p>
+					<p className="mt-1 text-[13px] text-text-2">{opener.sprint ? 'A sprint weekend. ' : ''}Start times are not out yet.</p>
+				</div>
+				<p className="flex items-baseline gap-2.5">
+					<span className="font-hero text-[72px] leading-[0.8] font-black tracking-[-0.04em] tabular-nums">{days ?? '–'}</span>
+					<span className="text-lg font-semibold text-white/85">{days === 1 ? 'day' : 'days'} to the race</span>
+				</p>
+			</div>
+		</div>
+	);
+}
+
 /** The next race with its countdown, or what is true when none is known. */
 export default function NextRace({ next, over, compact = false, className = '' }) {
+	const now = useSeconds();
+	const opener = next ? null : openerAfter(over, (now ?? 0) * 1000);
+	if (opener) return <Winter opener={opener} over={over} now={now} className={className} />;
 	if (!next) {
 		return (
 			<div className={`panel panel-red flex flex-col justify-center gap-2 p-6 ${className}`}>

@@ -35,9 +35,7 @@ function SeasonNow({ winner, next, over }) {
 		return (
 			<div className="space-y-4">
 				{winner && <WinnerPlate who={winner} />}
-				<p className="text-[15px] text-text-2">
-					{over && `The ${over.year} season is over. `}The first race of the next one appears here as soon as its date is published.
-				</p>
+				<NextRace next={null} over={over} />
 			</div>
 		);
 	}
