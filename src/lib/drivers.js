@@ -17,9 +17,6 @@ const DRIVERS = [
 		nationality: 'Dutch',
 		birthDate: '1997-09-30',
 		placeOfBirth: 'Hasselt, Belgium',
-		style:
-			'Aggressive precision, elite race management, and relentless pace under pressure.',
-		bio: 'One of the defining drivers of the modern turbo-hybrid era, known for racecraft and consistency.',
 	},
 	{
 		slug: 'isack-hadjar',
@@ -30,8 +27,6 @@ const DRIVERS = [
 		nationality: 'French',
 		birthDate: '2004-09-28',
 		placeOfBirth: 'Paris, France',
-		style: 'Explosive qualifying speed with high-upside race potential.',
-		bio: 'A Red Bull junior promoted to F1 after strong feeder-series form.',
 	},
 	{
 		slug: 'george-russell',
@@ -42,8 +37,6 @@ const DRIVERS = [
 		nationality: 'British',
 		birthDate: '1998-02-15',
 		placeOfBirth: "King's Lynn, United Kingdom",
-		style: 'Technical, adaptive, and exceptionally strong over one lap.',
-		bio: 'A modern all-rounder with elite qualifying execution and strategic awareness.',
 	},
 	{
 		slug: 'kimi-antonelli',
@@ -56,8 +49,6 @@ const DRIVERS = [
 		nationality: 'Italian',
 		birthDate: '2006-08-25',
 		placeOfBirth: 'Bologna, Italy',
-		style: 'Composed under pressure with high-corner-speed confidence.',
-		bio: 'A highly rated Mercedes prospect transitioning quickly into front-running pace.',
 	},
 	{
 		slug: 'lewis-hamilton',
@@ -68,9 +59,6 @@ const DRIVERS = [
 		nationality: 'British',
 		birthDate: '1985-01-07',
 		placeOfBirth: 'Stevenage, United Kingdom',
-		style:
-			'Tire mastery, race intelligence, and elite wet-weather performance.',
-		bio: 'A record-setting champion whose longevity and adaptability remain benchmark-level.',
 	},
 	{
 		slug: 'charles-leclerc',
@@ -81,8 +69,6 @@ const DRIVERS = [
 		nationality: 'Monacan',
 		birthDate: '1997-10-16',
 		placeOfBirth: 'Monte Carlo, Monaco',
-		style: 'Brilliant one-lap pace with precise braking and rotation control.',
-		bio: "Ferrari's long-term spearhead with proven pole-to-race-winning speed.",
 	},
 	{
 		slug: 'lando-norris',
@@ -94,8 +80,6 @@ const DRIVERS = [
 		nationality: 'British',
 		birthDate: '1999-11-13',
 		placeOfBirth: 'Bristol, United Kingdom',
-		style: 'Smooth, data-driven, and highly efficient in mixed strategy races.',
-		bio: 'A modern McLaren leader with balanced qualifying and race-day execution.',
 	},
 	{
 		slug: 'oscar-piastri',
@@ -106,9 +90,6 @@ const DRIVERS = [
 		nationality: 'Australian',
 		birthDate: '2001-04-06',
 		placeOfBirth: 'Melbourne, Australia',
-		style:
-			'Calm, methodical, and exceptionally quick at adapting over a race stint.',
-		bio: 'A highly complete racer with one of the strongest junior-to-F1 transitions.',
 	},
 	{
 		slug: 'fernando-alonso',
@@ -119,9 +100,6 @@ const DRIVERS = [
 		nationality: 'Spanish',
 		birthDate: '1981-07-29',
 		placeOfBirth: 'Oviedo, Spain',
-		style:
-			'Strategic racecraft master with elite defensive and overtaking instincts.',
-		bio: 'A multi-era champion and one of the most complete race drivers in F1 history.',
 	},
 	{
 		slug: 'lance-stroll',
@@ -132,8 +110,6 @@ const DRIVERS = [
 		nationality: 'Canadian',
 		birthDate: '1998-10-29',
 		placeOfBirth: 'Montreal, Canada',
-		style: 'Aggressive starts and resilient wheel-to-wheel racecraft.',
-		bio: 'A long-running grid presence with standout qualifying and wet-weather peaks.',
 	},
 	{
 		slug: 'carlos-sainz',
@@ -144,8 +120,6 @@ const DRIVERS = [
 		nationality: 'Spanish',
 		birthDate: '1994-09-01',
 		placeOfBirth: 'Madrid, Spain',
-		style: 'High-IQ race execution with consistent long-stint pace.',
-		bio: 'A proven race winner known for technical feedback and strategic discipline.',
 	},
 	{
 		slug: 'alexander-albon',
@@ -156,8 +130,6 @@ const DRIVERS = [
 		nationality: 'Thai-British',
 		birthDate: '1996-03-23',
 		placeOfBirth: 'London, United Kingdom',
-		style: 'Clean tire management and precision in low-downforce conditions.',
-		bio: 'A versatile racer whose consistency has anchored multiple team rebuilds.',
 	},
 	{
 		slug: 'pierre-gasly',
@@ -168,8 +140,6 @@ const DRIVERS = [
 		nationality: 'French',
 		birthDate: '1996-02-07',
 		placeOfBirth: 'Rouen, France',
-		style: 'Punchy qualifying pace and opportunistic race management.',
-		bio: 'A proven points scorer with race-winning pedigree in volatile conditions.',
 	},
 	{
 		slug: 'franco-colapinto',
@@ -180,8 +150,6 @@ const DRIVERS = [
 		nationality: 'Argentine',
 		birthDate: '2003-05-27',
 		placeOfBirth: 'Pilar, Argentina',
-		style: 'Fearless braking and rapidly improving race consistency.',
-		bio: 'A high-ceiling talent adapting quickly to F1 race complexity.',
 	},
 	{
 		slug: 'esteban-ocon',
@@ -192,8 +160,6 @@ const DRIVERS = [
 		nationality: 'French',
 		birthDate: '1996-09-17',
 		placeOfBirth: 'Evreux, France',
-		style: 'Defensive racecraft and strong pace in mixed-weather scenarios.',
-		bio: 'A resilient grand prix winner known for consistency and tactical patience.',
 	},
 	{
 		slug: 'oliver-bearman',
@@ -204,8 +170,6 @@ const DRIVERS = [
 		nationality: 'British',
 		birthDate: '2005-05-08',
 		placeOfBirth: 'Chelmsford, United Kingdom',
-		style: 'Measured race pace with strong adaptation to tire phases.',
-		bio: 'A highly regarded young driver progressing through consistent race weekends.',
 	},
 	{
 		slug: 'liam-lawson',
@@ -216,8 +180,6 @@ const DRIVERS = [
 		nationality: 'New Zealander',
 		birthDate: '2002-02-11',
 		placeOfBirth: 'Hastings, New Zealand',
-		style: 'Bold overtakes with improving consistency over full race distance.',
-		bio: 'A competitive junior graduate with strong adaptation to top-level pressure.',
 	},
 	{
 		slug: 'arvid-lindblad',
@@ -228,8 +190,6 @@ const DRIVERS = [
 		nationality: 'British',
 		birthDate: '2007-08-08',
 		placeOfBirth: 'Surrey, United Kingdom',
-		style: 'High-upside qualifying aggression with fearless racecraft.',
-		bio: 'One of the youngest entries in the field with a rapid junior formula rise.',
 	},
 	{
 		slug: 'nico-hulkenberg',
@@ -240,8 +200,6 @@ const DRIVERS = [
 		nationality: 'German',
 		birthDate: '1987-08-19',
 		placeOfBirth: 'Emmerich am Rhein, Germany',
-		style: 'Extremely efficient race operator with veteran consistency.',
-		bio: 'A long-serving benchmark known for extracting maximum race-day value.',
 	},
 	{
 		slug: 'gabriel-bortoleto',
@@ -252,8 +210,6 @@ const DRIVERS = [
 		nationality: 'Brazilian',
 		birthDate: '2004-10-14',
 		placeOfBirth: 'Sao Paulo, Brazil',
-		style: 'Smooth throttle application with promising long-run stability.',
-		bio: "A title-winning junior graduate stepping into Audi's long-term project.",
 	},
 	{
 		slug: 'sergio-perez',
@@ -264,8 +220,6 @@ const DRIVERS = [
 		nationality: 'Mexican',
 		birthDate: '1990-01-26',
 		placeOfBirth: 'Guadalajara, Mexico',
-		style: 'Exceptional tire life management and late-stint race execution.',
-		bio: 'One of the strongest strategic racers of his generation.',
 	},
 	{
 		slug: 'valtteri-bottas',
@@ -276,8 +230,6 @@ const DRIVERS = [
 		nationality: 'Finnish',
 		birthDate: '1989-08-28',
 		placeOfBirth: 'Nastola, Finland',
-		style: 'Top-tier qualifying specialist with clean, controlled race pace.',
-		bio: 'A proven winner and elite benchmark teammate over multiple eras.',
 	},
 	{
 		// Announced for 2027. Stage 7 checks this entry before the new season starts.

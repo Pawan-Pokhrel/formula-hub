@@ -1,500 +1,219 @@
+import CareerChart from '@/components/drivers/CareerChart';
+import DriverHero from '@/components/drivers/DriverHero';
+import SeasonStrip from '@/components/drivers/SeasonStrip';
+import Button from '@/components/ui/Button';
+import PairedBars from '@/components/ui/chart/PairedBars';
+import Figures, { Facts } from '@/components/ui/Figures';
+import PageShell, { Section } from '@/components/ui/PageShell';
 import Roller from '@/components/ui/Roller';
-import { getCareers } from '@/lib/api/driverCareerApi';
-import Image from 'next/image';
-import Link from '@/components/common/IntentLink';
+import { Empty } from '@/components/ui/State';
+import { onBlack, teamVars, toRgb } from '@/lib/color';
+import { CURRENT_DRIVERS, getDriverBySlug } from '@/lib/drivers';
+import { headToHead, points } from '@/lib/season';
+import { readApi } from '@/lib/server/data';
+import { getDriverSeasons, getSeason } from '@/lib/server/story';
+import { byTeamOrder } from '@/lib/teamOrder';
+import { CURRENT_SEASON, getTeamColor, getTeamName } from '@/lib/teams';
 import { notFound } from 'next/navigation';
-import { FaArrowLeft, FaArrowRight, FaBalanceScale } from 'react-icons/fa';
-import SeasonStats from '@/components/standings/SeasonStats';
-import { CURRENT_DRIVERS, getDriverBySlug, getDriverImagePath } from '@/lib/drivers';
-import { byTeamOrder, fetchTeamOrder } from '@/lib/teamOrder';
-import { CURRENT_SEASON, getTeamLogoPath, getTeamName } from '@/lib/teams';
+import { FaBalanceScale, FaChevronLeft } from 'react-icons/fa';
 
-export const dynamic = 'force-dynamic';
+export const generateStaticParams = () => CURRENT_DRIVERS.map(({ slug }) => ({ slug }));
 
-const NATIONALITY_FLAG_MAP = {
-	australian: 'aus',
-	argentine: 'arg',
-	brazilian: 'bra',
-	british: 'gbr',
-	canadian: 'can',
-	dutch: 'ned',
-	finnish: 'fin',
-	french: 'fra',
-	german: 'ger',
-	italian: 'ita',
-	mexican: 'mex',
-	monacan: 'mon',
-	spanish: 'esp',
-	'thai-british': 'tha',
-	'thai british': 'tha',
-	'new zealander': 'nzl',
-};
-
-const NATIONALITY_COUNTRY_MAP = {
-	australian: 'Australia',
-	argentine: 'Argentina',
-	brazilian: 'Brazil',
-	british: 'United Kingdom',
-	canadian: 'Canada',
-	dutch: 'Netherlands',
-	finnish: 'Finland',
-	french: 'France',
-	german: 'Germany',
-	italian: 'Italy',
-	mexican: 'Mexico',
-	monacan: 'Monaco',
-	spanish: 'Spain',
-	'thai-british': 'Thailand',
-	'thai british': 'Thailand',
-	'new zealander': 'New Zealand',
-};
-
-function formatBirthDate(value) {
-	if (!value) return 'Unknown';
-	const parsed = new Date(value);
-	if (Number.isNaN(parsed.getTime())) return value;
-	return parsed.toLocaleDateString('en-US', {
-		month: 'long',
-		day: 'numeric',
-		year: 'numeric',
-	});
-}
-
-function getAgeFromBirthDate(value) {
-	if (!value) return null;
-	const dob = new Date(value);
-	if (Number.isNaN(dob.getTime())) return null;
-
-	const now = new Date();
-	let age = now.getFullYear() - dob.getFullYear();
-	const hasHadBirthdayThisYear =
-		now.getMonth() > dob.getMonth() ||
-		(now.getMonth() === dob.getMonth() && now.getDate() >= dob.getDate());
-	if (!hasHadBirthdayThisYear) age -= 1;
-	return age >= 0 ? age : null;
-}
-
-function formatCareerPoints(value) {
-	const numeric = Number(value || 0);
-	if (!Number.isFinite(numeric)) return '0';
-	return numeric.toLocaleString(undefined, {
-		minimumFractionDigits: Number.isInteger(numeric) ? 0 : 1,
-		maximumFractionDigits: 1,
-	});
-}
-
-function getNationalityFlagCode(nationality) {
-	if (!nationality) return null;
-	const normalized = String(nationality).trim().toLowerCase();
-	return NATIONALITY_FLAG_MAP[normalized] || null;
-}
-
-function getCountryNameFromNationality(nationality) {
-	if (!nationality) return 'Unknown';
-	const normalized = String(nationality).trim().toLowerCase();
-	return NATIONALITY_COUNTRY_MAP[normalized] || nationality;
-}
-
-function splitDriverName(fullName) {
-	const parts = String(fullName || '')
-		.trim()
-		.split(/\s+/);
+export async function generateMetadata({ params }) {
+	const driver = getDriverBySlug((await params).slug);
+	if (!driver) return {};
 	return {
-		firstName: parts[0] || fullName,
-		lastName: parts.slice(1).join(' ') || parts[0] || fullName,
+		title: driver.fullName,
+		description: `${driver.fullName}, number ${driver.number}, ${driver.teamName}: every race of ${CURRENT_SEASON}, the fight with their teammate and their whole career.`,
 	};
 }
 
-function darkenHexColor(hexColor, factor = 0.5) {
-	const raw = String(hexColor || '')
-		.trim()
-		.replace('#', '');
-	if (!/^[0-9a-fA-F]{6}$/.test(raw)) return '#1F2937';
-	const toHex = (value) => value.toString(16).padStart(2, '0');
-	const r = Math.max(
-		0,
-		Math.min(255, Math.round(parseInt(raw.slice(0, 2), 16) * factor))
-	);
-	const g = Math.max(
-		0,
-		Math.min(255, Math.round(parseInt(raw.slice(2, 4), 16) * factor))
-	);
-	const b = Math.max(
-		0,
-		Math.min(255, Math.round(parseInt(raw.slice(4, 6), 16) * factor))
-	);
-	return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+const longDate = (date) => new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+function ageOf(birthDate) {
+	const born = new Date(birthDate);
+	const now = new Date();
+	const hadBirthday = now.getMonth() > born.getMonth() || (now.getMonth() === born.getMonth() && now.getDate() >= born.getDate());
+	return now.getFullYear() - born.getFullYear() - (hadBirthday ? 0 : 1);
 }
 
-function hexToRgba(hexColor, alpha) {
-	const raw = String(hexColor || '')
-		.trim()
-		.replace('#', '');
-	if (!/^[0-9a-fA-F]{6}$/.test(raw)) return `rgba(31,41,55,${alpha})`;
-	const r = parseInt(raw.slice(0, 2), 16);
-	const g = parseInt(raw.slice(2, 4), 16);
-	const b = parseInt(raw.slice(4, 6), 16);
-	return `rgba(${r},${g},${b},${alpha})`;
+/** Whoever drove the other car most often this season. */
+function findTeammate(row, everyone) {
+	const mine = new Map(row.rounds.map((item) => [item.round, item.team_id]));
+	const shared = (other) => other.rounds.filter((item) => item.team_id && mine.get(item.round) === item.team_id).length;
+	return everyone
+		.filter((other) => other.id !== row.id && shared(other))
+		.sort((a, b) => shared(b) - shared(a))[0];
 }
 
-function buildTimeline(career) {
-	const timeline = [
-		{ label: 'F1 Debut', value: `${career.debut} (${getTeamName(career.debut_team, parseInt(career.debut, 10))})` },
-		{ label: 'First Podium', value: career.first_podium || 'Not yet' },
-		{ label: 'First Win', value: career.first_win || 'Not yet' },
-		{
-			label: 'Best Race Finish',
-			value: career.best_finish ? `P${career.best_finish}` : 'None yet',
-		},
-		{
-			label: 'Best Championship',
-			value: career.best_championship ? `P${career.best_championship}` : 'First season',
-		},
-	];
-
-	if (career.title_years.length) {
-		timeline.push({ label: 'Title Years', value: career.title_years.join(', ') });
-	}
-
-	return timeline;
+function Teammates({ row, mate, year }) {
+	const { races, grid, both } = headToHead(row.rounds, mate.rounds);
+	const last = (name) => name.split(' ').slice(1).join(' ') || name;
+	const [ahead, behind] = races;
+	const lead = row.points - mate.points;
+	const better = ahead > behind ? row : mate;
+	const richer = lead > 0 ? row : mate;
+	const raced =
+		ahead === behind ?
+			`They finished ahead of each other equally often in the ${both} races they both entered`
+		:	`${last(better.name)} finished ahead in ${Math.max(ahead, behind)} of the ${both} races they both entered`;
+	const score =
+		lead === 0 ? 'and they are level on points'
+		: ahead !== behind && better === richer ? `and has ${points(Math.abs(lead))} more points in ${year}`
+		: `and ${last(richer.name)} has ${points(Math.abs(lead))} more points in ${year}`;
+	const story = `${raced}, ${score}.`;
+	return (
+		<>
+			<p className="mb-6 max-w-3xl text-lg text-pretty text-white/85">{story}</p>
+			<PairedBars
+				a={{ name: row.name, color: onBlack(row.color) }}
+				b={{ name: mate.name, color: '#e8e8ea' }}
+				rows={[
+					{ label: 'Points', a: row.points, b: mate.points, text: [points(row.points), points(mate.points)] },
+					{ label: 'Finished ahead', a: ahead, b: behind },
+					{ label: 'Started ahead', a: grid[0], b: grid[1] },
+					{ label: 'Wins', a: row.wins, b: mate.wins },
+					{ label: 'Podiums', a: row.podiums, b: mate.podiums },
+				]}
+			/>
+		</>
+	);
 }
 
-export default async function DriverDetailPage({ params }) {
-	const resolvedParams = await params;
-	const driver = getDriverBySlug(resolvedParams?.slug);
+export default async function DriverPage({ params }) {
+	const driver = getDriverBySlug((await params).slug);
 	if (!driver) notFound();
 
-	const [careers, teamOrder] = await Promise.all([
-		getCareers('drivers', CURRENT_SEASON),
-		fetchTeamOrder(),
+	const [story, standings, careers] = await Promise.all([
+		getSeason(CURRENT_SEASON),
+		readApi(`/standings/drivers/${CURRENT_SEASON}`),
+		readApi(`/standings/drivers/career?year=${CURRENT_SEASON}`),
 	]);
-	const career = careers?.find((row) => row.driver_code === driver.code);
+	const row = story?.drivers.find((candidate) => candidate.code === driver.code);
+	const totals = standings?.find((candidate) => candidate.driver_code === driver.code);
+	const career = careers?.find((candidate) => candidate.driver_code === driver.code);
+	const seasons = career ? await getDriverSeasons(career.driver_id) : null;
+	const mate = row && findTeammate(row, story.drivers);
+	const mateDriver = mate && CURRENT_DRIVERS.find((candidate) => candidate.code === mate.code);
+	const entered = row?.rounds.some((item) => item.finish_text);
 
-	const teammate = CURRENT_DRIVERS.find(
-		(candidate) =>
-			candidate.teamId === driver.teamId && candidate.slug !== driver.slug
-	);
-	const driverImage = getDriverImagePath(driver.code);
-	const teamLogo = getTeamLogoPath(driver.teamName);
-	const timeline = career ? buildTimeline(career) : [];
-	const age = getAgeFromBirthDate(driver.birthDate);
-	const flagCode = getNationalityFlagCode(driver.nationality);
-	const countryName = getCountryNameFromNationality(driver.nationality);
-	const { firstName, lastName } = splitDriverName(driver.fullName);
-	const darkTeamTone = darkenHexColor(driver.teamColor, 0.36);
-	const midTeamTone = darkenHexColor(driver.teamColor, 0.66);
-	const compareHref = `/compare?type=drivers&a=${encodeURIComponent(driver.code)}&year=${CURRENT_SEASON}`;
-	const careerStats =
-		career ?
-			[
-				{ label: 'Championships', value: career.world_championships },
-				{ label: 'Career Wins', value: career.career_wins },
-				{ label: 'Career Podiums', value: career.career_podiums },
-				{ label: 'Pole Positions', value: career.career_poles },
-				{
-					label:
-						career.fastest_laps_since ?
-							`Fastest Laps since ${career.fastest_laps_since}`
-						:	'Fastest Laps',
-					value: career.career_fastest_laps,
-				},
-				{ label: 'Career Starts', value: career.career_starts },
-				{ label: 'Career Points', value: formatCareerPoints(career.career_points) },
-				{ label: 'Seasons', value: career.seasons },
-			]
-		:	[];
-	const driverRollerItems = [...CURRENT_DRIVERS]
-		.sort(
-			(a, b) =>
-				byTeamOrder(teamOrder)(a.teamId, b.teamId) ||
-				a.teamName.localeCompare(b.teamName) ||
-				a.number - b.number
-		)
-		.map((item) => ({
-			id: item.slug,
-			label: item.fullName,
-			meta: item.code,
-			color: item.teamColor,
-			href: `/drivers/${item.slug}`,
-		}));
+	const order = story?.teams.map((team) => team.teamKey ?? team.id) ?? [];
+	const byTeam = byTeamOrder(order);
+	const roller = [...CURRENT_DRIVERS]
+		.sort((a, b) => byTeam(a.teamId, b.teamId) || a.teamName.localeCompare(b.teamName) || a.number - b.number)
+		.map((item) => ({ id: item.slug, label: item.fullName, meta: item.code, color: item.teamColor, href: `/drivers/${item.slug}` }));
+
+	const champion = story?.final && row?.position === 1;
+	const times = (count) => (count === 1 ? 'once' : `${count} times`);
 
 	return (
-		<div className="min-h-screen text-white pt-24 px-6 md:px-12 lg:px-20">
-			<div className="relative z-10 max-w-[1300px] mx-auto pb-12">
-				<Link
-					href="/drivers"
-					className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white transition-colors mb-5"
-				>
-					<FaArrowLeft className="text-red-500" />
-					Back to Drivers
-				</Link>
+		<PageShell lamps={[toRgb(driver.teamColor).join(' '), '225 6 0']}>
+			<div className="mb-5 grid items-center gap-3 md:grid-cols-[auto_minmax(0,1fr)]">
+				<Button href="/drivers" look="quiet" className="justify-self-start !px-4">
+					<FaChevronLeft aria-hidden className="text-xs text-red-400" /> All drivers
+				</Button>
+				<Roller items={roller} activeId={driver.slug} label="Drivers" />
+			</div>
 
-				<div className="mb-4">
-					<Roller
-						items={driverRollerItems}
-						activeId={driver.slug}
-						label="Driver page roller"
-					/>
-				</div>
+			<DriverHero
+				driver={{ ...driver, color: driver.teamColor, position: row?.position, points: row?.points, wins: row?.wins }}
+				gold={champion}
+				label={champion ? `${CURRENT_SEASON} world champion` : null}
+			>
+				<p className="mt-5 max-md:hidden">
+					<Button href={`/compare?type=drivers&a=${driver.code}${mateDriver ? `&b=${mateDriver.code}` : ''}&year=${CURRENT_SEASON}`} className="!border-white/60 !bg-black/30 hover:!bg-black/50">
+						<FaBalanceScale aria-hidden /> Compare
+					</Button>
+				</p>
+			</DriverHero>
+			<Button href={`/compare?type=drivers&a=${driver.code}${mateDriver ? `&b=${mateDriver.code}` : ''}&year=${CURRENT_SEASON}`} className="mt-4 w-full md:!hidden">
+				<FaBalanceScale aria-hidden /> Compare
+			</Button>
 
-				<section
-					className="relative overflow-hidden rounded-3xl border border-white/15"
-					style={{
-						background: `linear-gradient(115deg, ${hexToRgba(darkTeamTone, 0.97)} 0%, ${hexToRgba(driver.teamColor, 0.92)} 60%, ${hexToRgba(midTeamTone, 0.98)} 100%)`,
-						boxShadow: `inset 0 0 0 1px ${hexToRgba(driver.teamColor, 0.38)}`,
-					}}
-				>
-					<div
-						className="pointer-events-none absolute inset-0 opacity-55"
-						style={{
-							backgroundImage:
-								'repeating-linear-gradient(0deg, rgba(255,255,255,0.11) 0px, rgba(255,255,255,0.11) 2px, transparent 2px, transparent 14px), repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0px, rgba(255,255,255,0.06) 2px, transparent 2px, transparent 15px)',
-						}}
-					/>
-					<div className="pointer-events-none absolute inset-y-0 right-[2%] z-1 flex items-center">
-						<p
-							className="text-[230px] md:text-[340px] lg:text-[400px] leading-none font-black tracking-tight"
-							style={{
-								color: hexToRgba(darkTeamTone, 0.35),
-								textShadow: '0 6px 30px rgba(0,0,0,0.26)',
-								WebkitTextStroke: `1px ${hexToRgba(driver.teamColor, 0.22)}`,
-							}}
-						>
-							{driver.number}
-						</p>
-					</div>
-
-					<div className="relative z-10 grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] min-h-[420px]">
-						<div className="relative p-6 md:p-8 lg:p-10 flex flex-col justify-center overflow-visible">
-							<div className="pointer-events-none absolute left-[20%] top-0 hidden md:block h-full">
-								<div className="h-28 w-2 bg-white/90" />
-								<div className="mt-1 h-16 w-2 bg-white/80" />
-								<div className="mt-[190px] h-16 w-2 bg-white/80" />
-								<div className="mt-1 h-28 w-2 bg-white/90" />
-							</div>
-
-							<p className="text-xs md:text-sm uppercase tracking-[0.18em] font-semibold text-white/90">
-								{driver.teamName}
-							</p>
-							<h1 className="mt-3 leading-[0.84] relative z-10 max-w-none">
-								<span
-									className="block text-5xl md:text-7xl lg:text-[5.6rem] text-white/95"
-									style={{
-										fontFamily:
-											'Lucida Handwriting, Brush Script MT, Segoe Script, cursive',
-									}}
-								>
-									{firstName}
-								</span>
-								<span
-									className="block text-6xl md:text-8xl lg:text-[9rem] font-black uppercase tracking-[-0.03em] text-white drop-shadow-[0_8px_24px_rgba(0,0,0,0.34)]"
-									style={{
-										fontFamily:
-											'Sora, Segoe UI, Tahoma, Geneva, Verdana, sans-serif',
-									}}
-								>
-									{lastName}
-								</span>
-							</h1>
-
-							<div className="mt-4 inline-flex flex-wrap items-center gap-3 text-sm font-semibold text-white/95">
-								{flagCode && (
-									<span className="inline-flex h-5 overflow-hidden rounded border border-white/30 bg-black/20">
-										<Image
-											src={`/images/flags/${flagCode}.svg`}
-											alt={`${countryName} flag`}
-											width={28}
-											height={20}
-											className="h-full w-auto"
-										/>
-									</span>
-								)}
-								<span>{countryName}</span>
-								<span className="text-white/70">|</span>
-								<span>{driver.teamName}</span>
-								<span className="text-white/70">|</span>
-								<span>#{driver.number}</span>
-							</div>
-
-							<p className="mt-4 max-w-xl text-sm md:text-base text-white/88">
-								{driver.bio}
-							</p>
-
-							<div className="mt-6 inline-flex flex-wrap items-center gap-3">
-								<Link
-									href={compareHref}
-									className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-black/18 px-5 py-2.5 text-sm font-bold text-white hover:bg-black/28 transition-colors"
-								>
-									<FaBalanceScale className="text-xs" />
-									Compare now
-									<FaArrowRight className="text-xs" />
-								</Link>
-							</div>
-						</div>
-
-						<div className="relative z-20 min-h-[320px] overflow-hidden lg:min-h-full">
-							{teamLogo && (
-								<div className="absolute top-5 right-5 z-20 h-12 w-12">
-									<Image
-										src={teamLogo}
-										alt={driver.teamName}
-										fill
-										sizes="80px"
-										className="object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
-									/>
-								</div>
-							)}
-							<div className="absolute right-0 bottom-0 h-[110%] w-full md:right-0 md:w-full">
-								<Image
-									src={driverImage}
-									alt={driver.fullName}
-									fill
-									sizes="(max-width: 1024px) 95vw, 600px"
-									className="object-contain object-bottom scale-[1] md:scale-[1.12]"
-									priority
-								/>
-							</div>
+			<Section title={`${CURRENT_SEASON}, race by race`} lead="The big number is the finish. Under it: where they started, and places won or lost. Open a round to see how.">
+				{entered ?
+					<div style={teamVars(driver.teamColor)}>
+						<SeasonStrip year={CURRENT_SEASON} races={story.rounds} rounds={row.rounds} />
+						<div className="mt-6">
+							<Figures
+								className="grid-cols-2 sm:grid-cols-4 xl:grid-cols-8"
+								items={[
+									['Championship', totals ? `P${totals.position}` : null],
+									['Points', points(totals?.points)],
+									['Wins', totals?.wins],
+									['Podiums', totals?.podiums],
+									['Poles', totals?.poles],
+									['Top tens', totals?.top10_finishes],
+									['Average finish', totals?.avg_finish?.toFixed(1)],
+									['Retirements', totals?.dnf_count],
+								]}
+							/>
 						</div>
 					</div>
-				</section>
+				: story ?
+					<Empty title={`No race in ${CURRENT_SEASON} yet`}>The season appears here after the first round.</Empty>
+				:	<Empty title="This season’s results can’t be reached">Try again in a minute.</Empty>}
+			</Section>
 
-				<section className="mt-8">
-					<div className="mb-5 px-1">
-						<h2 className="text-xl md:text-2xl font-semibold tracking-[-0.02em] text-white">
-							Season {CURRENT_SEASON} Snapshot
-						</h2>
+			{entered && mate && (
+				<Section title={`Against ${mate.name}`} lead="Same team, same car. The fairest comparison there is.">
+					<div className="panel p-5 md:p-8">
+						<Teammates row={row} mate={mate} year={CURRENT_SEASON} />
 					</div>
+				</Section>
+			)}
 
-					<div className="rounded-3xl border border-white/10 bg-white/2 p-5 md:p-6 backdrop-blur-sm">
-						<SeasonStats
-							kind="driver"
-							name={driver.code}
-							color={driver.teamColor}
-							year={CURRENT_SEASON}
+			<Section title="Career">
+				<div className="grid gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+					<div className="panel p-5 md:p-7">
+						<h3 className="mb-4 text-lg font-semibold">Place in the championship</h3>
+						{seasons?.length ?
+							<CareerChart
+								name={driver.fullName}
+								seasons={seasons.map((season) => ({
+									year: season.year,
+									place: season.place,
+									team: getTeamName(season.team_name, season.year),
+									color: getTeamColor(season.team_name, season.year),
+								}))}
+							/>
+						:	<p className="text-text-2">Career results can’t be reached right now.</p>}
+						{seasons?.length === 1 && <p className="mt-3 text-[15px] text-text-2">This is their first season. The line starts with the second one.</p>}
+					</div>
+					<div className="panel px-5 py-3 md:px-7">
+						<Facts
+							items={[
+								['Born', driver.birthDate && `${longDate(driver.birthDate)}, age ${ageOf(driver.birthDate)}`],
+								['Birthplace', driver.placeOfBirth],
+								['Nationality', driver.nationality],
+								['First race', career && `${career.debut}, ${getTeamName(career.debut_team, career.debut_year)}`],
+								['First podium', career && (career.first_podium ?? 'Not yet')],
+								['First win', career && (career.first_win ?? 'Not yet')],
+								['Best finish', career?.best_finish && `P${career.best_finish}, ${times(career.best_finish_count)}`],
+								['Best championship', career?.best_championship && `P${career.best_championship}`],
+								['Titles', career?.title_years.length ? career.title_years.join(', ') : null],
+							]}
 						/>
 					</div>
-				</section>
-
-				<section className="mt-6 grid grid-cols-1 xl:grid-cols-[1.1fr_0.9fr] gap-6">
-					<div className="rounded-3xl border border-white/10 bg-white/2 p-6 md:p-8 backdrop-blur-sm">
-						<h2 className="text-lg md:text-xl font-semibold tracking-[-0.02em] text-white mb-8">
-							Career Overview
-						</h2>
-
-						{!career && (
-							<p className="text-sm text-white/50">
-								Career totals are not available right now.
-							</p>
-						)}
-						<div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-							{careerStats.map((item) => (
-								<div
-									key={item.label}
-									className="flex flex-col p-4 rounded-xl bg-white/1.5 border border-white/4"
-								>
-									<div className="flex items-center gap-2 mb-1">
-										<div
-											className="w-1 h-1 rounded-full opacity-60"
-											style={{ backgroundColor: driver.teamColor }}
-										/>
-										<p className="text-[10px] uppercase tracking-widest text-white/40 leading-none mt-px">
-											{item.label}
-										</p>
-									</div>
-									<p className="text-2xl md:text-3xl font-medium tracking-tight text-white mt-1">
-										{item.value}
-									</p>
-								</div>
-							))}
-						</div>
+				</div>
+				{career && (
+					<div className="mt-6">
+						<Figures
+							className="grid-cols-2 sm:grid-cols-4 xl:grid-cols-8"
+							items={[
+								['Titles', career.world_championships],
+								['Wins', career.career_wins],
+								['Podiums', career.career_podiums],
+								['Poles', career.career_poles],
+								[career.fastest_laps_since ? `Fastest laps since ${career.fastest_laps_since}` : 'Fastest laps', career.career_fastest_laps],
+								['Starts', career.career_starts],
+								['Points', points(career.career_points)],
+								['Seasons', career.seasons],
+							]}
+						/>
 					</div>
-
-					<div className="rounded-3xl border border-white/10 bg-white/2 p-6 md:p-8 backdrop-blur-sm">
-						<h2 className="text-lg md:text-xl font-semibold tracking-[-0.02em] text-white mb-2">
-							Driver Profile
-						</h2>
-						{driver.style && (
-							<p className="text-sm text-white/50 mb-6">{driver.style}</p>
-						)}
-
-						<div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3 text-sm">
-							<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
-								<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-									Born
-								</span>
-								<span className="text-sm text-white/90 font-medium">
-									{formatBirthDate(driver.birthDate)}
-								</span>
-							</div>
-							<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
-								<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-									Age
-								</span>
-								<span className="text-sm text-white/90 font-medium">
-									{age == null ? 'Unknown' : age}
-								</span>
-							</div>
-							<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
-								<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-									Birthplace
-								</span>
-								<span className="text-sm text-white/90 font-medium">
-									{driver.placeOfBirth}
-								</span>
-							</div>
-							<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
-								<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-									Nationality
-								</span>
-								<span className="text-sm text-white/90 font-medium">
-									{driver.nationality}
-								</span>
-							</div>
-							<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
-								<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-									Current Team
-								</span>
-								<span className="text-sm text-white/90 font-medium">
-									{driver.teamName}
-								</span>
-							</div>
-							{teammate && (
-								<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
-									<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-										Teammate
-									</span>
-									<span className="text-sm text-white/90 font-medium">
-										{teammate.fullName}
-									</span>
-								</div>
-							)}
-						</div>
-
-						{timeline.length > 0 && (
-							<div className="mt-8">
-								<h3 className="text-[10px] uppercase tracking-widest text-amber-500/80 mb-4 font-semibold">
-									Timeline
-								</h3>
-								<div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-									{timeline.map((item) => (
-										<div
-											key={item.label}
-											className="flex flex-col p-3.5 rounded-xl bg-white/2 border border-white/5"
-										>
-											<p className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-												{item.label}
-											</p>
-											<p className="text-sm text-white/90 font-medium">
-												{item.value}
-											</p>
-										</div>
-									))}
-								</div>
-							</div>
-						)}
-					</div>
-				</section>
-			</div>
-		</div>
+				)}
+			</Section>
+		</PageShell>
 	);
 }
