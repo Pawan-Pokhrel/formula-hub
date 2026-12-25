@@ -19,7 +19,10 @@ const apiPattern = toRemotePattern(apiUrl);
 
 const nextConfig = {
 	reactCompiler: true,
+	// Next.js would otherwise write an AGENTS.md into the project on every `next dev`.
+	agentRules: false,
 	experimental: {
+		agentUpgrade: false,
 		staleTimes: {
 			dynamic: 30,
 			static: 180,
