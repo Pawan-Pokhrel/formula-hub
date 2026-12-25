@@ -63,7 +63,7 @@ export default function StrategyView() {
 	const old = answer && answer.decision_lap !== lap;
 	const loss = answer?.model?.pit_loss_now_s ?? answer?.model?.pit_loss_s;
 	const rejoin = !over && second > 0 ? rejoinAt(board, car, loss ?? NORMAL_STOP) : null;
-	const quarters = [0.3, 0.5, 0.7].map((share) => Math.round(race.totalLaps * share));
+	const quarters = [0.3, 0.5, 0.7].map((share) => Math.round(race.totalLaps * share)).filter((to) => to > 1);
 	const idle =
 		over ? { title: 'The race is over', text: 'Go back to any lap and ask what the car should do next.' }
 		: !row?.active ? { title: 'Out of the race', text: `${name(car)} is no longer driving. Choose another car in the order.` }
@@ -87,7 +87,7 @@ export default function StrategyView() {
 	const call = (
 		<>
 			<Call race={race} car={car} row={row} answer={answer} error={error} busy={busy} idle={idle} />
-			{(lap < 1 || over) && (
+			{(lap < 1 || over) && quarters.length > 0 && (
 				<div className="mt-3 flex flex-wrap items-center gap-2 text-[15px] text-text-2">
 					Go to
 					{quarters.map((to) => (

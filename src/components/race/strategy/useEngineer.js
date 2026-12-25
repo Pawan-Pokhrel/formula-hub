@@ -40,7 +40,7 @@ export function useEngineer(car, rival, lap) {
 			known.current.set(key, found);
 			if (latest.current === turn) setState({ busy: false, ...found });
 		} catch (error) {
-			if (latest.current === turn) setState({ busy: false, error });
+			if (latest.current === turn) setState({ busy: false, error, about: `${car}-${rival}` });
 		}
 	};
 
@@ -54,5 +54,6 @@ export function useEngineer(car, rival, lap) {
 
 	const { answer } = state;
 	const fits = answer && answer.driver === car && (answer.target ?? null) === (rival ?? null);
-	return { ...state, answer: fits ? answer : null, rules: fits ? state.rules : null, model: fits ? state.model : null, ask, canAsk };
+	const error = state.about === `${car}-${rival}` ? state.error : null; // not the last car's
+	return { ...state, error, answer: fits ? answer : null, rules: fits ? state.rules : null, model: fits ? state.model : null, ask, canAsk };
 }
