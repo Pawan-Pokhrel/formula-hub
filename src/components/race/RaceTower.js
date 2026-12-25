@@ -7,7 +7,7 @@ import { gapText, ordinal } from '@/lib/race/names';
 import { getTeamLogoPath } from '@/lib/teams';
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
-import { FaCaretDown, FaCaretUp, FaChevronLeft, FaChevronRight, FaFlagCheckered } from 'react-icons/fa';
+import { FaCaretDown, FaCaretUp, FaChevronLeft, FaChevronRight, FaCrown, FaFlagCheckered } from 'react-icons/fa';
 
 export const MODES = [
 	{ value: 'interval', label: 'Interval', title: 'Gap to the car ahead' },
@@ -50,7 +50,13 @@ function Figure({ row, mode, race, second, started }) {
 			</span>
 		);
 	}
-	if (row.position === 1) return <span className="text-xs font-semibold">{row.finished ? 'Winner' : mode === 'leader' ? 'Leader' : 'Interval'}</span>;
+	if (row.position === 1) {
+		return (
+			<span className="inline-flex items-center gap-1.5 align-middle text-xs font-semibold">
+				<FaCrown aria-hidden className="text-gold" /> {row.finished ? 'Winner' : mode === 'leader' ? 'Leader' : 'Interval'}
+			</span>
+		);
+	}
 	const down = race.totalLaps - race.drivers[row.id].lapsDone;
 	if (row.finished && down > 0 && mode === 'leader') return `+${down} ${down === 1 ? 'lap' : 'laps'}`;
 	return gapText(mode === 'leader' ? row.gapLeader : row.gapAhead, row.finished ? 3 : 1);
