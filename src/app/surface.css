@@ -613,7 +613,7 @@ html[data-account] [data-reads-account] {
 .round-map {
 	display: grid;
 	gap: 6px;
-	grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
 	@media (min-width: 1024px) {
 		gap: 8px;
 		grid-template-columns: repeat(var(--half), minmax(0, 1fr));

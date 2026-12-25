@@ -151,7 +151,8 @@ export default function RaceRow({ race, open, onToggle, onSave, onReady }) {
 						}
 						{race.sprint && <span className="rounded-md border border-white/40 bg-black/40 px-1.5 py-0.5 text-xs font-bold max-sm:px-1">S<span className="max-sm:sr-only">print</span></span>}
 					</h3>
-					<p className="truncate text-[13px] text-white/85 max-md:hidden">{[race.circuit?.circuit_name, race.circuit?.country].filter(Boolean).join(', ')}</p>
+					<p className={`mt-0.5 text-[13px] font-medium lg:hidden ${state.look}`}>{state.label}</p>
+					<p className="truncate text-[13px] text-white/85 max-lg:hidden">{[race.circuit?.circuit_name, race.circuit?.country].filter(Boolean).join(', ')}</p>
 				</div>
 				{winner && (
 					<p className="flex shrink-0 items-center gap-3 md:w-56">

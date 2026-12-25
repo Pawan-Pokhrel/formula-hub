@@ -1,4 +1,5 @@
 import Circuit from '@/components/ui/Circuit';
+import { getCircuitDrawing } from '@/lib/circuits';
 import { teamVars } from '@/lib/color';
 import { shortRace } from '@/lib/season';
 import { rowId } from './RaceRow';
@@ -28,7 +29,7 @@ export default function RoundMap({ races, shown, open, onPick }) {
 								winner ? 'bg-[linear-gradient(165deg,rgb(var(--t)),rgb(var(--c)/0.45))]' : 'border-dashed bg-white/4'
 							} ${open === race.round ? 'border-white' : 'border-white/18 enabled:hover:border-white/70 enabled:hover:brightness-115'}`}
 						>
-							{race.circuit ?
+							{getCircuitDrawing(race) ?
 								<Circuit race={race} weight={4} className="h-11 w-11 text-white md:h-14 md:w-14" />
 							:	<span className="grid h-11 place-items-center font-hero text-2xl font-black md:h-14">{race.round}</span>}
 							<span className="w-full truncate text-center text-xs font-semibold">{name}</span>
