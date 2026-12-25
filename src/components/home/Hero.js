@@ -8,7 +8,7 @@ export default function Hero() {
 		<section className="relative flex min-h-[90vh] w-full justify-center overflow-hidden 2xl:min-h-[1000px] 2xl:max-h-[1200px]">
 			<div className="absolute inset-0 z-0 max-w-[1720px] mx-auto max-h-[1200px]">
 				<Image
-					src="/images/FormulaHub-BG.png"
+					src="/images/FormulaHub-BG.avif"
 					alt="F1 Background Pattern"
 					fill
 					sizes="100vw"

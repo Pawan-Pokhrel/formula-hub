@@ -11,7 +11,7 @@ import TyreIcon from '@/components/common/TyreIcon';
 import { COMPOUND_COLORS, COMPOUND_SHORT, URGENCY_CONFIG } from './constants';
 import { getTeamLogoPath } from '@/lib/teams';
 import { getCarImage } from '@/lib/teams';
-import { getDriverImagePath } from '@/lib/drivers';
+import { getDriverFace } from '@/lib/drivers';
 
 function MiniStat({ label, value, color, sub, icon }) {
 	return (
@@ -152,7 +152,7 @@ export default function PredictionPanel({
 	const confidence =
 		mlData?.confidence ? (mlData.confidence * 100).toFixed(0) : '--';
 	const teamLogo = getTeamLogoPath(driverInfo?.team);
-	const driverImage = getDriverImagePath(selectedDriver);
+	const driverImage = getDriverFace(selectedDriver);
 	const carImage = getCarImage(driverInfo?.team);
 
 	const heuristicSection =
@@ -206,6 +206,7 @@ export default function PredictionPanel({
 						{driverImage ?
 							<SafeImage
 								src={driverImage}
+											unoptimized
 								alt={selectedDriver}
 								width={48}
 								height={48}

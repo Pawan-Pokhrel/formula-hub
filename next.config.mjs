@@ -19,6 +19,17 @@ const apiPattern = toRemotePattern(apiUrl);
 
 const nextConfig = {
 	reactCompiler: true,
+	// Pictures keep their name when they change, so ask again after a day.
+	async headers() {
+		return [
+			{
+				source: '/images/:path*',
+				headers: [
+					{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+				],
+			},
+		];
+	},
 	// Next.js would otherwise write an AGENTS.md into the project on every `next dev`.
 	agentRules: false,
 	experimental: {
@@ -29,6 +40,8 @@ const nextConfig = {
 		},
 	},
 	images: {
+		// Smaller than WebP; browsers without it still get WebP.
+		formats: ['image/avif', 'image/webp'],
 		remotePatterns: [
 			{
 				protocol: 'https',
@@ -38,11 +51,6 @@ const nextConfig = {
 			{
 				protocol: 'https',
 				hostname: '**.googleusercontent.com',
-				pathname: '/**',
-			},
-			{
-				protocol: 'https',
-				hostname: 'flagcdn.com',
 				pathname: '/**',
 			},
 			{

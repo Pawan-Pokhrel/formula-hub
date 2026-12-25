@@ -213,7 +213,7 @@ export default function TeamsPage() {
 	}, [constructors]);
 
 	return (
-		<div className="min-h-screen bg-black bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
+		<div className="min-h-screen bg-black bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
 			<div className="fixed inset-0 bg-black/90 z-0" />
 			<div className="relative z-10 max-w-[1800px] mx-auto pb-12 animate-fade-in">
 				<div className="mb-8 md:mb-10">
@@ -340,6 +340,7 @@ export default function TeamsPage() {
 														src={teamLogo}
 														alt={teamName}
 														fill
+														sizes="56px"
 														className="object-contain p-1"
 													/>
 												</div>

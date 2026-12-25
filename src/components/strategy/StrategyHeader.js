@@ -46,7 +46,7 @@ export default function StrategyHeader({
 								{countryCode && (
 									<span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full border border-white/15 bg-white/10">
 										<SafeImage
-											src={`/images/flags/${countryCode}.png`}
+											src={`/images/flags/${countryCode}.svg`}
 											alt={race.country}
 											width={20}
 											height={14}

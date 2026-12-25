@@ -1,6 +1,6 @@
 export default function Loading() {
 	return (
-		<div className="min-h-screen bg-black text-white bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-center overflow-hidden">
+		<div className="min-h-screen bg-black text-white bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-center overflow-hidden">
 			<div className="fixed inset-0 bg-black/86 z-0" />
 			<div className="pointer-events-none fixed inset-0 z-0">
 				<div className="absolute bottom-12 left-10 h-64 w-64 rounded-full bg-red-600/18 blur-3xl animate-[pulse_4.5s_ease-in-out_infinite]" />

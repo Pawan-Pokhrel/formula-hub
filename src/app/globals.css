@@ -302,10 +302,10 @@ select:-webkit-autofill {
 }
 
 /* Contrast fix for dark team logos (Cadillac + Aston Martin) */
-img[src*='/images/teams/cad.png'],
-img[src*='images%2Fteams%2Fcad.png'],
-img[src*='/images/teams/ast.png'],
-img[src*='images%2Fteams%2Fast.png'] {
+img[src*='/images/teams/cad.avif'],
+img[src*='images%2Fteams%2Fcad.avif'],
+img[src*='/images/teams/ast.avif'],
+img[src*='images%2Fteams%2Fast.avif'] {
 	background:
 		radial-gradient(
 			circle at 26% 22%,

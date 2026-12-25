@@ -34,7 +34,7 @@ const DRAWN = new Set([
 /** Takes anything the server sends about a race: a race, an event, or a race replay. */
 export function getCircuitDrawing(race) {
 	const id = race?.circuit?.circuit_id ?? race?.circuit_id;
-	return DRAWN.has(id) ? `/images/circuits/${id}.png` : null;
+	return DRAWN.has(id) ? `/images/circuits/${id}.avif` : null;
 }
 
 /** Country, as the server spells it, to the name of our flag file. */
@@ -55,10 +55,13 @@ const FLAGS = {
 	Mexico: 'mex',
 	Monaco: 'mon',
 	Netherlands: 'ned',
+	Portugal: 'por',
 	Qatar: 'qat',
+	Russia: 'rus',
 	'Saudi Arabia': 'sau',
 	Singapore: 'sgp',
 	Spain: 'esp',
+	Turkey: 'tur',
 	'United Arab Emirates': 'uae',
 	'United Kingdom': 'gbr',
 	'United States': 'usa',

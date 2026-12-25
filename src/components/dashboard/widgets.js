@@ -1,5 +1,6 @@
 'use client';
 
+import DriverFace from '@/components/common/DriverFace';
 import { parseRaceDateTime } from '@/components/schedule/scheduleHelpers';
 import { getTelemetrySessionSnapshot } from '@/lib/api/scheduleApi';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -347,6 +348,7 @@ export function NextRaceWidget({
 										src={trackImage}
 										alt={circuitName}
 										fill
+										sizes="(max-width: 768px) 100vw, 700px"
 										className="object-cover opacity-30"
 									/> */}
 										<div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
@@ -374,9 +376,10 @@ export function NextRaceWidget({
 											{countryCode && (
 												<div className="relative h-10 w-14 shrink-0 overflow-hidden rounded border border-white/15 shadow-lg sm:h-12 sm:w-20">
 													<Image
-														src={`/images/flags/${countryCode}.png`}
+														src={`/images/flags/${countryCode}.svg`}
 														alt={countryName}
 														fill
+														sizes="64px"
 														className="object-cover"
 													/>
 												</div>
@@ -486,6 +489,7 @@ export function NextRaceWidget({
 										src={trackImage}
 										alt={circuitName}
 										fill
+										sizes="(max-width: 768px) 100vw, 480px"
 										className="object-contain p-4 invert"
 									/>
 								</div>
@@ -756,17 +760,9 @@ export function TitleFightWidget({ driverStandings, favoriteDrivers = [] }) {
 										>
 											P{driver.position}
 										</div>
-										{getDriverImagePath(driver.driver_code) && (
+										{driver.driver_code && (
 											<div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md border border-white/15 bg-white/8">
-												<Image
-													src={getDriverImagePath(driver.driver_code)}
-													alt={driver.driver_name}
-													fill
-													className="object-cover object-top"
-													onError={(e) => {
-														e.currentTarget.style.display = 'none';
-													}}
-												/>
+												<DriverFace code={driver.driver_code} />
 											</div>
 										)}
 										<div className="min-w-0">
@@ -940,6 +936,7 @@ export function ConstructorBattleWidget({
 												src={getTeamLogoPath(team.team_name)}
 												alt={team.team_name}
 												fill
+												sizes="24px"
 												className="object-contain"
 												onError={(e) => {
 													e.currentTarget.style.display = 'none';
@@ -1004,6 +1001,7 @@ export function UpcomingSessionsWidget({
 									src={getCircuitDrawing(race)}
 									alt={`${race.event || race.race_name} track`}
 									fill
+									sizes="(max-width: 768px) 100vw, 480px"
 									className="object-cover opacity-0 brightness-110 transition-all duration-300 group-hover:opacity-20"
 									onError={(e) => {
 										e.currentTarget.style.display = 'none';
@@ -1016,9 +1014,10 @@ export function UpcomingSessionsWidget({
 								{getCountryCode(race.country || race.circuit?.country) && (
 									<div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-white/10 bg-white/5">
 										<Image
-											src={`/images/flags/${getCountryCode(race.country || race.circuit?.country)}.png`}
+											src={`/images/flags/${getCountryCode(race.country || race.circuit?.country)}.svg`}
 											alt={race.country || race.circuit?.country || 'Flag'}
 											fill
+											sizes="40px"
 											className="object-cover"
 											onError={(e) => {
 												e.currentTarget.style.display = 'none';
@@ -1046,6 +1045,7 @@ export function UpcomingSessionsWidget({
 											src={getCircuitDrawing(race)}
 											alt={`${race.event || race.race_name} track`}
 											fill
+											sizes="96px"
 											className="object-cover opacity-90 transition-all duration-300 group-hover:scale-105 group-hover:brightness-125"
 											onError={(e) => {
 												e.currentTarget.style.display = 'none';
@@ -1124,6 +1124,7 @@ export function LastRaceWidget({ lastRace, formatDate }) {
 											src={getDriverImagePath(driver.driver_code)}
 											alt={driver.driver_name}
 											fill
+											sizes="56px"
 											className="object-cover object-top"
 										/>
 									</div>
@@ -1137,6 +1138,7 @@ export function LastRaceWidget({ lastRace, formatDate }) {
 													src={getTeamLogoPath(driver.team_name)}
 													alt={driver.team_name}
 													fill
+													sizes="20px"
 													className="object-contain"
 												/>
 											</div>
@@ -1211,6 +1213,7 @@ export function LastRaceWidget({ lastRace, formatDate }) {
 													src={getDriverImagePath(driver.driver_code)}
 													alt={driver.driver_name}
 													fill
+													sizes="96px"
 													className="object-cover object-top"
 												/>
 											</div>
@@ -1225,6 +1228,7 @@ export function LastRaceWidget({ lastRace, formatDate }) {
 														src={getTeamLogoPath(driver.team_name)}
 														alt={driver.team_name}
 														fill
+														sizes="20px"
 														className="object-contain"
 													/>
 												</div>
@@ -1401,6 +1405,7 @@ export function StartingGridWidget({ weekendBrief }) {
 												src={getDriverImagePath(row.driver_code)}
 												alt={row.driver_name}
 												fill
+												sizes="56px"
 												className="object-cover object-top"
 												onError={(e) => {
 													e.currentTarget.style.display = 'none';
@@ -1418,6 +1423,7 @@ export function StartingGridWidget({ weekendBrief }) {
 													src={getTeamLogoPath(row.team_name)}
 													alt={row.team_name}
 													fill
+													sizes="40px"
 													className="object-contain"
 													onError={(e) => {
 														e.currentTarget.style.display = 'none';
@@ -1670,7 +1676,7 @@ export function GeneratedRacesWidget({
 									{flagCode && (
 										<div className="absolute inset-y-0 right-0 w-[60%] pointer-events-none overflow-hidden rounded-r-xl">
 											<Image
-												src={`/images/flags/${flagCode}.png`}
+												src={`/images/flags/${flagCode}.svg`}
 												alt={race.country || race.circuit?.country || 'Flag'}
 												fill
 												sizes="300px"
@@ -1770,18 +1776,9 @@ export function GeneratedRacesWidget({
 															<span className="rounded-full border border-white/20 px-2 py-0.5 text-[10px] font-semibold text-gray-200">
 																P{row.position}
 															</span>
-															{getDriverImagePath(row.driver_code) && (
+															{row.driver_code && (
 																<div className="relative h-7 w-7 overflow-hidden rounded-full border border-white/20 bg-black/40">
-																	<Image
-																		src={getDriverImagePath(row.driver_code)}
-																		alt={row.driver_name}
-																		fill
-																		className="object-cover object-top"
-																		onError={(event) => {
-																			event.currentTarget.style.display =
-																				'none';
-																		}}
-																	/>
+																	<DriverFace code={row.driver_code} />
 																</div>
 															)}
 															<div className="min-w-0">
@@ -1799,6 +1796,7 @@ export function GeneratedRacesWidget({
 																	src={getTeamLogoPath(row.team_name)}
 																	alt={row.team_name}
 																	fill
+																	sizes="24px"
 																	className="object-contain"
 																	onError={(event) => {
 																		event.currentTarget.style.display = 'none';

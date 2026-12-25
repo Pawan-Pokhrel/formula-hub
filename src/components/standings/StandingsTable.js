@@ -1,6 +1,6 @@
+import DriverFace from '@/components/common/DriverFace';
 import Image from 'next/image';
 import { getTeamColor, getTeamLogoPath } from '@/lib/teams';
-import { getDriverImagePath } from '@/lib/drivers';
 
 
 function hexToRgba(hex, alpha) {
@@ -80,15 +80,7 @@ export default function StandingsTable({ activeTab, rows }) {
 														),
 													}}
 												>
-													<Image
-														src={getDriverImagePath(item.driver_code)}
-														alt={item.driver_name}
-														fill
-														className="object-cover object-top"
-														onError={(e) => {
-															e.currentTarget.style.display = 'none';
-														}}
-													/>
+													<DriverFace code={item.driver_code} />
 												</div>
 											)}
 											<div className="min-w-0">
@@ -110,6 +102,7 @@ export default function StandingsTable({ activeTab, rows }) {
 														src={getTeamLogoPath(item.team_name)}
 														alt={item.team_name}
 														fill
+														sizes="28px"
 														className="object-contain"
 														onError={(e) => {
 															e.currentTarget.style.display = 'none';
@@ -132,6 +125,7 @@ export default function StandingsTable({ activeTab, rows }) {
 														src={getTeamLogoPath(item.team_name)}
 														alt={item.team_name}
 														fill
+														sizes="20px"
 														className="object-contain"
 														onError={(e) => {
 															e.currentTarget.style.display = 'none';

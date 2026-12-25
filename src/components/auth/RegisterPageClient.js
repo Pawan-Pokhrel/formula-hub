@@ -530,9 +530,10 @@ export default function RegisterPage() {
 			<div className="relative flex min-h-screen items-center justify-center px-4 py-8 overflow-hidden">
 				{/* Full-screen background image */}
 				<Image
-					src="/images/FormulaHub-BG.png"
+					src="/images/FormulaHub-BG.avif"
 					alt="FormulaHub Background"
 					fill
+					sizes="100vw"
 					className="object-cover brightness-75 blur-sm"
 					priority
 				/>

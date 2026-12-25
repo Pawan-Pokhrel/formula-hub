@@ -56,7 +56,7 @@ export default function StandingsPageClient() {
 	);
 
 	return (
-		<div className="min-h-screen bg-black bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
+		<div className="min-h-screen bg-black bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
 			<div className="fixed inset-0 bg-black/86 z-0" />
 			<div className="fixed inset-0 z-0 bg-[radial-gradient(circle_at_20%_10%,rgba(220,38,38,0.18),transparent_40%),radial-gradient(circle_at_85%_5%,rgba(244,114,182,0.14),transparent_35%)]" />
 			<div className="relative z-10 max-w-[1600px] mx-auto pb-10">

@@ -1,5 +1,6 @@
 'use client';
 
+import DriverFace from '@/components/common/DriverFace';
 import { getTelemetryDriverImage } from '@/components/telemetry/telemetryUiUtils';
 import { logActivity } from '@/lib/api/historyApi';
 import {
@@ -62,6 +63,7 @@ import {
 	FaWind,
 } from 'react-icons/fa';
 import { getTeamColor } from '@/lib/teams';
+import { getDriverFace } from '@/lib/drivers';
 import { getCountryCode } from '@/lib/circuits';
 
 /* ================================================================== */
@@ -107,16 +109,7 @@ function CustomOvertakeDropdown({
 				{selectedOption ?
 					<div className="flex items-center gap-3">
 						<div className="relative h-6 w-6 overflow-hidden rounded-full border border-white/20 bg-white/10 shadow-sm">
-							<Image
-								key={selectedOption.abbr}
-								src={`/images/drivers/${selectedOption.abbr}.png`}
-								alt={selectedOption.abbr}
-								fill
-								className="object-cover object-top"
-								onError={(e) => {
-									e.currentTarget.style.display = 'none';
-								}}
-							/>
+							<DriverFace code={selectedOption.abbr} />
 						</div>
 						<div className="flex flex-col">
 							<span className="text-sm font-bold text-white leading-none">
@@ -148,15 +141,7 @@ function CustomOvertakeDropdown({
 							className="flex w-full items-center gap-3 border-b border-white/5 py-2.5 px-3 text-left transition hover:bg-red-600/20 active:bg-red-600/40"
 						>
 							<div className="relative h-7 w-7 overflow-hidden rounded-full border border-white/20 bg-white/10">
-								<Image
-									src={`/images/drivers/${option.abbr}.png`}
-									alt={option.abbr}
-									fill
-									className="object-cover object-top"
-									onError={(e) => {
-										e.currentTarget.style.display = 'none';
-									}}
-								/>
+								<DriverFace code={option.abbr} />
 							</div>
 							<div className="flex flex-col">
 								<span className="text-sm font-bold text-white leading-none">
@@ -552,7 +537,7 @@ function CountryFlag({ country, size = 20, className = '' }) {
 
 	return (
 		<Image
-			src={`/images/flags/${code}.png`}
+			src={`/images/flags/${code}.svg`}
 			alt={country || 'flag'}
 			width={size}
 			height={Math.round(size * 0.67)}
@@ -591,16 +576,16 @@ function DriverPicker({
 				{selectedOption ?
 					<>
 						<div className="relative h-11 w-11 overflow-hidden rounded-xl border border-white/10 bg-black/50 shrink-0">
-							<Image
-								src={
-									getTelemetryDriverImage(selectedOption.abbr, 2026) ||
-									`/images/drivers/${selectedOption.abbr}.png`
-								}
+							{getTelemetryDriverImage(selectedOption.abbr, 2026) ?
+								<Image
+									src={getTelemetryDriverImage(selectedOption.abbr, 2026)}
 								alt={selectedOption.abbr}
 								fill
 								sizes="44px"
 								className="object-cover object-top"
-							/>
+								/>
+							:	<DriverFace code={selectedOption.abbr} />
+							}
 						</div>
 						<div className="min-w-0 flex-1">
 							<div className="flex items-center gap-2">
@@ -651,16 +636,16 @@ function DriverPicker({
 								}`}
 							>
 								<div className="relative h-12 w-12 overflow-hidden rounded-xl border border-white/10 bg-black/50 shrink-0">
-									<Image
-										src={
-											getTelemetryDriverImage(option.abbr, 2026) ||
-											`/images/drivers/${option.abbr}.png`
-										}
+									{getTelemetryDriverImage(option.abbr, 2026) ?
+										<Image
+											src={getTelemetryDriverImage(option.abbr, 2026)}
 										alt={option.abbr}
 										fill
 										sizes="48px"
 										className="object-cover object-top"
-									/>
+										/>
+									:	<DriverFace code={option.abbr} />
+									}
 								</div>
 								<div className="min-w-0 flex-1">
 									<div className="flex items-center gap-2">
@@ -1854,9 +1839,11 @@ export default function TrackPage() {
 		if (!sessionData) return;
 		const imgs = {};
 		for (const abbr of Object.keys(sessionData.drivers)) {
+			const face = getDriverFace(abbr);
+			if (!face) continue;
 			const img = new window.Image();
 			img.crossOrigin = 'anonymous';
-			img.src = `/images/drivers/${abbr}.png`;
+			img.src = face;
 			imgs[abbr] = img;
 		}
 		driverImagesRef.current = imgs;
@@ -1949,7 +1936,7 @@ export default function TrackPage() {
 							activity_type: 'Simulation',
 							title: `Track Visualizer: Round ${round}`,
 							subtitle: `${year} · ${d.info.event}`,
-							image_url: '/images/cars/2026mclarencarright.png',
+							image_url: '/images/cars/2026mclarencarright.avif',
 							color_hex: getTeamColor('mclaren'),
 							reference_url: `/track?year=${year}&round=${round}`,
 						}).catch(console.error);
@@ -2486,7 +2473,7 @@ export default function TrackPage() {
 
 	/* ============================= RENDER ============================= */
 	return (
-		<div className="min-h-screen bg-black text-white pt-24 px-6 md:px-16 lg:px-20 bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center">
+		<div className="min-h-screen bg-black text-white pt-24 px-6 md:px-16 lg:px-20 bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center">
 			<div className="fixed inset-0 bg-linear-to-b from-black/90 via-black/80 to-black/90 z-0" />
 
 			<div className="relative z-10 max-w-[1600px] mx-auto pb-12">
@@ -2682,7 +2669,7 @@ export default function TrackPage() {
 											{cc && (
 												<div className="pointer-events-none absolute inset-y-0 right-0 w-[55%] overflow-hidden">
 													<Image
-														src={`/images/flags/${cc}.png`}
+														src={`/images/flags/${cc}.svg`}
 														alt=""
 														fill
 														sizes="300px"

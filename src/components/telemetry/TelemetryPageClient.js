@@ -404,7 +404,7 @@ export default function TelemetryPageClient() {
 			{option.flagCode && (
 				<div className="h-5 overflow-hidden rounded-sm border border-white/15 bg-black/25">
 					<Image
-						src={`/images/flags/${option.flagCode}.png`}
+						src={`/images/flags/${option.flagCode}.svg`}
 						alt={option.country}
 						width={28}
 						height={20}
@@ -426,7 +426,7 @@ export default function TelemetryPageClient() {
 			{option.flagCode && (
 				<div className="h-4 overflow-hidden rounded-sm border border-white/15 bg-black/25">
 					<Image
-						src={`/images/flags/${option.flagCode}.png`}
+						src={`/images/flags/${option.flagCode}.svg`}
 						alt={option.country}
 						width={24}
 						height={16}
@@ -638,7 +638,7 @@ export default function TelemetryPageClient() {
 								<span className="inline-flex items-center gap-2">
 									{countryCode && (
 										<Image
-											src={`/images/flags/${countryCode}.png`}
+											src={`/images/flags/${countryCode}.svg`}
 											alt={event.country}
 											width={24}
 											height={16}

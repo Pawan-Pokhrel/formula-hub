@@ -73,13 +73,13 @@ export function getTeamColor(name, year = CURRENT_SEASON, fallback = NO_TEAM_COL
 
 export function getTeamLogoPath(name) {
 	const team = getTeam(name);
-	return team?.car ? `/images/teams/${team.code}.png` : null;
+	return team?.car ? `/images/teams/${team.code}.avif` : null;
 }
 
 /** All car pictures are of the 2026 cars. */
 export function getCarImage(name) {
 	const team = getTeam(name);
-	return team?.car ? `/images/cars/2026${team.car}carright.png` : null;
+	return team?.car ? `/images/cars/2026${team.car}carright.avif` : null;
 }
 
 /** The teams of one season, by name. For championship order see teamOrder.js. */

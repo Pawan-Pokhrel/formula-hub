@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import DriverFace from '@/components/common/DriverFace';
 import { FaRedo, FaTimes } from 'react-icons/fa';
 import { ordinal, surname } from '@/lib/track/battles';
 
@@ -21,16 +21,7 @@ function PodiumStep({ car, place, height, info }) {
 				className="relative h-14 w-14 overflow-hidden rounded-full border-2 bg-black/60 sm:h-16 sm:w-16"
 				style={{ borderColor: color, boxShadow: `0 0 22px ${color}66` }}
 			>
-				<Image
-					src={`/images/drivers/${car.abbr}.png`}
-					alt=""
-					fill
-					sizes="64px"
-					className="object-cover object-top"
-					onError={(e) => {
-						e.currentTarget.style.display = 'none';
-					}}
-				/>
+				<DriverFace code={car.abbr} />
 			</div>
 			<div className="mt-2 w-full truncate text-center text-[11px] font-black tracking-wide text-white sm:text-[13px]">
 				{surname(info?.full_name, car.abbr)}

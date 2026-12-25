@@ -167,7 +167,7 @@ export default function LatestSessionTelemetry() {
 							<span className="inline-flex items-center gap-2">
 								{countryCode && (
 									<Image
-										src={`/images/flags/${countryCode}.png`}
+										src={`/images/flags/${countryCode}.svg`}
 										alt={event.country}
 										width={24}
 										height={16}

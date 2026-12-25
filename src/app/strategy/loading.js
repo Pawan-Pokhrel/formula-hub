@@ -10,7 +10,7 @@ function SkeletonBlock({ className = '' }) {
 
 export default function Loading() {
 	return (
-		<div className="min-h-screen bg-black text-white pt-20 bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center overflow-hidden">
+		<div className="min-h-screen bg-black text-white pt-20 bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center overflow-hidden">
 			<div className="fixed inset-0 bg-black/82 z-0" />
 
 			{/* ambient lighting to make skeleton feel less flat */}

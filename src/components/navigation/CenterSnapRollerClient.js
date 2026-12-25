@@ -253,6 +253,7 @@ export default function CenterSnapRollerClient({ items, activeId, ariaLabel }) {
 											src={item.logo}
 											alt={item.label}
 											fill
+											sizes="32px"
 											className={styles.logo}
 										/>
 									</span>

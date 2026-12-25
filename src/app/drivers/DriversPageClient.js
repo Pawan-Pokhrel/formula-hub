@@ -234,7 +234,7 @@ export default function DriversPage() {
 	}, [query, team, teamOrder, driverPointsBySlug]);
 
 	return (
-		<div className="min-h-screen bg-black bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
+		<div className="min-h-screen bg-black bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
 			<div className="fixed inset-0 bg-black/90 z-0" />
 			<div className="relative z-10 max-w-[1800px] mx-auto pb-12 animate-fade-in">
 				<div className="mb-6 flex flex-col gap-3 md:mb-8 md:flex-row md:items-end md:justify-between">
@@ -377,7 +377,7 @@ export default function DriversPage() {
 												{flagCode && (
 													<div className="h-5 overflow-hidden  border-2 border-white rounded-sm bg-black/25">
 														<Image
-															src={`/images/flags/${flagCode}.png`}
+															src={`/images/flags/${flagCode}.svg`}
 															alt={`${countryName} flag`}
 															width={28}
 															height={20}
@@ -401,6 +401,7 @@ export default function DriversPage() {
 														src={teamLogo}
 														alt={driver.teamName}
 														fill
+														sizes="32px"
 														className="object-contain p-1"
 													/>
 												</div>
@@ -410,6 +411,7 @@ export default function DriversPage() {
 													src={driverImage}
 													alt={driver.fullName}
 													fill
+													sizes="(max-width: 640px) 90vw, 240px"
 													className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
 													style={{ objectPosition: '46% 2%' }}
 												/>

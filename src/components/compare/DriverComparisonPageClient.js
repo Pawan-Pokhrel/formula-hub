@@ -505,7 +505,7 @@ function RaceDropdown({ value, onChange, schedule, disabled }) {
 						<>
 							{getCountryCode(selectedRace.circuit?.country) && (
 								<Image
-									src={`/images/flags/${getCountryCode(selectedRace.circuit.country)}.png`}
+									src={`/images/flags/${getCountryCode(selectedRace.circuit.country)}.svg`}
 									alt={selectedRace.circuit.country}
 									width={16}
 									height={12}
@@ -554,7 +554,7 @@ function RaceDropdown({ value, onChange, schedule, disabled }) {
 									</span>
 									{getCountryCode(race.circuit?.country) && (
 										<Image
-											src={`/images/flags/${getCountryCode(race.circuit.country)}.png`}
+											src={`/images/flags/${getCountryCode(race.circuit.country)}.svg`}
 											alt={race.circuit.country}
 											width={16}
 											height={12}
@@ -912,6 +912,7 @@ function IdentityCard({
 							src={tl}
 							alt=""
 							fill
+							sizes="160px"
 							className="object-contain"
 						/>
 					</div>
@@ -1930,6 +1931,7 @@ function RaceWeekendDashboard({
 												src={leftAvatar}
 												alt={lName}
 												fill
+												sizes="20px"
 												className={
 													comparisonType === 'drivers' ?
 														'object-cover object-top'
@@ -1953,6 +1955,7 @@ function RaceWeekendDashboard({
 												src={rightAvatar}
 												alt={rName}
 												fill
+												sizes="20px"
 												className={
 													comparisonType === 'drivers' ?
 														'object-cover object-top'
@@ -2295,6 +2298,7 @@ function RaceWeekendDashboard({
 															src={row.avatar}
 															alt={row.name}
 															fill
+															sizes="32px"
 															className={
 																comparisonType === 'drivers' ?
 																	'object-cover object-top'
@@ -2773,7 +2777,7 @@ export default function DriverComparisonPageClient() {
 				image_url:
 					image ||
 					getCarImage(leftEntity.team_name) ||
-					'/images/cars/2026redbullracingcarright.png',
+					'/images/cars/2026redbullracingcarright.avif',
 				color_hex: resolveColors(leftEntity, rightEntity).lc,
 				reference_url: `/compare?${params.toString()}`,
 			}).catch(console.error);
@@ -2848,7 +2852,7 @@ export default function DriverComparisonPageClient() {
 
 	const canCompare = Boolean(leftEntity && rightEntity);
 	return (
-		<div className="relative min-h-screen bg-[#060607] bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center px-4 pb-10 pt-24 text-[15px] text-white sm:px-5 sm:pt-28 md:px-8 xl:px-12">
+		<div className="relative min-h-screen bg-[#060607] bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center px-4 pb-10 pt-24 text-[15px] text-white sm:px-5 sm:pt-28 md:px-8 xl:px-12">
 			<div className="fixed inset-0 z-0 bg-black/90" />
 			<div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_12%_16%,rgba(239,68,68,0.10),transparent_36%),radial-gradient(circle_at_88%_18%,rgba(255,255,255,0.04),transparent_34%)]" />
 			<div className="relative z-10 mx-auto max-w-[1440px] space-y-6">

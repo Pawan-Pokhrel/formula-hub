@@ -1138,6 +1138,7 @@ export default function DashboardPage() {
 																			src={driverImg}
 																			alt={code}
 																			fill
+																			sizes="64px"
 																			className="object-cover object-top"
 																		/>
 																	</div>
@@ -1159,6 +1160,7 @@ export default function DashboardPage() {
 																					src={teamLogo}
 																					alt=""
 																					fill
+																					sizes="16px"
 																					className="object-contain"
 																				/>
 																			</span>
@@ -1186,6 +1188,7 @@ export default function DashboardPage() {
 																	src={carImg}
 																	alt="Car"
 																	fill
+																	sizes="(max-width: 768px) 90vw, 420px"
 																	className="object-contain object-right drop-shadow-[0_15px_20px_rgba(0,0,0,0.6)]"
 																/>
 															)}
@@ -1291,6 +1294,7 @@ export default function DashboardPage() {
 																			src={teamLogo}
 																			alt={teamName}
 																			fill
+																			sizes="64px"
 																			className="object-contain"
 																		/>
 																	</div>
@@ -1329,6 +1333,7 @@ export default function DashboardPage() {
 																	src={carImg}
 																	alt="Car"
 																	fill
+																	sizes="(max-width: 768px) 90vw, 420px"
 																	className="object-contain object-right drop-shadow-[0_15px_20px_rgba(0,0,0,0.6)]"
 																/>
 															)}
@@ -1534,7 +1539,7 @@ export default function DashboardPage() {
 									const trackCountryCode = getCountryCode(trackCountry);
 									const trackFlagImage =
 										trackCountryCode ?
-											`/images/flags/${trackCountryCode}.png`
+											`/images/flags/${trackCountryCode}.svg`
 										:	null;
 									const trackCircuitImage =
 										trackRace ? getCircuitDrawing(trackRace) : null;
@@ -1623,6 +1628,7 @@ export default function DashboardPage() {
 															}
 															alt={item.activity_type}
 															fill
+															sizes="80px"
 															className="object-contain object-center opacity-80 group-hover:opacity-100 transition-opacity"
 														/>
 													)}
@@ -1733,6 +1739,7 @@ export default function DashboardPage() {
 																	src={compareLeftImage}
 																	alt="Left comparison"
 																	fill
+																	sizes="200px"
 																	className="object-contain object-bottom scale-105 translate-y-2 opacity-45 group-hover:opacity-85 group-hover:scale-115 transition-all duration-500"
 																/>
 															)}
@@ -1743,6 +1750,7 @@ export default function DashboardPage() {
 																	src={compareRightImage}
 																	alt="Right comparison"
 																	fill
+																	sizes="200px"
 																	className="object-contain object-bottom scale-105 translate-y-2 opacity-45 group-hover:opacity-85 group-hover:scale-115 transition-all duration-500"
 																/>
 															)}
@@ -1755,6 +1763,7 @@ export default function DashboardPage() {
 																src={trackFlagImage}
 																alt="Track country"
 																fill
+																sizes="400px"
 																className="object-cover opacity-20 group-hover:opacity-30 transition-opacity duration-500"
 															/>
 														)}
@@ -1763,6 +1772,7 @@ export default function DashboardPage() {
 																src={trackCircuitImage || item.image_url}
 																alt={trackRace?.event || item.activity_type}
 																fill
+																sizes="400px"
 																className="object-contain object-bottom scale-110 translate-y-2 opacity-45 group-hover:opacity-85 group-hover:scale-125 transition-all duration-500"
 															/>
 														)}
@@ -1772,6 +1782,7 @@ export default function DashboardPage() {
 														src={item.image_url}
 														alt={item.activity_type}
 														fill
+														sizes="400px"
 														className="object-contain object-bottom scale-110 translate-y-2 opacity-40 group-hover:opacity-80 group-hover:scale-125 transition-all duration-500"
 													/>
 												:	null}

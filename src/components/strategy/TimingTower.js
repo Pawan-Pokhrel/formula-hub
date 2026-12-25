@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { COMPOUND_COLORS, COMPOUND_SHORT } from './constants';
 import { formatGap, formatLap } from './utils';
 import { getTeamLogoPath } from '@/lib/teams';
-import { getDriverImagePath } from '@/lib/drivers';
+import { getDriverFace } from '@/lib/drivers';
 
 export default function TimingTower({
 	snapshot,
@@ -30,7 +30,7 @@ export default function TimingTower({
 					const isSelected = driver.abbr === selectedDriver;
 					const isPitting = pitDrivers.has(driver.abbr);
 					const compoundColor = COMPOUND_COLORS[driver.compound] || '#666';
-					const driverImage = getDriverImagePath(driver.abbr);
+					const driverImage = getDriverFace(driver.abbr);
 					const teamLogo = getTeamLogoPath(driver.team);
 
 					return (
@@ -60,6 +60,7 @@ export default function TimingTower({
 								{driverImage ?
 									<Image
 										src={driverImage}
+											unoptimized
 										alt={driver.abbr}
 										width={28}
 										height={28}

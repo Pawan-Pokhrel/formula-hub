@@ -57,7 +57,7 @@ export default function SchedulePage() {
 	}, [year]);
 
 	return (
-		<div className="min-h-screen bg-black bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
+		<div className="min-h-screen bg-black bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
 			<div className="fixed inset-0 bg-black/90 z-0" />
 			<div className="relative z-10 max-w-[1600px] mx-auto pb-10 animate-fade-in">
 				<div className="mb-5 flex flex-col gap-4 rounded-2xl border border-white/20 bg-linear-to-r from-red-700/10 to-white/10 p-4 backdrop-blur-2xl sm:flex-row sm:items-center sm:justify-between">

@@ -238,7 +238,7 @@ export default function StrategyPageClient() {
 					activity_type: 'Strategy',
 					title: `${circuitName} Strategy`,
 					subtitle: `${year} · Race Replay Engine`,
-					image_url: '/images/cars/2026ferraricarright.png',
+					image_url: '/images/cars/2026ferraricarright.avif',
 					color_hex: getTeamColor('ferrari'),
 					reference_url: `/strategy?year=${year}&round=${selectedRound}`
 				}).catch(console.error);
@@ -341,7 +341,7 @@ export default function StrategyPageClient() {
 	const totalLaps = raceData?.circuit_info?.total_laps || 0;
 
 	return (
-		<div className="min-h-screen bg-black text-white pt-20 bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center">
+		<div className="min-h-screen bg-black text-white pt-20 bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center">
 			<div className="fixed inset-0 bg-black/88 z-0" />
 
 			<div className="relative z-10">

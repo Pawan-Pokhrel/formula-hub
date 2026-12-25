@@ -1,5 +1,6 @@
 'use client';
 
+import DriverFace from '@/components/common/DriverFace';
 import CustomSelect from '@/components/common/CustomSelect';
 import TyreIcon from '@/components/common/TyreIcon';
 import { logActivity } from '@/lib/api/historyApi';
@@ -26,7 +27,6 @@ import {
 } from 'react-icons/fa';
 import { describeAccuracy, describeRaceAccuracy } from '@/lib/predictAccuracy';
 import { getCarImage, getTeamColor } from '@/lib/teams';
-import { getDriverImagePath } from '@/lib/drivers';
 
 const COMPOUND_COLORS = {
 	SOFT: '#FF3333',
@@ -292,7 +292,7 @@ export default function PredictPageClient() {
 					subtitle: `${form.circuit} · ML Analysis`,
 					image_url:
 						getCarImage(form.team) ||
-						'/images/cars/2026redbullracingcarright.png',
+						'/images/cars/2026redbullracingcarright.avif',
 					color_hex: getTeamColor(form.team),
 					reference_url: '/predict',
 				}).catch(console.error);
@@ -339,7 +339,7 @@ export default function PredictPageClient() {
 					activity_type: 'Simulation',
 					title: `Simulation: Round ${replayCfg.round}`,
 					subtitle: `${replayCfg.year} Race Replay`,
-					image_url: '/images/cars/2026mercedescarright.png',
+					image_url: '/images/cars/2026mercedescarright.avif',
 					color_hex: getTeamColor('mercedes'),
 					reference_url: `/predict?mode=replay&year=${replayCfg.year}&round=${replayCfg.round}`,
 				}).catch(console.error);
@@ -378,7 +378,7 @@ export default function PredictPageClient() {
 	/* ─── Loading / Error States ─── */
 	if (metaLoading) {
 		return (
-			<div className="relative min-h-screen overflow-hidden bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
+			<div className="relative min-h-screen overflow-hidden bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
 				<div className="fixed inset-0 z-0 bg-black/90" />
 				<div className="relative z-10 flex items-center justify-center pt-32">
 					<div className="flex flex-col items-center gap-4">
@@ -392,7 +392,7 @@ export default function PredictPageClient() {
 
 	if (metaError) {
 		return (
-			<div className="relative min-h-screen overflow-hidden bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
+			<div className="relative min-h-screen overflow-hidden bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
 				<div className="fixed inset-0 z-0 bg-black/90" />
 				<div className="relative z-10 flex items-center justify-center pt-32">
 					<div className="rounded-2xl border border-red-500/25 bg-red-500/10 p-8 text-center backdrop-blur-xl max-w-md">
@@ -407,7 +407,7 @@ export default function PredictPageClient() {
 
 	/* ─── Main Render ─── */
 	return (
-		<div className="relative min-h-screen overflow-hidden bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center px-4 pt-20 text-white sm:px-5 md:px-8 xl:px-12">
+		<div className="relative min-h-screen overflow-hidden bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center px-4 pt-20 text-white sm:px-5 md:px-8 xl:px-12">
 			<div className="fixed inset-0 z-0 bg-black/90" />
 			<div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_8%_12%,rgba(239,68,68,0.10),transparent_38%),radial-gradient(circle_at_90%_8%,rgba(255,255,255,0.06),transparent_32%)]" />
 
@@ -907,16 +907,9 @@ export default function PredictPageClient() {
 													)}
 													<div className="mb-3 flex items-center justify-between relative z-10">
 														<div className="flex items-center gap-3">
-															<Image
-																src={getDriverImagePath(p.driver)}
-																width={44}
-																height={44}
-																onError={(e) =>
-																	(e.currentTarget.style.display = 'none')
-																}
-																className="w-11 h-11 object-cover rounded-full bg-black/40 border border-white/10 shadow-md"
-																alt={p.driver}
-															/>
+															<div className="relative h-11 w-11 overflow-hidden rounded-full border border-white/10 bg-black/40 shadow-md">
+															<DriverFace code={p.driver} />
+														</div>
 															<div>
 																<p
 																	className="text-lg font-black tracking-wide"

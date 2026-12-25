@@ -104,6 +104,7 @@ export default function TrackConditionsCard({
 					src={trackImage}
 					alt={ci.event || 'Circuit'}
 					fill
+					sizes="(max-width: 768px) 100vw, 480px"
 					onError={(e) => {
 						e.currentTarget.style.display = 'none';
 					}}
@@ -128,7 +129,7 @@ export default function TrackConditionsCard({
 					<div className="flex items-center gap-2">
 						{countryCode && (
 							<Image
-								src={`/images/flags/${countryCode}.png`}
+								src={`/images/flags/${countryCode}.svg`}
 								alt={ci.country || 'Country'}
 								width={24}
 								height={16}

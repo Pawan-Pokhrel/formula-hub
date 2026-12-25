@@ -1,3 +1,4 @@
+import { currentImage } from '@/lib/images';
 import api from './api';
 
 export const getHistory = async (token, limit = 25) => {
@@ -5,7 +6,10 @@ export const getHistory = async (token, limit = 25) => {
 		params: { limit },
 		headers: { Authorization: `Bearer ${token}` },
 	});
-	return response.data?.data ?? response.data;
+	const items = response.data?.data ?? response.data;
+	return Array.isArray(items) ?
+			items.map((item) => ({ ...item, image_url: currentImage(item.image_url) }))
+		:	items;
 };
 
 export const logActivity = async (

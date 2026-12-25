@@ -307,7 +307,7 @@ export default async function TeamDetailPage({ params }) {
 		}));
 
 	return (
-		<div className="min-h-screen bg-black text-white pt-24 px-6 md:px-12 lg:px-20 bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center">
+		<div className="min-h-screen bg-black text-white pt-24 px-6 md:px-12 lg:px-20 bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center">
 			<div className="fixed inset-0 bg-black/90 z-0" />
 			<div className="relative z-10 max-w-[1400px] mx-auto pb-12 animate-fade-in">
 				<Link
@@ -347,6 +347,7 @@ export default async function TeamDetailPage({ params }) {
 									src={teamLogo}
 									alt={displayName}
 									fill
+									sizes="80px"
 									className="object-contain p-2"
 								/>
 							</div>
@@ -486,7 +487,7 @@ export default async function TeamDetailPage({ params }) {
 												{flagCode && (
 													<div className="h-5 overflow-hidden rounded border border-white/25 bg-black/25">
 														<Image
-															src={`/images/flags/${flagCode}.png`}
+															src={`/images/flags/${flagCode}.svg`}
 															alt={`${countryName} flag`}
 															width={28}
 															height={20}
@@ -507,6 +508,7 @@ export default async function TeamDetailPage({ params }) {
 														src={teamLogo}
 														alt={driver.teamName}
 														fill
+														sizes="40px"
 														className="object-contain p-1"
 													/>
 												</div>
@@ -516,6 +518,7 @@ export default async function TeamDetailPage({ params }) {
 													src={driverImage}
 													alt={driver.fullName}
 													fill
+													sizes="(max-width: 1024px) 42vw, 280px"
 													className="object-cover group-hover:scale-[1.03] transition-transform duration-300"
 													style={{ objectPosition: '50% 2%' }}
 												/>

@@ -111,6 +111,7 @@ export default function ScheduleHeroCards({ nextRace, lastRace }) {
 														src={teamLogo}
 														alt={driver.team_name}
 														fill
+														sizes="32px"
 														className="object-contain p-1"
 														onError={(e) => {
 															e.currentTarget.style.display = 'none';
@@ -125,6 +126,7 @@ export default function ScheduleHeroCards({ nextRace, lastRace }) {
 														src={driverImage}
 														alt={driver.driver_name}
 														fill
+														sizes="96px"
 														className="object-cover object-top"
 														onError={(e) => {
 															e.currentTarget.style.display = 'none';
@@ -179,6 +181,7 @@ export default function ScheduleHeroCards({ nextRace, lastRace }) {
 								src={nextTrackImage}
 								alt={`${nextRace?.race_name || 'Race'} background track`}
 								fill
+								sizes="(max-width: 768px) 100vw, 480px"
 								className="object-contain object-right opacity-35 brightness-90 scale-100 transition-all duration-300 group-hover:opacity-100 group-hover:brightness-125 group-hover:scale-105"
 								onError={(e) => {
 									e.currentTarget.style.display = 'none';
@@ -207,7 +210,7 @@ export default function ScheduleHeroCards({ nextRace, lastRace }) {
 							{nextCountryCode && (
 								<div className="h-10 overflow-hidden border border-white/20 bg-white/10 rounded-sm shrink-0">
 									<Image
-										src={`/images/flags/${nextCountryCode}.png`}
+										src={`/images/flags/${nextCountryCode}.svg`}
 										alt={
 											nextRace.country || nextRace.circuit?.country || 'Flag'
 										}

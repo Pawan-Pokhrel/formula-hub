@@ -219,7 +219,7 @@ export default async function DriverDetailPage({ params }) {
 		}));
 
 	return (
-		<div className="min-h-screen bg-black text-white pt-24 px-6 md:px-12 lg:px-20 bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center">
+		<div className="min-h-screen bg-black text-white pt-24 px-6 md:px-12 lg:px-20 bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center">
 			<div className="fixed inset-0 bg-black/90 z-0" />
 			<div className="relative z-10 max-w-[1300px] mx-auto pb-12 animate-fade-in">
 				<Link
@@ -302,7 +302,7 @@ export default async function DriverDetailPage({ params }) {
 								{flagCode && (
 									<span className="inline-flex h-5 overflow-hidden rounded border border-white/30 bg-black/20">
 										<Image
-											src={`/images/flags/${flagCode}.png`}
+											src={`/images/flags/${flagCode}.svg`}
 											alt={`${countryName} flag`}
 											width={28}
 											height={20}
@@ -340,6 +340,7 @@ export default async function DriverDetailPage({ params }) {
 										src={teamLogo}
 										alt={driver.teamName}
 										fill
+										sizes="80px"
 										className="object-contain drop-shadow-[0_8px_20px_rgba(0,0,0,0.45)]"
 									/>
 								</div>
@@ -349,6 +350,7 @@ export default async function DriverDetailPage({ params }) {
 									src={driverImage}
 									alt={driver.fullName}
 									fill
+									sizes="(max-width: 1024px) 95vw, 600px"
 									className="object-contain object-bottom scale-[1] md:scale-[1.12]"
 									priority
 								/>

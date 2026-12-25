@@ -7,11 +7,11 @@ export default function TyreIcon({ compound, className = "w-5 h-5", sizeLabel = 
 	const name = String(compound).toLowerCase();
 	let src = null;
 	
-	if (name.includes('soft')) src = '/images/tyre/soft.png';
-	else if (name.includes('medium')) src = '/images/tyre/medium.png';
-	else if (name.includes('hard')) src = '/images/tyre/hard.png';
-	else if (name.includes('inter')) src = '/images/tyre/intermediate.png';
-	else if (name.includes('wet')) src = '/images/tyre/wet.png';
+	if (name.includes('soft')) src = '/images/tyre/soft.avif';
+	else if (name.includes('medium')) src = '/images/tyre/medium.avif';
+	else if (name.includes('hard')) src = '/images/tyre/hard.avif';
+	else if (name.includes('inter')) src = '/images/tyre/intermediate.avif';
+	else if (name.includes('wet')) src = '/images/tyre/wet.avif';
 
 	if (src && !forceCircle) {
 		return (

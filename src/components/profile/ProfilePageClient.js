@@ -1,5 +1,6 @@
 'use client';
 
+import DriverFace from '@/components/common/DriverFace';
 import CachedAvatarImage from '@/components/common/CachedAvatarImage';
 import { getTelemetryDriverImage } from '@/components/telemetry/telemetryUiUtils';
 import authApi from '@/lib/api/authApi';
@@ -30,7 +31,7 @@ import {
   FiX,
 } from 'react-icons/fi';
 import { getTeamColor, getTeamLogoPath, getTeamName } from '@/lib/teams';
-import { getDriverImagePath } from '@/lib/drivers';
+import { getDriverFace } from '@/lib/drivers';
 
 const FAVORITES_LOCAL_KEY = 'formulahub.profile.favorites.v1';
 
@@ -1037,7 +1038,7 @@ export default function ProfilePage() {
 	return (
 		<div className="min-h-screen bg-[#09090b] text-gray-200">
 			{/* Core background texture */}
-			<div className="fixed inset-0 z-0 bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center opacity-30 mix-blend-luminosity" />
+			<div className="fixed inset-0 z-0 bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center opacity-30 mix-blend-luminosity" />
 			<div className="fixed inset-0 z-0 bg-black/60 backdrop-blur-[2px]" />
 			<div
 				className="pointer-events-none fixed inset-0 z-0 opacity-10"
@@ -1129,7 +1130,7 @@ export default function ProfilePage() {
 										)}
 										{favoriteDriverCards.map((driver) => {
 											const accent = getTeamColor(driver.team_name);
-											const driverImg = getDriverImagePath(driver.driver_code);
+											const driverImg = getDriverFace(driver.driver_code);
 											return (
 												<span
 													key={`favorite-driver-${driver.driver_code}`}
@@ -1141,12 +1142,7 @@ export default function ProfilePage() {
 												>
 													{driverImg ?
 														<span className="relative h-6 w-6 overflow-hidden rounded-full bg-black/40 border border-white/10">
-															<Image
-																src={driverImg}
-																alt={driver.driver_code}
-																fill
-																className="object-cover object-top"
-															/>
+															<DriverFace code={driver.driver_code} />
 														</span>
 													:	<span
 															className="inline-block h-1.5 w-1.5 rounded-full"
@@ -1188,6 +1184,7 @@ export default function ProfilePage() {
 																src={logoImg}
 																alt={team.team_name}
 																fill
+																sizes="24px"
 																className="object-contain"
 															/>
 														</span>

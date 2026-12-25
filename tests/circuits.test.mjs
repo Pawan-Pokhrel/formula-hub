@@ -5,10 +5,10 @@ import { getCircuitDrawing, getCountryCode } from '../src/lib/circuits.js';
 
 test('every drawing file is used, and every listed drawing exists', () => {
 	for (const file of readdirSync('public/images/circuits')) {
-		const id = file.replace('.png', '');
+		const id = file.replace('.avif', '');
 		assert.equal(getCircuitDrawing({ circuit_id: id }), `/images/circuits/${file}`);
 	}
-	assert.equal(getCircuitDrawing({ circuit: { circuit_id: 'madring' } }), '/images/circuits/madring.png');
+	assert.equal(getCircuitDrawing({ circuit: { circuit_id: 'madring' } }), '/images/circuits/madring.avif');
 });
 
 test('a circuit without a drawing gets none, whatever the race is called', () => {
@@ -19,7 +19,7 @@ test('a circuit without a drawing gets none, whatever the race is called', () =>
 
 test('flags are ours or none', () => {
 	for (const country of ['Spain', 'United Kingdom', 'United Arab Emirates', 'Saudi Arabia', 'Monaco']) {
-		assert.ok(existsSync(`public/images/flags/${getCountryCode(country)}.png`), country);
+		assert.ok(existsSync(`public/images/flags/${getCountryCode(country)}.svg`), country);
 	}
 	assert.equal(getCountryCode('Malaysia'), null);
 	assert.equal(getCountryCode(undefined), null);

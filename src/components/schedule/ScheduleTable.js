@@ -169,11 +169,12 @@ export default function ScheduleTable({
 												{countryCode && (
 													<div className="w-10 h-7 rounded-sm overflow-hidden border border-white/10 bg-white/5 relative shrink-0 ">
 														<Image
-															src={`/images/flags/${countryCode}.png`}
+															src={`/images/flags/${countryCode}.svg`}
 															alt={
 																race.country || race.circuit?.country || 'Flag'
 															}
 															fill
+															sizes="40px"
 															className="object-cover"
 															onError={(e) => {
 																e.currentTarget.style.display = 'none';
@@ -207,6 +208,7 @@ export default function ScheduleTable({
 														src={trackImage}
 														alt={`${race.event || race.race_name} track`}
 														fill
+														sizes="80px"
 														className="object-contain invert opacity-70 p-1"
 														onError={(e) => {
 															e.currentTarget.style.display = 'none';

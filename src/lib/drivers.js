@@ -323,9 +323,24 @@ export function getDriverName(name) {
 	return NAME_BY_SPELLING.get(plain(name)) ?? name;
 }
 
-/** Small head shot, by three-letter code. */
+// Head shots we have, by code: public/images/drivers and, at 96 px, public/images/faces.
+const HEAD_SHOTS = new Set(
+	'ALB ALO ANT BEA BOR BOT COL GAS HAD HAM HUL LAW LEC LIN NOR OCO PER PIA RUS SAI STR TSU VER'.split(' ')
+);
+
+function headShot(folder, code) {
+	const wanted = String(code || '').toUpperCase();
+	return HEAD_SHOTS.has(wanted) ? `/images/${folder}/${wanted}.avif` : null;
+}
+
+/** Head shot, by three-letter code. Null when we have no photo of that driver. */
 export function getDriverImagePath(code) {
-	return code ? `/images/drivers/${String(code).toUpperCase()}.png` : null;
+	return headShot('drivers', code);
+}
+
+/** The same at 96 px, for anything shown at 48 px or less. */
+export function getDriverFace(code) {
+	return headShot('faces', code);
 }
 
 /** Large 2026 picture in team kit, by three-letter code. Null for anyone not in the 2026 grid. */
@@ -335,7 +350,7 @@ export function getDriverCardImage(code) {
 	if (!driver) return null;
 	const words = driver.slug.split('-');
 	const name = driver.image ?? words[0].slice(0, 3) + words.at(-1).slice(0, 3);
-	return `/images/drivers/2026${getTeam(driver.teamId, 2026).car}${name}01right.png`;
+	return `/images/drivers/2026${getTeam(driver.teamId, 2026).car}${name}01right.avif`;
 }
 
 /**
