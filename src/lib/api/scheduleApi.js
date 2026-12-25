@@ -214,6 +214,12 @@ export const getSchedule = async (
 	throw new Error(response.data.message || 'Failed to fetch schedule');
 };
 
+/** Top three of one race, from the stored result. */
+export const getRacePodium = async (year, round) => {
+	const response = await api.get(`/schedule/${year}/${round}/podium`);
+	return response.data.data;
+};
+
 export const getNextRace = async () => {
 	const response = await api.get('/schedule/current/next');
 	if (response.data.success) {

@@ -1,7 +1,10 @@
 'use client';
 
 import { getTelemetryDriverImage } from '@/components/telemetry/telemetryUiUtils';
-import { getTelemetrySessionSnapshot } from '@/lib/api/scheduleApi';
+import {
+	getRacePodium,
+	getTelemetrySessionSnapshot,
+} from '@/lib/api/scheduleApi';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Fragment, useState } from 'react';
@@ -70,12 +73,17 @@ export default function ScheduleTable({
 			const raceYear = Number(
 				race.year || selectedYear || new Date().getFullYear()
 			);
-			const telemetry = await getTelemetrySessionSnapshot({
-				year: raceYear,
-				round: Number(race.round),
-				session: 'Race',
-			});
-			const normalized = normalizePodiumRows(telemetry);
+			const round = Number(race.round);
+			// Straight after a race the result may not be stored yet: ask the slow timing data.
+			const normalized = await getRacePodium(raceYear, round).catch(async () =>
+				normalizePodiumRows(
+					await getTelemetrySessionSnapshot({
+						year: raceYear,
+						round,
+						session: 'Race',
+					})
+				)
+			);
 			setPodiumByRaceKey((prev) => ({ ...prev, [raceKey]: normalized }));
 		} catch (error) {
 			setPodiumErrorByRaceKey((prev) => ({
