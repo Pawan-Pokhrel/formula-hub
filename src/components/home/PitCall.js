@@ -15,8 +15,8 @@ const BOARD = [
 	{ name: 'HAM', place: 2, gap: '+0.9', tyres: '13 laps old', color: HAM },
 ];
 const ANSWERS = {
-	box: { title: 'Mercedes did too, one lap later.', text: 'Hamilton came out third, 23 seconds behind Verstappen with 23 laps left. He passed him on lap 60 and won.' },
-	stay: { title: 'Mercedes called him in on the next lap.', text: 'He came out third, 23 seconds behind Verstappen with 23 laps left. He passed him on lap 60 and won.' },
+	box: { title: 'Mercedes did too, one lap later.', text: 'Hamilton came out third, 22 seconds behind Verstappen with 23 laps left. He passed him on lap 60 and won.' },
+	stay: { title: 'Mercedes called him in on the next lap.', text: 'He came out third, 22 seconds behind Verstappen with 23 laps left. He passed him on lap 60 and won.' },
 };
 
 /** The question a pit wall has a minute for. Both answers show what the team really did. */
