@@ -8,9 +8,11 @@ const TELL_EVERY_MS = 100;
 export function createClock({ end, isLoaded = () => true, now = () => performance.now(), frame = requestAnimationFrame, cancel = cancelAnimationFrame }) {
 	const listeners = new Set();
 	const painters = new Set();
-	let state = { second: 0, playing: false, speed: 1, waiting: false, started: false, seeks: 0 };
+	let state = { second: 0, playing: false, speed: 1, waiting: false, started: false, seeks: 0, directed: false };
 	let time = 0;
 	let stopAt = null;
+	let rate = null; // the Director's speed at each second, instead of a fixed one
+	let own = 1; // the speed to go back to after it
 	let last = 0;
 	let told = 0;
 	let handle = null;
@@ -30,14 +32,15 @@ export function createClock({ end, isLoaded = () => true, now = () => performanc
 		const at = now();
 		const passed = Math.min(0.25, (at - last) / 1000); // a tab that slept doesn't jump
 		last = at;
-		const next = time + passed * state.speed;
+		const speed = rate ? rate(time) : state.speed;
+		const next = time + passed * speed;
 		const waiting = !isLoaded(Math.min(end, Math.floor(next) + 1));
 		if (!waiting) time = Math.min(next, stopAt ?? end, end);
 		const done = time >= end || (stopAt !== null && time >= stopAt);
 		if (done) {
 			stopAt = null;
 			tell({ playing: false, waiting: false });
-		} else if (waiting !== state.waiting || (Math.floor(time) !== state.second && at - told >= TELL_EVERY_MS)) tell({ waiting });
+		} else if (waiting !== state.waiting || (at - told >= TELL_EVERY_MS && (Math.floor(time) !== state.second || Math.round(speed) !== state.speed))) tell({ waiting, speed: Math.round(speed) });
 		paint();
 		if (state.playing) handle = frame(step);
 	}
@@ -82,11 +85,19 @@ export function createClock({ end, isLoaded = () => true, now = () => performanc
 			tell({ seeks: state.seeks + 1, waiting: !isLoaded(Math.floor(time)) });
 			paint();
 		},
+		/** Picking a speed takes over from the Director. */
 		setSpeed(speed) {
-			tell({ speed });
+			rate = null;
+			own = speed;
+			tell({ speed, directed: false });
 		},
-		faster: () => clock.setSpeed(SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(state.speed) + 1)]),
-		slower: () => clock.setSpeed(SPEEDS[Math.max(0, SPEEDS.indexOf(state.speed) - 1)]),
+		/** The speed comes from `at(second)` from now on; without it, from the visitor again. */
+		direct(at = null) {
+			rate = at;
+			tell({ directed: Boolean(at), speed: at ? Math.round(at(time)) : own });
+		},
+		faster: () => clock.setSpeed(SPEEDS[Math.min(SPEEDS.length - 1, SPEEDS.indexOf(own) + 1)]),
+		slower: () => clock.setSpeed(SPEEDS[Math.max(0, SPEEDS.indexOf(own) - 1)]),
 		stop() {
 			if (handle !== null) cancel(handle);
 			handle = null;

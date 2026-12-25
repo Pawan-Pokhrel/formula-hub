@@ -8,12 +8,14 @@ import toast from '@/lib/toast';
 import { useLastRace } from '@/lib/useLastRace';
 import { useStored } from '@/lib/useStored';
 import { useAuth } from '@/providers/AuthProvider';
+import { usePathname } from 'next/navigation';
 import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 const RaceContext = createContext(null);
 const RESULTS_KEY = 'fh-results';
 const MAX_CHOSEN = 4;
 const ASK_EVERY_MS = 4000;
+const ADDRESS_MS = 400;
 
 /** What the address asks for: ?t=5026 or ?lap=60, and ?drivers=HAM,VER. */
 function fromAddress() {
@@ -23,6 +25,49 @@ function fromAddress() {
 		lap: Number(query.get('lap')) || 0,
 		cars: (query.get('drivers') ?? query.get('car') ?? '').toUpperCase().split(',').filter(Boolean),
 	};
+}
+
+/**
+ * Keeps this second and these cars in the address while the race stands still, so what you see
+ * can be sent to somebody, and remembers the second for "Continue". Laps has an address of its own.
+ */
+function useAddress({ replay, clock, chosen, remember }) {
+	const path = usePathname();
+	const cars = chosen.join(',');
+	useEffect(() => {
+		if (!clock) return undefined;
+		let timer;
+		const note = () => remember({ year: replay.year, round: replay.round, name: replay.name, second: clock.time < replay.end ? Math.floor(clock.time) : 0 });
+		const write = () => {
+			const second = Math.floor(clock.time);
+			note();
+			if (path.endsWith('/laps')) return;
+			const query = new URLSearchParams(location.search);
+			for (const key of ['lap', 'car', 'director', 't', 'drivers']) query.delete(key);
+			if (second > 0) query.set('t', second);
+			if (cars) query.set('drivers', cars);
+			const text = query.toString().replaceAll('%2C', ',');
+			history.replaceState(null, '', text ? `?${text}` : path);
+		};
+		let { seeks, playing } = clock.state;
+		const later = () => {
+			clearTimeout(timer);
+			timer = setTimeout(write, ADDRESS_MS);
+		};
+		const stop = clock.subscribe(() => {
+			const now = clock.state;
+			if (now.seeks !== seeks || (playing && !now.playing)) later();
+			({ seeks, playing } = now);
+		});
+		if (cars || clock.time > 0) later();
+		addEventListener('pagehide', note);
+		return () => {
+			stop();
+			clearTimeout(timer);
+			removeEventListener('pagehide', note);
+			if (clock.time > 0) note();
+		};
+	}, [replay, clock, path, cars, remember]);
 }
 
 /**
@@ -83,11 +128,12 @@ export function RaceProvider({ year, round, row, children }) {
 		setAttempt((n) => n + 1);
 	}, []);
 
-	const { replay, phase } = state;
+	const { replay, phase, clock } = state;
 	const [, remember] = useLastRace();
 	useEffect(() => {
-		if (replay) remember({ year: replay.year, round: replay.round, name: replay.name });
+		if (replay) remember((was) => ({ year: replay.year, round: replay.round, name: replay.name, second: was.year === replay.year && was.round === replay.round ? was.second : 0 }));
 	}, [replay, remember]);
+	useAddress({ replay, clock, chosen, remember });
 	useEffect(() => {
 		if (phase !== 'ready' || !isAuthenticated) return;
 		logActivity(null, {
@@ -136,7 +182,7 @@ export function RaceProvider({ year, round, row, children }) {
 
 export const useRace = () => use(RaceContext);
 
-const quiet = { subscribe: () => () => {}, state: { second: 0, playing: false, speed: 1, waiting: false, started: false, seeks: 0 } };
+const quiet = { subscribe: () => () => {}, state: { second: 0, playing: false, speed: 1, waiting: false, started: false, seeks: 0, directed: false } };
 
 /** One fact about the clock: useClock((now) => now.second). Draws again only when it changes. */
 export function useClock(select) {

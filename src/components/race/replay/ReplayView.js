@@ -7,7 +7,9 @@ import { battlesAt, pickBattle } from '@/lib/race/fights';
 import { useMedia } from '@/lib/useMedia';
 import { useStored } from '@/lib/useStored';
 import { useEffect, useRef, useState } from 'react';
-import { FaCloudRain, FaCompress, FaCrosshairs, FaExpand, FaEye, FaEyeSlash, FaKeyboard, FaListOl, FaStream } from 'react-icons/fa';
+import { shareLink } from '@/lib/shareLink';
+import { raceHref } from '@/lib/nav';
+import { FaCloudRain, FaCompress, FaCrosshairs, FaExpand, FaEye, FaEyeSlash, FaFilm, FaKeyboard, FaListOl, FaShareAlt, FaStream } from 'react-icons/fa';
 import KeyHelp from '../KeyHelp';
 import PitBoard from '../PitBoard';
 import Player from '../Player';
@@ -15,6 +17,7 @@ import { useClock, useRace, useSecond } from '../RaceProvider';
 import RaceTower, { TowerModes } from '../RaceTower';
 import { useRaceKeys } from '../useRaceKeys';
 import Battles from './Battles';
+import { DirectorButton, DirectorCard, DirectorInvite, useDirector, useDirectorLink } from './Director';
 import DriverPanel from './DriverPanel';
 import Feed from './Feed';
 import Finish from './Finish';
@@ -25,6 +28,7 @@ import TrackMap from './TrackMap';
 const FLAG_LOOK = { Red: 'red', SC: 'sc', VSC: 'vsc', DoubleYellow: 'double_yellow', Yellow: 'yellow' };
 const DEFAULTS = { tower: true, side: true, floating: false, mode: 'interval' };
 const MAP_KEYS = [
+	['D', 'The race in four minutes'],
 	['B', 'Next battle'],
 	['T', 'Show or hide the order'],
 	['R', 'Show or hide the side panel'],
@@ -36,6 +40,8 @@ const SIDE_TABS = [
 	{ value: 'battles', label: 'Battles' },
 	{ value: 'driver', label: 'Driver' },
 ];
+/** Off the line everybody is within a second of somebody; that is no battle yet. */
+const SETTLED_SEC = 30;
 const FAST = 5; // above this speed figures swap and rows jump
 
 function Tool({ label, on, onClick, children, className = '' }) {
@@ -62,7 +68,7 @@ function Weather({ now, hide }) {
 		['Humidity', now.humidity, '%'],
 	];
 	return (
-		<dl className={`flex flex-wrap gap-1.5 text-[13px] ${hide ? 'max-lg:invisible' : ''}`}>
+		<dl className={`flex flex-wrap gap-1.5 text-[13px] ${hide ? 'invisible' : ''}`}>
 			{now.rain && (
 				<div className="flex h-7 items-center gap-1.5 rounded-full border border-sky-300/50 bg-sky-500/25 px-3 font-semibold">
 					<FaCloudRain aria-hidden /> <dt className="sr-only">Weather</dt>
@@ -85,8 +91,10 @@ function Weather({ now, hide }) {
 }
 
 /** The map with everything that lies on it. */
-function Stage({ battle, second, fast, follow, setFollow, showBoard, insets, tools, children }) {
-	const { race, car } = useRace();
+function Stage({ battle, second, fast, follow, setFollow, showBoard, insets, tools, director, children }) {
+	const { race, car, chosen, year, round } = useRace();
+	const playing = useClock((now) => now.playing);
+	const share = () => shareLink(raceHref(year, round, 'replay', { t: second, drivers: chosen.join(',') }), `${race.name} ${year}`);
 	const [closed, setClosed] = useState(false);
 	const over = second >= race.end;
 	if (!over && closed) setClosed(false);
@@ -106,16 +114,22 @@ function Stage({ battle, second, fast, follow, setFollow, showBoard, insets, too
 					{car && (
 						<Tool label="Camera on this car" on={follow} onClick={() => setFollow(!follow)}><FaCrosshairs aria-hidden /></Tool>
 					)}
+					{!showBoard && (
+						<Tool label="The race in four minutes" on={director.on} onClick={director.on ? director.stop : director.start} className={director.on ? '' : 'border-gold/60! text-gold!'}><FaFilm aria-hidden /></Tool>
+					)}
+					<Tool label="Share this moment" onClick={share}><FaShareAlt aria-hidden /></Tool>
 					{tools}
 				</div>
 			</div>
+			{second === 0 && !playing && !race.estimated && <DirectorInvite director={director} />}
+			{showBoard && director.on && !over && <DirectorCard director={director} className="absolute inset-x-3 bottom-3 z-10 mx-auto max-w-2xl" />}
 			{flag && (
 				<div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-3 max-lg:top-auto max-lg:bottom-3">
 					<FlagPanel flag={FLAG_LOOK[flag.type]} detail={flag.sector ? `Sector ${flag.sector}` : null} className="min-w-56 shadow-[0_14px_40px_rgba(0,0,0,0.7)] max-lg:w-full" />
 				</div>
 			)}
 			<div className="pointer-events-none absolute right-3 bottom-3 left-3 flex items-end justify-between gap-3">
-				<Weather now={race.weatherAt(second)} hide={Boolean(flag)} />
+				<Weather now={race.weatherAt(second)} hide={(!showBoard && (Boolean(flag) || second === 0)) || (showBoard && director.on)} />
 				{race.estimated && (
 					<p className="max-w-72 rounded-xl border border-amber-200/40 bg-black/75 px-3 py-1.5 text-[13px] text-amber-100">
 						Estimated replay: order and gaps are worked out from the final result, not measured.
@@ -140,11 +154,13 @@ export default function ReplayView() {
 	const [openTab, setSide] = useState(null);
 	const side = openTab ?? (desktop ? 'feed' : 'order');
 	const [follow, setFollow] = useState(false);
+	const director = useDirector({ setFollow });
+	useDirectorLink(director.start);
 	const [help, setHelp] = useState(false);
 	const [full, setFull] = useState(false);
 	const stage = useRef(null);
 	const board = race.board(second);
-	const trains = battlesAt(race, second);
+	const trains = second < SETTLED_SEC ? [] : battlesAt(race, second);
 	const battle = pickBattle(trains, picked, car);
 	const battleAt = battle ? trains.indexOf(battle) : -1;
 	const { mode } = look;
@@ -166,6 +182,8 @@ export default function ReplayView() {
 		return () => document.removeEventListener('fullscreenchange', changed);
 	}, []);
 	useRaceKeys({
+		d: director.on ? director.stop : director.start,
+		...(director.on && { n: () => director.go(1), p: () => director.go(-1) }),
 		b: () => nextBattle(1),
 		t: () => set({ tower: !look.tower }),
 		r: () => set({ side: !look.side }),
@@ -226,8 +244,9 @@ export default function ReplayView() {
 		return (
 			<div className="flex flex-1 flex-col pb-36">
 				<div className="sticky top-[69px] z-10 h-[44dvh] min-h-72 border-b border-white/12">
-					<Stage battle={battle} second={second} fast={fast} follow={follow} setFollow={setFollow} insets={{ top: 34, right: 30, bottom: 50, left: 30 }} />
+					<Stage battle={battle} second={second} fast={fast} follow={follow} setFollow={setFollow} director={director} insets={{ top: 34, right: 30, bottom: second === 0 ? 96 : 50, left: 30 }} />
 				</div>
+				{director.on && second < race.end && <DirectorCard director={director} className="mx-3 mt-3" />}
 				<div className="flex items-center justify-between gap-3 px-4 pt-3">
 					{lapLine}
 					<PitBoard race={race} car={car} second={second} fast={fast} small />
@@ -267,7 +286,8 @@ export default function ReplayView() {
 						follow={follow}
 						setFollow={setFollow}
 						showBoard
-						insets={{ top: 60, right: 44, bottom: 60, left: 44 }}
+						director={director}
+						insets={{ top: 60, right: 44, bottom: director.on || second === 0 ? 128 : 60, left: 44 }}
 						tools={
 							<>
 								{!look.tower && <Tool label="Show the order" onClick={() => set({ tower: true })}><FaListOl aria-hidden /></Tool>}
@@ -298,6 +318,7 @@ export default function ReplayView() {
 				)}
 			</div>
 			<Player>
+				<DirectorButton director={director} />
 				{spoiler}
 				<Tool label="Keyboard shortcuts" onClick={() => setHelp(true)} className="max-xl:hidden"><FaKeyboard aria-hidden /></Tool>
 				<Tool label={full ? 'Leave full screen' : 'Full screen'} onClick={toggleFull}>{full ? <FaCompress aria-hidden /> : <FaExpand aria-hidden />}</Tool>
