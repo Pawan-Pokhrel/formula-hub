@@ -1,12 +1,6 @@
 'use client';
 
-import {
-	getCountryCode,
-	getDriverImagePath,
-	getTeamLogoPath,
-	getTrackImagePath,
-	parseRaceDateTime,
-} from '@/components/schedule/scheduleHelpers';
+import { getCountryCode, getTrackImagePath, parseRaceDateTime } from '@/components/schedule/scheduleHelpers';
 import { getTelemetrySessionSnapshot } from '@/lib/api/scheduleApi';
 import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
@@ -31,50 +25,8 @@ import {
 	FaWaveSquare,
 } from 'react-icons/fa';
 import DashboardCard from './DashboardCard';
-
-const TEAM_ACCENTS = {
-	mer: 'from-cyan-500/25 to-cyan-300/5 border-cyan-400/35',
-	fer: 'from-red-500/25 to-red-300/5 border-red-400/35',
-	rbr: 'from-blue-500/25 to-blue-300/5 border-blue-400/35',
-	mcl: 'from-orange-500/25 to-orange-300/5 border-orange-400/35',
-	haas: 'from-zinc-400/20 to-zinc-200/5 border-zinc-300/30',
-	ast: 'from-emerald-500/25 to-emerald-300/5 border-emerald-400/35',
-	wil: 'from-sky-500/25 to-sky-300/5 border-sky-400/35',
-	rb: 'from-indigo-500/25 to-indigo-300/5 border-indigo-400/35',
-	aud: 'from-slate-500/25 to-slate-300/5 border-slate-300/35',
-	cad: 'from-blue-600/25 to-blue-300/5 border-blue-300/35',
-	alp: 'from-pink-500/25 to-pink-300/5 border-pink-400/35',
-	sau: 'from-lime-500/25 to-lime-300/5 border-lime-400/35',
-};
-
-const TEAM_COLOR_HEX = {
-	'red bull': '#3671C6',
-	'red bull racing': '#3671C6',
-	mclaren: '#FF8000',
-	ferrari: '#E8002D',
-	mercedes: '#27F4D2',
-	'aston martin': '#229971',
-	alpine: '#FF87BC',
-	williams: '#64C4FF',
-	rb: '#6692FF',
-	'racing bulls': '#6692FF',
-	'kick sauber': '#52E252',
-	sauber: '#52E252',
-	'haas f1 team': '#B6BABD',
-	haas: '#B6BABD',
-	cadillac: '#1E3D6B',
-	audi: '#9CA3AF',
-};
-
-function getTeamColorHex(teamName) {
-	if (!teamName) return '#6b7280';
-	const normalized = String(teamName).trim().toLowerCase();
-	if (TEAM_COLOR_HEX[normalized]) return TEAM_COLOR_HEX[normalized];
-	for (const [name, color] of Object.entries(TEAM_COLOR_HEX)) {
-		if (normalized.includes(name)) return color;
-	}
-	return '#6b7280';
-}
+import { getTeamColor, getTeamLogoPath } from '@/lib/teams';
+import { getDriverImagePath } from '@/lib/drivers';
 
 function hexToRgba(hex, alpha) {
 	const clean = String(hex).replace('#', '').trim();
@@ -93,10 +45,13 @@ function hexToRgba(hex, alpha) {
 	return `rgba(${r},${g},${b},${alpha})`;
 }
 
-function getTeamAccentClass(teamName) {
-	const logo = getTeamLogoPath(teamName);
-	const code = logo?.split('/').pop()?.replace('.png', '');
-	return TEAM_ACCENTS[code] || 'from-white/12 to-white/4 border-white/20';
+/** Tinted panel in the team's colour. */
+function getTeamPanelStyle(teamName) {
+	const color = getTeamColor(teamName);
+	return {
+		background: `linear-gradient(90deg, ${hexToRgba(color, 0.25)} 0%, ${hexToRgba(color, 0.05)} 100%)`,
+		borderColor: hexToRgba(color, 0.35),
+	};
 }
 
 function getPodiumPoints(position) {
@@ -1050,7 +1005,7 @@ function ChampionshipDriverCard({
 	onToggleFavorite,
 	index = 0,
 }) {
-	const teamColor = getTeamColorHex(driver.team_name);
+	const teamColor = getTeamColor(driver.team_name);
 	const driverImage = getDriverImagePath(driver.driver_code);
 	const progress =
 		leaderPoints > 0 ?
@@ -1467,7 +1422,7 @@ export function ChampionshipPulseWidget({
 					{selectedTeams.length > 0 && (
 						<div className="grid grid-cols-1 gap-2 md:grid-cols-2">
 							{selectedTeams.map((team) => {
-								const teamColor = getTeamColorHex(team.team_name);
+								const teamColor = getTeamColor(team.team_name);
 								return (
 									<div
 										key={team.team_name}
@@ -1544,7 +1499,8 @@ export function ChampionshipPulseWidget({
 					Constructors Leader
 				</p>
 				<div
-					className={`rounded-lg border bg-linear-to-r px-3 py-2 ${getTeamAccentClass(constructorStandings[0]?.team_name)}`}
+					className="rounded-lg border px-3 py-2"
+					style={getTeamPanelStyle(constructorStandings[0]?.team_name)}
 				>
 					<div className="flex items-center justify-between gap-3">
 						<div className="inline-flex items-center gap-2">
@@ -1769,7 +1725,7 @@ export function TitleFightWidget({ driverStandings, favoriteDrivers = [] }) {
 					const ratio =
 						leaderPoints > 0 ? (driver.points / leaderPoints) * 100 : 0;
 					const isFavorite = favoriteDrivers.includes(driver.driver_code);
-					const teamColor = getTeamColorHex(driver.team_name);
+					const teamColor = getTeamColor(driver.team_name);
 					const leaderDelta = (leaderPoints || 0) - (driver.points || 0);
 					const signedDelta =
 						leaderDelta > 0 ? `+${leaderDelta}`
@@ -1980,15 +1936,17 @@ export function ConstructorBattleWidget({
 					const ratio =
 						leaderPoints > 0 ? (team.points / leaderPoints) * 100 : 0;
 					const isFavorite = favoriteTeams.includes(team.team_name);
-					const teamColor = getTeamColorHex(team.team_name);
+					const teamColor = getTeamColor(team.team_name);
 					return (
 						<div
 							key={team.team_name}
-							className={`rounded-xl border bg-linear-to-r px-3 py-2.5 ${getTeamAccentClass(team.team_name)} ${
-								isFavorite ?
-									'border-red-300/75 shadow-[0_0_0_1px_rgba(251,113,133,0.5)]'
-								:	''
-							}`}
+							className={`rounded-xl border px-3 py-2.5 ${
+								isFavorite ? 'shadow-[0_0_0_1px_rgba(251,113,133,0.5)]' : ''
+								}`}
+							style={{
+								...getTeamPanelStyle(team.team_name),
+								...(isFavorite && { borderColor: 'rgba(252,165,165,0.75)' }),
+							}}
 						>
 							<div className="mb-1.5 flex items-center justify-between gap-2">
 								<div className="inline-flex items-center gap-2">
@@ -2212,7 +2170,7 @@ export function LastRaceWidget({ lastRace, formatDate }) {
 		>
 			<div className="md:hidden space-y-3">
 				{podium.map((driver) => {
-					const teamColor = getTeamColorHex(driver.team_name);
+					const teamColor = getTeamColor(driver.team_name);
 					return (
 						<div
 							key={driver.position}
@@ -2271,7 +2229,7 @@ export function LastRaceWidget({ lastRace, formatDate }) {
 					.filter(Boolean)
 					.map((driver) => {
 						const position = Number(driver.position);
-						const teamColor = getTeamColorHex(driver.team_name);
+						const teamColor = getTeamColor(driver.team_name);
 						const heightClass =
 							position === 1 ? 'h-72'
 							: position === 2 ? 'h-62'

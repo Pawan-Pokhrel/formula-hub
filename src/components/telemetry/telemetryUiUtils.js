@@ -1,29 +1,4 @@
-import { getDriverImagePath } from '@/components/schedule/scheduleHelpers';
-
-const DRIVER_IMAGE_2026_MAP = {
-	ALB: '/images/drivers/2026williamsalealb01right.png',
-	ALO: '/images/drivers/2026astonmartinferalo01right.png',
-	ANT: '/images/drivers/2026mercedesandant01right.png',
-	BEA: '/images/drivers/2026haasf1teamolibea01right.png',
-	BOR: '/images/drivers/2026audigabbor01right.png',
-	BOT: '/images/drivers/2026cadillacvalbot01right.png',
-	COL: '/images/drivers/2026alpinefracol01right.png',
-	GAS: '/images/drivers/2026alpinepiegas01right.png',
-	HAD: '/images/drivers/2026redbullracingisahad01right.png',
-	HAM: '/images/drivers/2026ferrarilewham01right.png',
-	HUL: '/images/drivers/2026audinichul01right.png',
-	LAW: '/images/drivers/2026racingbullslialaw01right.png',
-	LEC: '/images/drivers/2026ferrarichalec01right.png',
-	LIN: '/images/drivers/2026racingbullsarvlin01right.png',
-	NOR: '/images/drivers/2026mclarenlannor01right.png',
-	OCO: '/images/drivers/2026haasf1teamestoco01right.png',
-	PER: '/images/drivers/2026cadillacserper01right.png',
-	PIA: '/images/drivers/2026mclarenoscpia01right.png',
-	RUS: '/images/drivers/2026mercedesgeorus01right.png',
-	SAI: '/images/drivers/2026williamscarsai01right.png',
-	STR: '/images/drivers/2026astonmartinlanstr01right.png',
-	VER: '/images/drivers/2026redbullracingmaxver01right.png',
-};
+import { getDriverCardImage, getDriverImagePath } from '@/lib/drivers';
 
 function _normalizeRaw(value) {
 	return String(value || '').trim();
@@ -51,14 +26,8 @@ function _formatSeconds(secondsStr) {
 }
 
 export function getTelemetryDriverImage(driverCode, seasonYear) {
-	const code = String(driverCode || '').toUpperCase();
-	if (!code) return null;
-	const parsedYear = Number(seasonYear);
-	const use2026Pack = Number.isFinite(parsedYear) && parsedYear === 2026;
-	if (use2026Pack) {
-		return DRIVER_IMAGE_2026_MAP[code] || getDriverImagePath(code);
-	}
-	return getDriverImagePath(code);
+	const card = Number(seasonYear) === 2026 ? getDriverCardImage(driverCode) : null;
+	return card || getDriverImagePath(driverCode);
 }
 
 export function isRetiredStatus(value) {

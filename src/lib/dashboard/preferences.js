@@ -1,3 +1,5 @@
+import { getTeamName } from '../teams';
+
 export const FAVORITE_DRIVER_LIMIT = 4;
 export const FAVORITE_TEAM_LIMIT = 2;
 export const DASHBOARD_PREFS_STORAGE_KEY =
@@ -32,7 +34,9 @@ export function normalizeDashboardPreferences(
 		:	[];
 	const favoriteTeams =
 		Array.isArray(safe.favoriteTeams) ?
-			safe.favoriteTeams.slice(0, FAVORITE_TEAM_LIMIT)
+			safe.favoriteTeams
+				.map((name) => getTeamName(name)) // older lists hold "Red Bull", "RB F1 Team"
+				.slice(0, FAVORITE_TEAM_LIMIT)
 		:	[];
 
 	const widgetOrder = normalizeWidgetOrder(

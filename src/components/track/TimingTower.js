@@ -3,9 +3,9 @@
 import Image from 'next/image';
 import { FaChevronLeft, FaChevronRight, FaFlagCheckered, FaTimes } from 'react-icons/fa';
 
-import { getTeamCode } from '@/components/schedule/scheduleHelpers';
 import { COMPOUND_COLORS, COMPOUND_SHORT } from '@/components/strategy/constants';
 import { ordinal, surname } from '@/lib/track/battles';
+import { getTeamLogoPath } from '@/lib/teams';
 
 const TREND_ICON = { closing: '▼', opening: '▲', holding: '■' };
 const TREND_CLASS = {
@@ -28,10 +28,6 @@ const FLAG_STRIP = {
 };
 const FLAG_PRIORITY = ['Red', 'SC', 'VSC', 'DoubleYellow', 'Yellow'];
 
-// Logos that exist in public/images/teams; other teams (e.g. 2021 Alfa Romeo)
-// get their team colour instead of a broken image.
-const TEAM_LOGOS = new Set(['alp', 'ast', 'aud', 'cad', 'fer', 'haas', 'mcl', 'mer', 'rb', 'rbr', 'wil']);
-
 const isNum = (v) => v != null && Number.isFinite(Number(v));
 
 function formatGap(sec, digits = 1) {
@@ -39,8 +35,7 @@ function formatGap(sec, digits = 1) {
 }
 
 function TeamMark({ team, color, size = 16 }) {
-	const code = getTeamCode(team);
-	const logo = TEAM_LOGOS.has(code) ? `/images/teams/${code}.png` : null;
+	const logo = getTeamLogoPath(team);
 	return (
 		<span
 			className="relative flex shrink-0 items-center justify-center"

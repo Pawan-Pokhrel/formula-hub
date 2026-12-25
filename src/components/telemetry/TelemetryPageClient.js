@@ -1,10 +1,7 @@
 'use client';
 
 import TyreIcon from '@/components/common/TyreIcon';
-import {
-  getCountryCode,
-  getTeamLogoPath,
-} from '@/components/schedule/scheduleHelpers';
+import { getCountryCode } from '@/components/schedule/scheduleHelpers';
 import {
   getCurrentTelemetrySnapshot,
   getSchedule,
@@ -25,6 +22,7 @@ import {
 } from 'react-icons/fa';
 import DriverBandsPagination from './DriverBandsPagination';
 import { getTelemetryDriverImage } from './telemetryUiUtils';
+import { getTeamLogoPath } from '@/lib/teams';
 
 function buildContextQuery(snapshot) {
 	const event = snapshot?.event;

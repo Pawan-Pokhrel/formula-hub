@@ -1,8 +1,8 @@
 import SafeImage from '@/components/common/SafeImage';
 import TyreIcon from '@/components/common/TyreIcon';
-import { getTeamLogoPath } from '@/components/schedule/scheduleHelpers';
-import { getDriverImage } from '@/utils/f1_images';
 import { FaArrowRight, FaWrench } from 'react-icons/fa';
+import { getTeamLogoPath } from '@/lib/teams';
+import { getDriverImagePath } from '@/lib/drivers';
 
 export default function PitStopLog({
 	pitStops,
@@ -53,7 +53,7 @@ export default function PitStopLog({
 					.map((stop, idx) => {
 						const driverInfo = drivers?.[stop.abbr] || {};
 						const teamLogo = getTeamLogoPath(driverInfo?.team);
-						const driverImage = getDriverImage(stop.abbr);
+						const driverImage = getDriverImagePath(stop.abbr);
 						const highlightConflict =
 							teammateConflict &&
 							(stop.abbr === selectedDriver || stop.abbr === teammateAbbr) &&

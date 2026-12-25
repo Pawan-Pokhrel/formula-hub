@@ -1,5 +1,3 @@
-import { getTeamLogoPath } from '@/components/schedule/scheduleHelpers';
-import { getCarImage } from '@/utils/f1_images';
 import Image from 'next/image';
 import {
 	getRacePointsByPosition,
@@ -8,6 +6,8 @@ import {
 	getTelemetryDriverImage,
 	getTelemetryMetric,
 } from './telemetryUiUtils';
+import { getTeamLogoPath } from '@/lib/teams';
+import { getCarImage } from '@/lib/teams';
 
 const PODIUM_LAYOUT = [2, 1, 3];
 

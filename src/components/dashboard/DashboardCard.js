@@ -3,49 +3,7 @@
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 
-const TEAM_ACCENT_COLORS = {
-	ferrari: '#ef4444',
-	fer: '#ef4444',
-	mercedes: '#22d3ee',
-	mer: '#22d3ee',
-	mclaren: '#fb923c',
-	mcl: '#fb923c',
-	'red bull': '#3b82f6',
-	'red bull racing': '#3b82f6',
-	rbr: '#3b82f6',
-	williams: '#38bdf8',
-	alpine: '#f472b6',
-	'aston martin': '#34d399',
-	haas: '#d4d4d8',
-	audi: '#f43f5e',
-	cadillac: '#94a3b8',
-	rb: '#818cf8',
-	'racing bulls': '#818cf8',
-};
-
 const DEFAULT_ACCENT = '#ef4444';
-
-function normalizeAccentKey(value) {
-	return String(value || '')
-		.trim()
-		.toLowerCase();
-}
-
-function resolveAccentColor({ accentColor, accentKey, teamName, title }) {
-	if (accentColor) return accentColor;
-
-	const candidates = [accentKey, teamName, title].map(normalizeAccentKey);
-	for (const candidate of candidates) {
-		if (!candidate) continue;
-		if (TEAM_ACCENT_COLORS[candidate]) return TEAM_ACCENT_COLORS[candidate];
-		const match = Object.entries(TEAM_ACCENT_COLORS).find(([key]) =>
-			candidate.includes(key)
-		);
-		if (match) return match[1];
-	}
-
-	return DEFAULT_ACCENT;
-}
 
 function hexToRgbTriplet(hex) {
 	const clean = String(hex || DEFAULT_ACCENT)
@@ -80,8 +38,6 @@ export default function DashboardCard({
 	fitContent = false,
 	fillHeight,
 	accentColor,
-	accentKey,
-	teamName,
 	children,
 }) {
 	const shouldFillHeight = fillHeight ?? !fitContent;
@@ -89,13 +45,7 @@ export default function DashboardCard({
 		bodyScrollable && shouldFillHeight ? 'overflow-y-auto' : 'overflow-visible';
 	const cardHeightClass = shouldFillHeight ? 'h-full' : 'h-fit';
 	const bodyFlexClass = shouldFillHeight ? 'flex-1' : '';
-	const resolvedAccentColor = resolveAccentColor({
-		accentColor,
-		accentKey,
-		teamName,
-		title,
-	});
-	const accentRgb = hexToRgbTriplet(resolvedAccentColor);
+	const accentRgb = hexToRgbTriplet(accentColor);
 	const mergedCardStyle = {
 		'--dashboard-card-accent': accentRgb,
 		'--dashboard-card-mouse-x': '50%',

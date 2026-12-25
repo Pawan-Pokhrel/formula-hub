@@ -2,14 +2,6 @@
 'use client';
 
 import CachedAvatarImage from '@/components/common/CachedAvatarImage';
-import {
-	getDriverImagePath,
-	getTeamCode,
-	getTeamLogoPath,
-} from '@/components/schedule/scheduleHelpers';
-import { getTelemetryDriverImage } from '@/components/telemetry/telemetryUiUtils';
-import { ROUGH_CONSTRUCTOR_ORDER_2026 } from '@/lib/data/constructorStandingsRough';
-import { DRIVER_CATALOG } from '@/lib/data/driversCatalog';
 import { useAuth } from '@/providers/AuthProvider';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -23,6 +15,10 @@ import {
 	FaTrophy,
 	FaUserCircle,
 } from 'react-icons/fa';
+import { CURRENT_DRIVERS, getDriverCardImage } from '@/lib/drivers';
+import { byTeamOrder } from '@/lib/teamOrder';
+import { getCarImage, getTeamLogoPath, getTeams } from '@/lib/teams';
+import { useTeamOrder } from '@/lib/useTeamOrder';
 
 const CENTER_LINK_ITEMS = [
 	{ href: '/compare', label: 'Compare', requiresAuth: true },
@@ -41,36 +37,6 @@ const MOBILE_LINK_ITEMS = [
 	...CENTER_LINK_ITEMS,
 ];
 
-const TEAM_SLUG_BY_CODE = {
-	mer: 'mercedes',
-	fer: 'ferrari',
-	rbr: 'redbull-racing',
-	mcl: 'mclaren',
-	haas: 'haas',
-	ast: 'aston-martin',
-	wil: 'williams',
-	rb: 'racing-bulls',
-	alp: 'alpine',
-	aud: 'audi',
-	cad: 'cadillac',
-	sau: 'sauber',
-};
-
-const TEAM_CAR_TOKEN_BY_CODE = {
-	mer: 'mercedes',
-	fer: 'ferrari',
-	rbr: 'redbullracing',
-	mcl: 'mclaren',
-	haas: 'haasf1team',
-	ast: 'astonmartin',
-	wil: 'williams',
-	rb: 'racingbulls',
-	alp: 'alpine',
-	aud: 'audi',
-	cad: 'cadillac',
-	sau: 'audi',
-};
-
 const RACE_HUB_ITEMS = [
 	{
 		href: '/schedule',
@@ -81,36 +47,10 @@ const RACE_HUB_ITEMS = [
 	{
 		href: '/standings',
 		label: 'Standings',
-		description: 'Live drivers and constructors championship tables.',
+		description: 'Drivers and constructors championship tables.',
 		icon: FaTrophy,
 	},
 ];
-
-function normalizeTeamToken(value) {
-	return String(value || '')
-		.toLowerCase()
-		.replace(/[^a-z0-9]/g, '');
-}
-
-function getTeamSlug(teamName) {
-	const teamCode = getTeamCode(teamName);
-	if (teamCode && TEAM_SLUG_BY_CODE[teamCode])
-		return TEAM_SLUG_BY_CODE[teamCode];
-
-	return String(teamName || 'team')
-		.toLowerCase()
-		.trim()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '');
-}
-
-function getTeamCarImagePath(teamName) {
-	const teamCode = getTeamCode(teamName);
-	const token =
-		(teamCode && TEAM_CAR_TOKEN_BY_CODE[teamCode]) ||
-		normalizeTeamToken(teamName);
-	return token ? `/images/cars/2026${token}carright.png` : null;
-}
 
 function hexToRgba(colorHex, alpha) {
 	const raw = String(colorHex || '')
@@ -154,63 +94,20 @@ export default function Navbar() {
 	const megaMenuRef = useRef(null);
 	const closeTimerRef = useRef(null);
 
-	const teamRankByCode = useMemo(() => {
-		const rankMap = {};
-		ROUGH_CONSTRUCTOR_ORDER_2026.forEach((teamName, index) => {
-			const teamCode = getTeamCode(teamName) || normalizeTeamToken(teamName);
-			rankMap[teamCode] = index;
-		});
-		return rankMap;
-	}, []);
-
-	const driverCards = useMemo(() => {
-		return DRIVER_CATALOG.slice()
-			.sort((a, b) => {
-				const aCode = getTeamCode(a.teamName) || normalizeTeamToken(a.teamName);
-				const bCode = getTeamCode(b.teamName) || normalizeTeamToken(b.teamName);
-				const aRank = teamRankByCode[aCode] ?? 999;
-				const bRank = teamRankByCode[bCode] ?? 999;
-				if (aRank !== bRank) return aRank - bRank;
-				if (a.number !== b.number) return a.number - b.number;
-				return a.fullName.localeCompare(b.fullName);
-			})
-			.map((driver) => ({
-				...driver,
-				imagePath:
-					getTelemetryDriverImage(driver.code, 2026) ||
-					getDriverImagePath(driver.code),
-			}));
-	}, [teamRankByCode]);
-
-	const teamCards = useMemo(() => {
-		const byCode = new Map();
-
-		for (const driver of DRIVER_CATALOG) {
-			const teamCode =
-				getTeamCode(driver.teamName) || normalizeTeamToken(driver.teamName);
-			if (!byCode.has(teamCode)) {
-				byCode.set(teamCode, {
-					teamCode,
-					teamName: driver.teamName,
-					teamColor: driver.teamColor || '#6B7280',
-				});
-			}
-		}
-
-		return Array.from(byCode.values())
-			.sort((a, b) => {
-				const aRank = teamRankByCode[a.teamCode] ?? 999;
-				const bRank = teamRankByCode[b.teamCode] ?? 999;
-				if (aRank !== bRank) return aRank - bRank;
-				return a.teamName.localeCompare(b.teamName);
-			})
-			.map((team) => ({
-				...team,
-				teamSlug: getTeamSlug(team.teamName),
-				teamLogo: getTeamLogoPath(team.teamName),
-				teamCar: getTeamCarImagePath(team.teamName),
-			}));
-	}, [teamRankByCode]);
+	const teamOrder = useTeamOrder();
+	const teamCards = useMemo(
+		() => getTeams().sort((a, b) => byTeamOrder(teamOrder)(a.id, b.id)),
+		[teamOrder]
+	);
+	const driverCards = useMemo(
+		() =>
+			teamCards.flatMap((team) =>
+				CURRENT_DRIVERS.filter((driver) => driver.teamId === team.id).sort(
+					(a, b) => a.number - b.number
+				)
+			),
+		[teamCards]
+	);
 
 	useEffect(() => {
 		if (!profileMenuOpen) return undefined;
@@ -426,7 +323,7 @@ export default function Navbar() {
 													const firstName =
 														nameParts.length > 1 ?
 															nameParts.slice(0, -1).join(' ')
-														:	nameParts[0] || driver.shortName;
+														:	nameParts[0];
 													const lastName =
 														nameParts.length > 1 ?
 															nameParts[nameParts.length - 1]
@@ -445,7 +342,7 @@ export default function Navbar() {
 														>
 															<div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-white/25 bg-black/20">
 																<Image
-																	src={driver.imagePath}
+																	src={getDriverCardImage(driver.code)}
 																	alt={driver.fullName}
 																	fill
 																	sizes="48px"
@@ -473,24 +370,24 @@ export default function Navbar() {
 										<div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-6">
 											{teamCards.map((team) => (
 												<Link
-													key={team.teamCode}
-													href={`/teams/${team.teamSlug}`}
+													key={team.id}
+													href={`/teams/${team.slug}`}
 													prefetch={true}
 													onClick={() => {
 														setMegaMenuOpen(null);
 													}}
 													className="group rounded-xl border p-3 transition-all hover:-translate-y-px hover:brightness-110"
-													style={getTeamAccentStyle(team.teamColor)}
+													style={getTeamAccentStyle(team.color)}
 												>
 													<div className="flex items-center justify-between gap-2">
 														<p className="relative inline-block whitespace-nowrap text-xs font-bold text-white after:absolute after:-bottom-0.5 after:left-1/2 after:h-px after:w-0 after:-translate-x-1/2 after:bg-white after:transition-all after:duration-300 group-hover:after:w-full">
-															{team.teamName}
+															{team.name}
 														</p>
-														{team.teamLogo && (
+														{getTeamLogoPath(team.id) && (
 															<div className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full bg-black/18">
 																<Image
-																	src={team.teamLogo}
-																	alt={`${team.teamName} logo`}
+																	src={getTeamLogoPath(team.id)}
+																	alt={`${team.name} logo`}
 																	fill
 																	sizes="20px"
 																	className="object-contain"
@@ -499,10 +396,10 @@ export default function Navbar() {
 														)}
 													</div>
 													<div className="relative mt-2 h-12 overflow-hidden rounded-lg border border-white/16 bg-black/18">
-														{team.teamCar && (
+														{getCarImage(team.id) && (
 															<Image
-																src={team.teamCar}
-																alt={`${team.teamName} car`}
+																src={getCarImage(team.id)}
+																alt={`${team.name} car`}
 																fill
 																sizes="220px"
 																className="object-contain object-center"

@@ -1,10 +1,4 @@
-import { ROUGH_CONSTRUCTOR_ORDER_2026 } from '@/lib/data/constructorStandingsRough';
-import { DRIVER_CATALOG } from '@/lib/data/driversCatalog';
-
-function getTeamColor(teamName) {
-	const match = DRIVER_CATALOG.find((driver) => driver.teamName === teamName);
-	return match?.teamColor || '#6B7280';
-}
+import { getTeams } from '@/lib/teams';
 
 function darkenHexColor(hexColor, factor = 0.55) {
 	const raw = String(hexColor || '')
@@ -51,11 +45,10 @@ export default function TeamsLoading() {
 				</div>
 
 				<div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-					{ROUGH_CONSTRUCTOR_ORDER_2026.map((teamName) => {
-						const color = getTeamColor(teamName);
+					{getTeams().map(({ id, color }) => {
 						return (
 							<div
-								key={`teams-loading-${teamName}`}
+								key={`teams-loading-${id}`}
 								className="relative min-h-[290px] rounded-2xl overflow-hidden animate-pulse"
 								style={{
 									background: `linear-gradient(120deg, ${hexToRgba(darkenHexColor(color, 0.54), 0.3)} 0%, ${hexToRgba(color, 0.24)} 55%, rgba(6,6,8,0.72) 100%)`,

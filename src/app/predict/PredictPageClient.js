@@ -11,7 +11,6 @@ import {
 import { getLastRace } from '@/lib/api/scheduleApi';
 import { getCircuits } from '@/lib/api/strategyApi';
 import { useAuth } from '@/providers/AuthProvider';
-import { getCarImage, getDriverImage } from '@/utils/f1_images';
 import { getCountryFlag } from '@/utils/flags';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
@@ -25,21 +24,8 @@ import {
   FaPlay,
   FaTachometerAlt,
 } from 'react-icons/fa';
-
-const TEAM_COLORS = {
-	'Red Bull Racing': '#3671C6',
-	McLaren: '#FF8000',
-	Ferrari: '#E8002D',
-	Mercedes: '#27F4D2',
-	'Aston Martin': '#229971',
-	Alpine: '#FF87BC',
-	Williams: '#64C4FF',
-	RB: '#6692FF',
-	'Racing Bulls': '#6692FF',
-	'Kick Sauber': '#52E252',
-	'Haas F1 Team': '#B6BABD',
-	Cadillac: '#1e3d6b',
-};
+import { getCarImage, getTeamColor } from '@/lib/teams';
+import { getDriverImagePath } from '@/lib/drivers';
 
 const COMPOUND_COLORS = {
 	SOFT: '#FF3333',
@@ -264,7 +250,7 @@ export default function PredictPageClient() {
 					image_url:
 						getCarImage(form.team) ||
 						'/images/cars/2026redbullracingcarright.png',
-					color_hex: TEAM_COLORS[form.team] || '#3671C6',
+					color_hex: getTeamColor(form.team),
 					reference_url: '/predict',
 				}).catch(console.error);
 			}
@@ -311,7 +297,7 @@ export default function PredictPageClient() {
 					title: `Simulation: Round ${replayCfg.round}`,
 					subtitle: `${replayCfg.year} Race Replay`,
 					image_url: '/images/cars/2026mercedescarright.png',
-					color_hex: '#27F4D2',
+					color_hex: getTeamColor('mercedes'),
 					reference_url: `/predict?mode=replay&year=${replayCfg.year}&round=${replayCfg.round}`,
 				}).catch(console.error);
 			}
@@ -868,7 +854,7 @@ export default function PredictPageClient() {
 								{/* Replay Cards */}
 								<div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
 									{replayLapRows.map((p, idx) => {
-										const teamColor = TEAM_COLORS[p.team] || '#666';
+										const teamColor = getTeamColor(p.team);
 										const delta =
 											p.actual_lap_time_sec != null ?
 												p.predicted_lap_time_sec - p.actual_lap_time_sec
@@ -895,7 +881,7 @@ export default function PredictPageClient() {
 													<div className="mb-3 flex items-center justify-between relative z-10">
 														<div className="flex items-center gap-3">
 															<Image
-																src={getDriverImage(p.driver)}
+																src={getDriverImagePath(p.driver)}
 																width={44}
 																height={44}
 																onError={(e) =>

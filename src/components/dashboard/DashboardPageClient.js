@@ -16,13 +16,7 @@ import {
 	UpcomingSessionsWidget,
 	WeekendStatusWidget,
 } from '@/components/dashboard/widgets';
-import {
-	getCountryCode,
-	getDriverImagePath,
-	getTeamLogoPath,
-	getTrackImagePath,
-	parseRaceDateTime,
-} from '@/components/schedule/scheduleHelpers';
+import { getCountryCode, getTrackImagePath, parseRaceDateTime } from '@/components/schedule/scheduleHelpers';
 import { getTelemetryDriverImage } from '@/components/telemetry/telemetryUiUtils';
 import {
 	clearHistory,
@@ -60,7 +54,6 @@ import {
 	WIDGET_REGISTRY,
 } from '@/lib/dashboard/widgetRegistry';
 import { useAuth } from '@/providers/AuthProvider';
-import { getCarImage } from '@/utils/f1_images';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -85,6 +78,8 @@ import {
 	FaTrashAlt,
 	FaTrophy,
 } from 'react-icons/fa';
+import { getCarImage, getTeamColor, getTeamLogoPath } from '@/lib/teams';
+import { getDriverImagePath } from '@/lib/drivers';
 
 const CARD_HISTORY_LIMIT = 25;
 const LIST_HISTORY_LIMIT = 50;
@@ -175,36 +170,6 @@ const ASPECT_WIDGET_SPANS = {
 		'saved-races': 'md:col-span-2',
 	},
 };
-
-const TEAM_COLOR_HEX = {
-	mercedes: '#27F4D2',
-	ferrari: '#E8002D',
-	mclaren: '#FF8000',
-	'red bull': '#3671C6',
-	'red bull racing': '#3671C6',
-	williams: '#64C4FF',
-	alpine: '#FF87BC',
-	'alpine f1 team': '#FF87BC',
-	'aston martin': '#229971',
-	haas: '#B6BABD',
-	'haas f1 team': '#B6BABD',
-	'rb f1 team': '#6692FF',
-	'racing bulls': '#6692FF',
-	audi: '#E60000',
-	sauber: '#52E252',
-	cadillac: '#8A8A8A',
-	'cadillac f1 team': '#8A8A8A',
-};
-
-function getTeamColorHex(teamName) {
-	if (!teamName) return '#a1a1aa';
-	const normalized = String(teamName).trim().toLowerCase();
-	if (TEAM_COLOR_HEX[normalized]) return TEAM_COLOR_HEX[normalized];
-	for (const [alias, color] of Object.entries(TEAM_COLOR_HEX)) {
-		if (normalized.includes(alias)) return color;
-	}
-	return '#a1a1aa';
-}
 
 function formatDate(dateString) {
 	if (!dateString) return 'TBA';
@@ -537,7 +502,7 @@ export default function DashboardPage() {
 					teamName: row.team_name,
 					points: Number(row.points || 0),
 					wins: Number(row.wins || 0),
-					teamColor: getTeamColorHex(row.team_name),
+					teamColor: getTeamColor(row.team_name),
 					isFavorite: favoriteDrivers.includes(row.driver_code),
 				};
 			}),
@@ -555,7 +520,7 @@ export default function DashboardPage() {
 						.toUpperCase() || 'TEAM',
 				points: Number(row.points || 0),
 				wins: Number(row.wins || 0),
-				teamColor: getTeamColorHex(row.team_name),
+				teamColor: getTeamColor(row.team_name),
 				isFavorite: favoriteTeams.includes(row.team_name),
 			})),
 		[constructorStandings, favoriteTeams]
@@ -1092,7 +1057,7 @@ export default function DashboardPage() {
 									<div
 										className="relative overflow-hidden rounded-xl border border-white/14 p-4 transition-all hover:border-white/25"
 										style={{
-											background: `linear-gradient(120deg,${getTeamColorHex(headlineDriver?.team_name)}CC 0%,${getTeamColorHex(headlineDriver?.team_name)}66 55%,rgba(8,8,10,0.90) 100%)`,
+											background: `linear-gradient(120deg,${getTeamColor(headlineDriver?.team_name)}CC 0%,${getTeamColor(headlineDriver?.team_name)}66 55%,rgba(8,8,10,0.90) 100%)`,
 										}}
 									>
 										<div className="relative z-10">
@@ -1118,7 +1083,7 @@ export default function DashboardPage() {
 									<div
 										className="relative overflow-hidden rounded-xl border border-white/14 p-4 transition-all hover:border-white/25"
 										style={{
-											background: `linear-gradient(120deg,${getTeamColorHex(headlineTeam?.team_name)}CC 0%,${getTeamColorHex(headlineTeam?.team_name)}66 55%,rgba(8,8,10,0.90) 100%)`,
+											background: `linear-gradient(120deg,${getTeamColor(headlineTeam?.team_name)}CC 0%,${getTeamColor(headlineTeam?.team_name)}66 55%,rgba(8,8,10,0.90) 100%)`,
 										}}
 									>
 										<div className="relative z-10">
@@ -1547,7 +1512,7 @@ export default function DashboardPage() {
 													`+${Math.max(0, Number(drv.points) - runnerUpPoints)} PTS CLEAR`
 												:	`-${Math.max(0, gap)} PTS TO LEADER`;
 
-											const teamColor = getTeamColorHex(drv.team_name);
+											const teamColor = getTeamColor(drv.team_name);
 											const driverImg = getDriverImagePath(code);
 											const teamLogo = getTeamLogoPath(drv.team_name);
 											const carImg = getCarImage(drv.team_name);
@@ -1693,7 +1658,7 @@ export default function DashboardPage() {
 													`+${Math.max(0, Number(tm.points) - runnerUpPoints)} PTS CLEAR`
 												:	`-${Math.max(0, gap)} PTS TO LEADER`;
 
-											const teamColor = getTeamColorHex(teamName);
+											const teamColor = getTeamColor(teamName);
 											const teamLogo = getTeamLogoPath(teamName);
 											const carImg = getCarImage(teamName);
 
@@ -1942,11 +1907,11 @@ export default function DashboardPage() {
 
 									const leftAccentColor =
 										isCompareActivity ?
-											getTeamColorHex(leftTeamName) || baseAccentColor
+											getTeamColor(leftTeamName) || baseAccentColor
 										:	baseAccentColor;
 									const rightAccentColor =
 										isCompareActivity ?
-											getTeamColorHex(rightTeamName) || baseAccentColor
+											getTeamColor(rightTeamName) || baseAccentColor
 										:	baseAccentColor;
 
 									const compareLeftImage =

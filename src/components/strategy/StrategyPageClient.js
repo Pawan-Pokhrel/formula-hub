@@ -26,6 +26,7 @@ import StrategyHeader from './StrategyHeader';
 import StrategyTimeline from './StrategyTimeline';
 import TimingTower from './TimingTower';
 import TrackConditionsCard from './TrackConditionsCard';
+import { getTeamColor } from '@/lib/teams';
 
 export default function StrategyPageClient() {
 	const searchParams = useSearchParams();
@@ -238,7 +239,7 @@ export default function StrategyPageClient() {
 					title: `${circuitName} Strategy`,
 					subtitle: `${year} · Race Replay Engine`,
 					image_url: '/images/cars/2026ferraricarright.png',
-					color_hex: '#E8002D',
+					color_hex: getTeamColor('ferrari'),
 					reference_url: `/strategy?year=${year}&round=${selectedRound}`
 				}).catch(console.error);
 			}

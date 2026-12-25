@@ -1,112 +1,80 @@
 import CenterSnapRollerClient from '@/components/navigation/CenterSnapRollerClient';
-import {
-	getTeamCode,
-	getTeamLogoPath,
-} from '@/components/schedule/scheduleHelpers';
 import { getCareers } from '@/lib/api/driverCareerApi';
-import { CURRENT_SEASON, DRIVER_CATALOG } from '@/lib/data/driversCatalog';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import TeamSeasonStatsClient from './TeamSeasonStatsClient';
+import { CURRENT_DRIVERS, getDriverCardImage } from '@/lib/drivers';
+import { byTeamOrder, fetchTeamOrder } from '@/lib/teamOrder';
+import {
+	CURRENT_SEASON,
+	getCarImage,
+	getTeamBySlug,
+	getTeamLogoPath,
+	getTeams,
+} from '@/lib/teams';
 
 export const revalidate = 300;
 
-const TEAM_META_BY_KEY = {
+const ABOUT_BY_CODE = {
 	mer: {
-		displayName: 'Mercedes',
-		slug: 'mercedes',
 		base: 'Brackley, United Kingdom',
 		summary:
 			'Factory precision and long-run consistency remain core Mercedes strengths in modern Formula 1.',
 	},
 	fer: {
-		displayName: 'Ferrari',
-		slug: 'ferrari',
 		base: 'Maranello, Italy',
 		summary:
 			'Ferrari blends heritage and raw pace, with a relentless focus on qualifying speed and race execution.',
 	},
 	rbr: {
-		displayName: 'RedBull Racing',
-		slug: 'redbull-racing',
 		base: 'Milton Keynes, United Kingdom',
 		summary:
-			'An aggressive, high-downforce philosophy and elite race operations define RedBull Racing performance.',
+			'An aggressive, high-downforce philosophy and elite race operations define Red Bull Racing performance.',
 	},
 	mcl: {
-		displayName: 'McLaren',
-		slug: 'mclaren',
 		base: 'Woking, United Kingdom',
 		summary:
 			'McLaren combines aerodynamic efficiency and strategic discipline to stay in the front-running battle.',
 	},
 	haas: {
-		displayName: 'Haas F1 Team',
-		slug: 'haas',
 		base: 'Kannapolis, United States',
 		summary:
 			'Haas focuses on maximizing race weekends through efficient setup direction and opportunistic strategy calls.',
 	},
 	ast: {
-		displayName: 'Aston Martin',
-		slug: 'aston-martin',
 		base: 'Silverstone, United Kingdom',
 		summary:
 			'Aston Martin emphasizes balanced race pace and tactical flexibility across varied circuit profiles.',
 	},
 	wil: {
-		displayName: 'Williams',
-		slug: 'williams',
 		base: 'Grove, United Kingdom',
 		summary:
 			'Williams is rebuilding with structured development and steady points-scoring racecraft.',
 	},
 	rb: {
-		displayName: 'Racing Bulls',
-		slug: 'racing-bulls',
 		base: 'Faenza, Italy',
 		summary:
 			'Racing Bulls delivers sharp qualifying sessions and dynamic race-day adaptation from a compact operation.',
 	},
 	alp: {
-		displayName: 'Alpine',
-		slug: 'alpine',
 		base: 'Enstone, United Kingdom',
 		summary:
 			'Alpine continues to evolve with a technical-first approach and incremental gains over full race distance.',
 	},
 	aud: {
-		displayName: 'Audi',
-		slug: 'audi',
 		base: 'Hinwil, Switzerland',
 		summary:
 			'Audi enters the grid with long-term factory ambitions centered on efficient engineering cycles.',
 	},
 	cad: {
-		displayName: 'Cadillac',
-		slug: 'cadillac',
 		base: 'United States',
 		summary:
 			'Cadillac brings a new factory-backed identity, targeting rapid growth in race management and pace.',
 	},
 };
 
-const CONSTRUCTOR_ID_BY_KEY = {
-	mer: 'mercedes',
-	fer: 'ferrari',
-	rbr: 'red_bull',
-	mcl: 'mclaren',
-	haas: 'haas',
-	ast: 'aston_martin',
-	wil: 'williams',
-	rb: 'rb',
-	alp: 'alpine',
-	aud: 'audi',
-	cad: 'cadillac',
-};
-
-const TEAM_PEOPLE_BY_KEY = {
+const PEOPLE_BY_CODE = {
 	mer: {
 		teamPrincipal: 'Toto Wolff',
 		ceo: 'Toto Wolff',
@@ -164,40 +132,6 @@ const TEAM_PEOPLE_BY_KEY = {
 	},
 };
 
-const TEAM_CAR_TOKEN_BY_KEY = {
-	mer: 'mercedes',
-	fer: 'ferrari',
-	rbr: 'redbullracing',
-	mcl: 'mclaren',
-	haas: 'haasf1team',
-	ast: 'astonmartin',
-	wil: 'williams',
-	rb: 'racingbulls',
-	alp: 'alpine',
-	aud: 'audi',
-	cad: 'cadillac',
-	sau: 'sauber',
-};
-
-const IMAGE_FIRST_NAME_OVERRIDES = {
-	'kimi-antonelli': 'and',
-};
-
-const TEAM_DRIVER_IMAGE_TOKEN_BY_KEY = {
-	mer: 'mercedes',
-	fer: 'ferrari',
-	rbr: 'redbullracing',
-	mcl: 'mclaren',
-	haas: 'haasf1team',
-	ast: 'astonmartin',
-	wil: 'williams',
-	rb: 'racingbulls',
-	alp: 'alpine',
-	aud: 'audi',
-	cad: 'cadillac',
-	sau: 'sauber',
-};
-
 const NATIONALITY_FLAG_MAP = {
 	australian: 'aus',
 	argentine: 'arg',
@@ -236,11 +170,6 @@ const NATIONALITY_COUNTRY_MAP = {
 	'new zealander': 'New Zealand',
 };
 
-const DISPLAY_NUMBER_OVERRIDES = {
-	'max-verstappen': 3,
-	'lando-norris': 1,
-};
-
 function getNationalityFlagCode(nationality) {
 	if (!nationality) return null;
 	const normalized = String(nationality).trim().toLowerCase();
@@ -251,22 +180,6 @@ function getCountryNameFromNationality(nationality) {
 	if (!nationality) return 'Unknown';
 	const normalized = String(nationality).trim().toLowerCase();
 	return NATIONALITY_COUNTRY_MAP[normalized] || nationality;
-}
-
-function getDisplayNumber(driver) {
-	return DISPLAY_NUMBER_OVERRIDES[driver.slug] ?? driver.number;
-}
-
-function normalizeName(value) {
-	return String(value || '')
-		.trim()
-		.toLowerCase()
-		.replace(/[^a-z0-9\s]/g, ' ')
-		.replace(/\s+/g, ' ');
-}
-
-function getTeamKey(teamName) {
-	return getTeamCode(teamName) || normalizeName(teamName);
 }
 
 function darkenHexColor(hexColor, factor = 0.52) {
@@ -313,83 +226,36 @@ function splitDriverName(fullName) {
 	};
 }
 
-function getDriverTeamCardImagePath(driver) {
-	const teamKey = getTeamKey(driver?.teamName);
-	const teamToken =
-		TEAM_DRIVER_IMAGE_TOKEN_BY_KEY[teamKey] ||
-		String(driver?.teamName || '')
-			.toLowerCase()
-			.replace(/[^a-z0-9]/g, '');
-	const nameParts = String(driver?.fullName || '')
-		.trim()
-		.toLowerCase()
-		.split(/\s+/);
-	const firstToken =
-		IMAGE_FIRST_NAME_OVERRIDES[driver?.slug] ||
-		String(nameParts[0] || '').slice(0, 3);
-	const lastToken = String(nameParts[nameParts.length - 1] || '').slice(0, 3);
-
-	const safeFirst =
-		firstToken ||
-		String(driver?.code || 'drv')
-			.slice(0, 3)
-			.toLowerCase();
-	const safeLast =
-		lastToken ||
-		String(driver?.code || 'img')
-			.slice(-3)
-			.toLowerCase();
-	return `/images/drivers/${CURRENT_SEASON}${teamToken}${safeFirst}${safeLast}01right.png`;
-}
-
-function getTeamFromSlug(slug) {
-	const entry = Object.entries(TEAM_META_BY_KEY).find(
-		([, meta]) => meta.slug === slug
-	);
-	if (entry) return { teamKey: entry[0], ...entry[1] };
-
-	const inferred = DRIVER_CATALOG.find(
-		(driver) => normalizeName(driver.teamName).replace(/\s+/g, '-') === slug
-	);
-	if (!inferred) return null;
-
-	const teamKey = getTeamKey(inferred.teamName);
-	const meta = TEAM_META_BY_KEY[teamKey];
-	if (!meta) return null;
-	return { teamKey, ...meta };
-}
-
 export async function generateStaticParams() {
-	return Object.values(TEAM_META_BY_KEY).map((team) => ({ slug: team.slug }));
+	return getTeams().map(({ slug }) => ({ slug }));
 }
 
 export default async function TeamDetailPage({ params }) {
 	const resolvedParams = await params;
-	const selectedTeam = getTeamFromSlug(resolvedParams?.slug);
+	const selectedTeam = getTeamBySlug(resolvedParams?.slug);
 	if (!selectedTeam) notFound();
 
-	const { teamKey, displayName, base, summary } = selectedTeam;
-	const teamDrivers = DRIVER_CATALOG.filter(
-		(driver) => getTeamKey(driver.teamName) === teamKey
-	).sort((a, b) => Number(a.number || 999) - Number(b.number || 999));
+	const { id: teamId, name: displayName, color: teamColor } = selectedTeam;
+	const { base, summary } = ABOUT_BY_CODE[selectedTeam.code];
+	const teamDrivers = CURRENT_DRIVERS.filter(
+		(driver) => driver.teamId === teamId
+	).sort((a, b) => a.number - b.number);
 
 	if (!teamDrivers.length) notFound();
 
-	const [driverCareers, teamCareers] = await Promise.all([
+	const [driverCareers, teamCareers, teamOrder] = await Promise.all([
 		getCareers('drivers', CURRENT_SEASON),
 		getCareers('constructors', CURRENT_SEASON),
+		fetchTeamOrder(),
 	]);
 	const teamCareer = teamCareers?.find(
-		(row) => row.constructor_id === CONSTRUCTOR_ID_BY_KEY[teamKey]
+		(row) => row.constructor_id === teamId
 	);
 
-	const sourceTeamName = teamDrivers[0].teamName;
-	const teamColor = teamDrivers[0].teamColor || '#6B7280';
 	const darkTeamTone = darkenHexColor(teamColor, 0.34);
 	const midTeamTone = darkenHexColor(teamColor, 0.66);
-	const teamLogo = getTeamLogoPath(sourceTeamName);
-	const carToken = TEAM_CAR_TOKEN_BY_KEY[teamKey] || teamKey;
-	const teamCarImage = `/images/cars/${CURRENT_SEASON}${carToken}carright.png`;
+	const teamLogo = getTeamLogoPath(teamId);
+	const teamCarImage = getCarImage(teamId);
 	const driverNameRow = teamDrivers
 		.slice(0, 2)
 		.map((driver) => splitDriverName(driver.fullName));
@@ -405,11 +271,7 @@ export default async function TeamDetailPage({ params }) {
 		activePair.length === 2 ?
 			`/compare?type=drivers&a=${encodeURIComponent(activePair[0].code)}&b=${encodeURIComponent(activePair[1].code)}&year=${CURRENT_SEASON}`
 		:	`/compare?type=drivers&a=${encodeURIComponent(activePair[0]?.code || '')}&year=${CURRENT_SEASON}`;
-	const teamPeople = TEAM_PEOPLE_BY_KEY[teamKey] || {
-		teamPrincipal: 'Not listed',
-		ceo: 'Not listed',
-		reserveDrivers: [],
-	};
+	const teamPeople = PEOPLE_BY_CODE[selectedTeam.code];
 	const teamRecord = [
 		['First Season', teamCareer?.debut_year],
 		['Seasons Raced', teamCareer?.seasons],
@@ -434,21 +296,15 @@ export default async function TeamDetailPage({ params }) {
 		) ?
 			teamPeople.reserveDrivers.join(', ')
 		:	'None listed';
-	const teamRollerItems = Object.entries(TEAM_META_BY_KEY).map(
-		([key, meta]) => {
-			const firstDriver = DRIVER_CATALOG.find(
-				(candidate) => getTeamKey(candidate.teamName) === key
-			);
-			const sourceName = firstDriver?.teamName || meta.displayName;
-			return {
-				id: key,
-				href: `/teams/${meta.slug}`,
-				label: meta.displayName,
-				color: firstDriver?.teamColor || '#6B7280',
-				logo: getTeamLogoPath(sourceName),
-			};
-		}
-	);
+	const teamRollerItems = getTeams()
+		.sort((a, b) => byTeamOrder(teamOrder)(a.id, b.id))
+		.map((team) => ({
+			id: team.id,
+			href: `/teams/${team.slug}`,
+			label: team.name,
+			color: team.color,
+			logo: getTeamLogoPath(team.id),
+		}));
 
 	return (
 		<div className="min-h-screen bg-black text-white pt-24 px-6 md:px-12 lg:px-20 bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center">
@@ -465,7 +321,7 @@ export default async function TeamDetailPage({ params }) {
 				<div className="mb-4">
 					<CenterSnapRollerClient
 						items={teamRollerItems}
-						activeId={teamKey}
+						activeId={teamId}
 						ariaLabel="Team page roller"
 					/>
 				</div>
@@ -591,12 +447,11 @@ export default async function TeamDetailPage({ params }) {
 
 					<div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
 						{teamDrivers.map((driver) => {
-							const driverImage = getDriverTeamCardImagePath(driver);
+							const driverImage = getDriverCardImage(driver.code);
 							const flagCode = getNationalityFlagCode(driver.nationality);
 							const countryName = getCountryNameFromNationality(
 								driver.nationality
 							);
-							const displayNumber = getDisplayNumber(driver);
 
 							return (
 								<Link
@@ -628,7 +483,7 @@ export default async function TeamDetailPage({ params }) {
 												{driver.teamName}
 											</p>
 											<p className="mt-3 text-[2.2rem] leading-none font-black italic text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.35)]">
-												{displayNumber}
+												{driver.number}
 											</p>
 											<div className="mt-auto inline-flex items-center gap-2">
 												{flagCode && (
@@ -683,7 +538,7 @@ export default async function TeamDetailPage({ params }) {
 						</h2>
 						<div className="mt-4">
 							<TeamSeasonStatsClient
-								teamName={sourceTeamName}
+								teamName={displayName}
 								teamColor={teamColor}
 								year={CURRENT_SEASON}
 							/>

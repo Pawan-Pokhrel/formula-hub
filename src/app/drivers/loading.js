@@ -1,10 +1,4 @@
-import { ROUGH_CONSTRUCTOR_ORDER_2026 } from '@/lib/data/constructorStandingsRough';
-import { DRIVER_CATALOG } from '@/lib/data/driversCatalog';
-
-function getTeamColor(teamName) {
-	const match = DRIVER_CATALOG.find((driver) => driver.teamName === teamName);
-	return match?.teamColor || '#6B7280';
-}
+import { getTeams } from '@/lib/teams';
 
 function darkenHexColor(hexColor, factor = 0.55) {
 	const raw = String(hexColor || '')
@@ -39,9 +33,9 @@ function hexToRgba(hexColor, alpha) {
 }
 
 export default function DriversLoading() {
-	const skeletonCards = ROUGH_CONSTRUCTOR_ORDER_2026.flatMap((teamName) => [
-		{ teamName, slot: 1, color: getTeamColor(teamName) },
-		{ teamName, slot: 2, color: getTeamColor(teamName) },
+	const skeletonCards = getTeams().flatMap(({ name, color }) => [
+		{ teamName: name, slot: 1, color },
+		{ teamName: name, slot: 2, color },
 	]);
 
 	return (

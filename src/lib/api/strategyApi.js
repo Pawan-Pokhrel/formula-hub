@@ -1,4 +1,5 @@
 import api from './api';
+import { withOurDrivers } from '@/lib/drivers';
 
 /**
  * Get available circuits for strategy simulation
@@ -35,7 +36,7 @@ export async function runSimulation({
 export async function loadRaceData({ year, roundNum, signal }) {
 	const params = new URLSearchParams({ year, round_num: roundNum });
 	const { data } = await api.post(`/strategy/race-data?${params.toString()}`, null, { timeout: 120000, signal });
-	return data;
+	return withOurDrivers(data, year);
 }
 
 /**

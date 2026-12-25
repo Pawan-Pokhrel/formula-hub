@@ -1,4 +1,5 @@
 import api from './api';
+import { withOurNames } from '@/lib/drivers';
 
 /** Null when there is no value: Number(null) is 0, which would read as a real zero. */
 function toNullableNumber(value) {
@@ -113,7 +114,7 @@ export const getDriverStandings = async (year, options = {}) => {
 	const refresh = options.refresh ? '?refresh=true' : '';
 	const response = await api.get(`/standings/drivers/${year}${refresh}`);
 	if (response.data.success) {
-		return response.data.data;
+		return withOurNames(response.data.data, year);
 	}
 	throw new Error(response.data.message || 'Failed to fetch driver standings');
 };
@@ -122,7 +123,7 @@ export const getConstructorStandings = async (year, options = {}) => {
 	const refresh = options.refresh ? '?refresh=true' : '';
 	const response = await api.get(`/standings/constructors/${year}${refresh}`);
 	if (response.data.success) {
-		return response.data.data;
+		return withOurNames(response.data.data, year);
 	}
 	throw new Error(
 		response.data.message || 'Failed to fetch constructor standings'
@@ -145,7 +146,7 @@ export const getDriverComparison = async (year, options = {}) => {
 			);
 		}
 
-		const payload = response.data.data || {};
+		const payload = withOurNames(response.data.data || {}, year);
 		return {
 			year: Number(payload.year || year),
 			scope: payload.scope || options.scope || 'season',
@@ -177,7 +178,7 @@ export const getConstructorComparison = async (year, options = {}) => {
 			);
 		}
 
-		const payload = response.data.data || {};
+		const payload = withOurNames(response.data.data || {}, year);
 		return {
 			year: Number(payload.year || year),
 			scope: payload.scope || options.scope || 'season',

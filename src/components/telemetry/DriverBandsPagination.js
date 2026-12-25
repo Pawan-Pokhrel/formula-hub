@@ -1,7 +1,5 @@
 'use client';
 
-import { getTeamLogoPath } from '@/components/schedule/scheduleHelpers';
-import { getCarImage } from '@/utils/f1_images';
 import Image from 'next/image';
 import { useState } from 'react';
 import PodiumTop3 from './PodiumTop3';
@@ -12,6 +10,8 @@ import {
 	getTelemetryDriverImage,
 	getTelemetryMetric,
 } from './telemetryUiUtils';
+import { getTeamLogoPath } from '@/lib/teams';
+import { getCarImage } from '@/lib/teams';
 
 const BAND_TABS = [
 	{ key: 'p1_p10', label: 'P1-P10' },

@@ -1,24 +1,20 @@
 'use client';
 
-import { getTeamLogoPath } from '@/components/schedule/scheduleHelpers';
-import {
-	getConstructorStandings,
-	getDriverStandings,
-} from '@/lib/api/standingsApi';
-import {
-	ROUGH_CONSTRUCTOR_ORDER_2026,
-	readConstructorRankCache,
-	writeConstructorRankCache,
-} from '@/lib/data/constructorStandingsRough';
-import {
-	CURRENT_SEASON,
-	DRIVER_CATALOG,
-	getAllTeams,
-} from '@/lib/data/driversCatalog';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FaArrowRight, FaChevronDown, FaSearch } from 'react-icons/fa';
+import { getDriverStandings } from '@/lib/api/standingsApi';
+import { CURRENT_DRIVERS, getDriverCardImage } from '@/lib/drivers';
+import { byTeamOrder } from '@/lib/teamOrder';
+import {
+	CURRENT_SEASON,
+	NO_TEAM_COLOR,
+	getTeamColor,
+	getTeamLogoPath,
+	getTeams,
+} from '@/lib/teams';
+import { useTeamOrder } from '@/lib/useTeamOrder';
 
 const NATIONALITY_FLAG_MAP = {
 	australian: 'aus',
@@ -59,15 +55,6 @@ const NATIONALITY_COUNTRY_MAP = {
 	'new zealander': 'New Zealand',
 };
 
-const DISPLAY_NUMBER_OVERRIDES = {
-	'max-verstappen': 3,
-	'lando-norris': 1,
-};
-
-const IMAGE_FIRST_NAME_OVERRIDES = {
-	'kimi-antonelli': 'and',
-};
-
 function getNationalityFlagCode(nationality) {
 	if (!nationality) return null;
 	const normalized = String(nationality).trim().toLowerCase();
@@ -78,46 +65,6 @@ function getCountryNameFromNationality(nationality) {
 	if (!nationality) return 'Unknown';
 	const normalized = String(nationality).trim().toLowerCase();
 	return NATIONALITY_COUNTRY_MAP[normalized] || nationality;
-}
-
-function getDisplayNumber(driver) {
-	return DISPLAY_NUMBER_OVERRIDES[driver.slug] ?? driver.number;
-}
-
-function getDriverCardImagePath(driver) {
-	const teamToken = String(driver.teamName || '')
-		.toLowerCase()
-		.replace(/[^a-z0-9]/g, '');
-	const nameParts = String(driver.fullName || '')
-		.trim()
-		.toLowerCase()
-		.split(/\s+/);
-	const firstToken =
-		IMAGE_FIRST_NAME_OVERRIDES[driver.slug] ||
-		String(nameParts[0] || '').slice(0, 3);
-	const lastToken = String(nameParts[nameParts.length - 1] || '').slice(0, 3);
-	return `/images/drivers/${CURRENT_SEASON}${teamToken}${firstToken}${lastToken}01right.png`;
-}
-
-function normalizeName(value) {
-	return String(value || '')
-		.trim()
-		.toLowerCase()
-		.replace(/[^a-z0-9\s]/g, ' ')
-		.replace(/\s+/g, ' ');
-}
-
-function getTeamKey(teamName) {
-	const logoPath = getTeamLogoPath(teamName);
-	if (logoPath) {
-		return logoPath.replace('/images/teams/', '').replace('.png', '');
-	}
-	return normalizeName(teamName);
-}
-
-function getTeamColor(teamName) {
-	const match = DRIVER_CATALOG.find((driver) => driver.teamName === teamName);
-	return match?.teamColor || '#6B7280';
 }
 
 function darkenHexColor(hexColor, factor = 0.55) {
@@ -151,19 +98,6 @@ function hexToRgba(hexColor, alpha) {
 	const b = parseInt(raw.slice(4, 6), 16);
 	return `rgba(${r},${g},${b},${alpha})`;
 }
-
-const FALLBACK_TEAM_ORDER = Object.fromEntries(
-	Array.from(new Set(DRIVER_CATALOG.map((driver) => driver.teamName))).map(
-		(teamName, index) => [getTeamKey(teamName), index]
-	)
-);
-
-const ROUGH_SEED_TEAM_RANK = Object.fromEntries(
-	ROUGH_CONSTRUCTOR_ORDER_2026.map((teamName, index) => [
-		getTeamKey(teamName),
-		index,
-	])
-);
 
 const DRIVER_POINTS_CACHE_KEY = `formulahub.drivers.points.v1.${CURRENT_SEASON}`;
 const DRIVER_POINTS_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -200,132 +134,61 @@ function writeDriverPointsCache(pointsBySlug) {
 export default function DriversPage() {
 	const [query, setQuery] = useState('');
 	const [team, setTeam] = useState('All Teams');
-	const [constructorRankByKey, setConstructorRankByKey] =
-		useState(ROUGH_SEED_TEAM_RANK);
+	const teamOrder = useTeamOrder();
 	const [driverPointsBySlug, setDriverPointsBySlug] = useState({});
 	const [isStandingsResolved, setIsStandingsResolved] = useState(false);
 	const [isTeamMenuOpen, setIsTeamMenuOpen] = useState(false);
 	const teamMenuRef = useRef(null);
-	const teams = useMemo(() => ['All Teams', ...getAllTeams()], []);
+	const teams = useMemo(() => ['All Teams', ...getTeams().map((entry) => entry.name)], []);
 	const teamOptions = useMemo(
 		() =>
 			teams.map((teamName) => ({
 				name: teamName,
 				logo: teamName === 'All Teams' ? null : getTeamLogoPath(teamName),
-				color: teamName === 'All Teams' ? '#6B7280' : getTeamColor(teamName),
+				color: teamName === 'All Teams' ? NO_TEAM_COLOR : getTeamColor(teamName),
 			})),
 		[teams]
 	);
-	const orderedSkeletonTeams = useMemo(
-		() =>
-			teamOptions
-				.filter((option) => option.name !== 'All Teams')
-				.sort((a, b) => {
-					const rankA =
-						constructorRankByKey[getTeamKey(a.name)] ??
-						ROUGH_SEED_TEAM_RANK[getTeamKey(a.name)] ??
-						FALLBACK_TEAM_ORDER[getTeamKey(a.name)] ??
-						Number.MAX_SAFE_INTEGER;
-					const rankB =
-						constructorRankByKey[getTeamKey(b.name)] ??
-						ROUGH_SEED_TEAM_RANK[getTeamKey(b.name)] ??
-						FALLBACK_TEAM_ORDER[getTeamKey(b.name)] ??
-						Number.MAX_SAFE_INTEGER;
-					return rankA - rankB;
-				}),
-		[teamOptions, constructorRankByKey]
-	);
 	const skeletonCards = useMemo(
 		() =>
-			orderedSkeletonTeams.flatMap((teamOption) => [
-				{ ...teamOption, slot: 1 },
-				{ ...teamOption, slot: 2 },
-			]),
-		[orderedSkeletonTeams]
+			getTeams()
+				.sort((a, b) => byTeamOrder(teamOrder)(a.id, b.id))
+				.flatMap((entry) => [
+					{ ...entry, slot: 1 },
+					{ ...entry, slot: 2 },
+				]),
+		[teamOrder]
 	);
 
 	useEffect(() => {
 		let mounted = true;
 
-		const cachedRank = readConstructorRankCache();
 		const cachedPoints = readDriverPointsCache();
-		if (cachedRank && mounted) {
-			setConstructorRankByKey((prev) => ({ ...prev, ...cachedRank }));
-		}
-		if (cachedPoints && mounted) {
+		if (cachedPoints) {
 			setDriverPointsBySlug(cachedPoints);
-		}
-		if ((cachedRank && Object.keys(cachedRank).length) || cachedPoints) {
 			setIsStandingsResolved(true);
 		}
 
-		async function loadStandingsOrder() {
+		async function loadPoints() {
 			try {
-				const [constructors, drivers] = await Promise.all([
-					getConstructorStandings(CURRENT_SEASON),
-					getDriverStandings(CURRENT_SEASON),
-				]);
-
+				const rows = await getDriverStandings(CURRENT_SEASON);
 				if (!mounted) return;
-
-				const sortedConstructors = [
-					...(Array.isArray(constructors) ? constructors : []),
-				].sort((a, b) => {
-					const positionA = Number(a?.position || 999);
-					const positionB = Number(b?.position || 999);
-					if (positionA !== positionB) return positionA - positionB;
-					return Number(b?.points || 0) - Number(a?.points || 0);
-				});
-
-				const nextConstructorRankByKey = {};
-				sortedConstructors.forEach((row, index) => {
-					nextConstructorRankByKey[getTeamKey(row?.team_name)] = index;
-				});
-
-				const driverByCode = Object.fromEntries(
-					DRIVER_CATALOG.map((driver) => [
-						String(driver.code || '').toUpperCase(),
-						driver,
-					])
+				const points = Object.fromEntries(
+					rows.map((row) => [row.driver_code, Number(row.points)])
 				);
-				const driverByName = Object.fromEntries(
-					DRIVER_CATALOG.map((driver) => [
-						normalizeName(driver.fullName),
-						driver,
-					])
+				const pointsBySlug = Object.fromEntries(
+					CURRENT_DRIVERS.map((driver) => [driver.slug, points[driver.code] ?? 0])
 				);
-
-				const nextDriverPointsBySlug = {};
-				for (const row of Array.isArray(drivers) ? drivers : []) {
-					const code = String(row?.driver_code || '').toUpperCase();
-					const fromCode = driverByCode[code];
-					const fromName = driverByName[normalizeName(row?.driver_name)];
-					const match = fromCode || fromName;
-					if (!match) continue;
-					nextDriverPointsBySlug[match.slug] = Number(row?.points || 0);
-				}
-
-				setConstructorRankByKey(nextConstructorRankByKey);
-				setDriverPointsBySlug(nextDriverPointsBySlug);
-				writeConstructorRankCache(nextConstructorRankByKey);
-				writeDriverPointsCache(nextDriverPointsBySlug);
+				setDriverPointsBySlug(pointsBySlug);
+				writeDriverPointsCache(pointsBySlug);
 			} catch {
-				if (!mounted) return;
-				const cachedOnFailure = readConstructorRankCache();
-				const pointsOnFailure = readDriverPointsCache();
-				setConstructorRankByKey(
-					cachedOnFailure && Object.keys(cachedOnFailure).length ?
-						{ ...ROUGH_SEED_TEAM_RANK, ...cachedOnFailure }
-					:	ROUGH_SEED_TEAM_RANK
-				);
-				setDriverPointsBySlug(pointsOnFailure || {});
+				// The cards show no points, so without them teammates are only listed by name.
 			} finally {
-				if (!mounted) return;
-				setIsStandingsResolved(true);
+				if (mounted) setIsStandingsResolved(true);
 			}
 		}
 
-		loadStandingsOrder();
+		loadPoints();
 		return () => {
 			mounted = false;
 		};
@@ -346,7 +209,7 @@ export default function DriversPage() {
 	const filteredDrivers = useMemo(() => {
 		const q = query.trim().toLowerCase();
 
-		return DRIVER_CATALOG.filter((driver) => {
+		return CURRENT_DRIVERS.filter((driver) => {
 			const countryName = getCountryNameFromNationality(driver.nationality);
 			const matchesTeam = team === 'All Teams' || driver.teamName === team;
 			const matchesQuery =
@@ -358,15 +221,9 @@ export default function DriversPage() {
 				countryName.toLowerCase().includes(q);
 			return matchesTeam && matchesQuery;
 		}).sort((a, b) => {
-			const teamRankA =
-				constructorRankByKey[getTeamKey(a.teamName)] ??
-				FALLBACK_TEAM_ORDER[getTeamKey(a.teamName)] ??
-				Number.MAX_SAFE_INTEGER;
-			const teamRankB =
-				constructorRankByKey[getTeamKey(b.teamName)] ??
-				FALLBACK_TEAM_ORDER[getTeamKey(b.teamName)] ??
-				Number.MAX_SAFE_INTEGER;
-			if (teamRankA !== teamRankB) return teamRankA - teamRankB;
+			const byTeam = byTeamOrder(teamOrder)(a.teamId, b.teamId);
+			if (byTeam) return byTeam;
+			if (a.teamId !== b.teamId) return a.teamName.localeCompare(b.teamName);
 
 			const pointsA = Number(driverPointsBySlug[a.slug] ?? 0);
 			const pointsB = Number(driverPointsBySlug[b.slug] ?? 0);
@@ -374,7 +231,7 @@ export default function DriversPage() {
 
 			return a.fullName.localeCompare(b.fullName);
 		});
-	}, [query, team, constructorRankByKey, driverPointsBySlug]);
+	}, [query, team, teamOrder, driverPointsBySlug]);
 
 	return (
 		<div className="min-h-screen bg-black bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
@@ -479,13 +336,12 @@ export default function DriversPage() {
 					</div>
 				:	<div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
 						{filteredDrivers.map((driver) => {
-							const driverImage = getDriverCardImagePath(driver);
+							const driverImage = getDriverCardImage(driver.code);
 							const teamLogo = getTeamLogoPath(driver.teamName);
 							const flagCode = getNationalityFlagCode(driver.nationality);
 							const countryName = getCountryNameFromNationality(
 								driver.nationality
 							);
-							const displayNumber = getDisplayNumber(driver);
 
 							return (
 								<Link
@@ -515,7 +371,7 @@ export default function DriversPage() {
 												{driver.teamName}
 											</p>
 											<p className="mt-4 text-[38px] leading-none font-black italic text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.35)] sm:text-[46px]">
-												{displayNumber}
+												{driver.number}
 											</p>
 											<div className="mt-auto inline-flex items-center gap-2">
 												{flagCode && (

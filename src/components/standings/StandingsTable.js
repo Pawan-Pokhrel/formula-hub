@@ -1,38 +1,7 @@
 import Image from 'next/image';
+import { getTeamColor, getTeamLogoPath } from '@/lib/teams';
+import { getDriverImagePath } from '@/lib/drivers';
 
-import {
-	getDriverImagePath,
-	getTeamLogoPath,
-} from '@/components/schedule/scheduleHelpers';
-
-const TEAM_COLOR_HEX = {
-	'red bull': '#3671C6',
-	'red bull racing': '#3671C6',
-	mclaren: '#FF8000',
-	ferrari: '#E8002D',
-	mercedes: '#27F4D2',
-	'aston martin': '#229971',
-	alpine: '#FF87BC',
-	williams: '#64C4FF',
-	rb: '#6692FF',
-	'racing bulls': '#6692FF',
-	'kick sauber': '#52E252',
-	sauber: '#52E252',
-	'haas f1 team': '#B6BABD',
-	haas: '#B6BABD',
-	cadillac: '#1E3D6B',
-	audi: '#9CA3AF',
-};
-
-function getTeamColorHex(teamName) {
-	if (!teamName) return '#6b7280';
-	const normalized = String(teamName).trim().toLowerCase();
-	if (TEAM_COLOR_HEX[normalized]) return TEAM_COLOR_HEX[normalized];
-	for (const [name, color] of Object.entries(TEAM_COLOR_HEX)) {
-		if (normalized.includes(name)) return color;
-	}
-	return '#6b7280';
-}
 
 function hexToRgba(hex, alpha) {
 	const clean = String(hex).replace('#', '').trim();
@@ -98,7 +67,7 @@ export default function StandingsTable({ activeTab, rows }) {
 										<div
 											className="flex items-center gap-3 min-w-0 rounded-xl border border-white/15 px-3 py-2"
 											style={{
-												background: `linear-gradient(135deg, ${hexToRgba(getTeamColorHex(item.team_name), 0.28)} 0%, rgba(0,0,0,0.35) 75%)`,
+												background: `linear-gradient(135deg, ${hexToRgba(getTeamColor(item.team_name, item.year), 0.28)} 0%, rgba(0,0,0,0.35) 75%)`,
 											}}
 										>
 											{item.driver_code && (
@@ -106,7 +75,7 @@ export default function StandingsTable({ activeTab, rows }) {
 													className="w-12 h-12 rounded-xl overflow-hidden bg-white/5 shrink-0 border border-white/10 shadow-lg relative"
 													style={{
 														backgroundColor: hexToRgba(
-															getTeamColorHex(item.team_name),
+															getTeamColor(item.team_name, item.year),
 															0.35
 														),
 													}}
@@ -132,7 +101,7 @@ export default function StandingsTable({ activeTab, rows }) {
 									:	<div
 											className="inline-flex w-[320px] max-w-full items-center gap-3 rounded-xl border border-white/15 px-3 py-2 md:w-[360px]"
 											style={{
-												background: `linear-gradient(135deg, ${hexToRgba(getTeamColorHex(item.team_name), 0.3)} 0%, rgba(0,0,0,0.35) 75%)`,
+												background: `linear-gradient(135deg, ${hexToRgba(getTeamColor(item.team_name, item.year), 0.3)} 0%, rgba(0,0,0,0.35) 75%)`,
 											}}
 										>
 											{getTeamLogoPath(item.team_name) && (

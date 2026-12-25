@@ -1,21 +1,13 @@
 import CenterSnapRollerClient from '@/components/navigation/CenterSnapRollerClient';
-import {
-	getDriverImagePath,
-	getTeamCode,
-	getTeamLogoPath,
-} from '@/components/schedule/scheduleHelpers';
 import { getCareers } from '@/lib/api/driverCareerApi';
-import { ROUGH_CONSTRUCTOR_ORDER_2026 } from '@/lib/data/constructorStandingsRough';
-import {
-	CURRENT_SEASON,
-	DRIVER_CATALOG,
-	getDriverBySlug,
-} from '@/lib/data/driversCatalog';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FaArrowLeft, FaArrowRight, FaBalanceScale } from 'react-icons/fa';
 import DriverSeasonStatsClient from './DriverSeasonStatsClient';
+import { CURRENT_DRIVERS, getDriverBySlug, getDriverImagePath } from '@/lib/drivers';
+import { byTeamOrder, fetchTeamOrder } from '@/lib/teamOrder';
+import { CURRENT_SEASON, getTeamLogoPath, getTeamName } from '@/lib/teams';
 
 export const dynamic = 'force-dynamic';
 
@@ -113,18 +105,6 @@ function splitDriverName(fullName) {
 	};
 }
 
-function normalizeName(value) {
-	return String(value || '')
-		.trim()
-		.toLowerCase()
-		.replace(/[^a-z0-9\s]/g, ' ')
-		.replace(/\s+/g, ' ');
-}
-
-function getTeamKey(teamName) {
-	return getTeamCode(teamName) || normalizeName(teamName);
-}
-
 function darkenHexColor(hexColor, factor = 0.5) {
 	const raw = String(hexColor || '')
 		.trim()
@@ -159,7 +139,7 @@ function hexToRgba(hexColor, alpha) {
 
 function buildTimeline(career) {
 	const timeline = [
-		{ label: 'F1 Debut', value: `${career.debut} (${career.debut_team})` },
+		{ label: 'F1 Debut', value: `${career.debut} (${getTeamName(career.debut_team, parseInt(career.debut, 10))})` },
 		{ label: 'First Podium', value: career.first_podium || 'Not yet' },
 		{ label: 'First Win', value: career.first_win || 'Not yet' },
 		{
@@ -184,12 +164,15 @@ export default async function DriverDetailPage({ params }) {
 	const driver = getDriverBySlug(resolvedParams?.slug);
 	if (!driver) notFound();
 
-	const careers = await getCareers('drivers', CURRENT_SEASON);
+	const [careers, teamOrder] = await Promise.all([
+		getCareers('drivers', CURRENT_SEASON),
+		fetchTeamOrder(),
+	]);
 	const career = careers?.find((row) => row.driver_code === driver.code);
 
-	const teammate = DRIVER_CATALOG.find(
+	const teammate = CURRENT_DRIVERS.find(
 		(candidate) =>
-			candidate.teamName === driver.teamName && candidate.slug !== driver.slug
+			candidate.teamId === driver.teamId && candidate.slug !== driver.slug
 	);
 	const driverImage = getDriverImagePath(driver.code);
 	const teamLogo = getTeamLogoPath(driver.teamName);
@@ -220,33 +203,18 @@ export default async function DriverDetailPage({ params }) {
 				{ label: 'Seasons', value: career.seasons },
 			]
 		:	[];
-	const constructorOrderByKey = Object.fromEntries(
-		ROUGH_CONSTRUCTOR_ORDER_2026.map((teamName, index) => [
-			getTeamKey(teamName),
-			index,
-		])
-	);
-	const driverRollerItems = [...DRIVER_CATALOG]
-		.sort((a, b) => {
-			const rankA =
-				constructorOrderByKey[getTeamKey(a.teamName)] ??
-				Number.MAX_SAFE_INTEGER;
-			const rankB =
-				constructorOrderByKey[getTeamKey(b.teamName)] ??
-				Number.MAX_SAFE_INTEGER;
-			if (rankA !== rankB) return rankA - rankB;
-
-			const numA = Number(a.number || 999);
-			const numB = Number(b.number || 999);
-			if (numA !== numB) return numA - numB;
-
-			return a.fullName.localeCompare(b.fullName);
-		})
+	const driverRollerItems = [...CURRENT_DRIVERS]
+		.sort(
+			(a, b) =>
+				byTeamOrder(teamOrder)(a.teamId, b.teamId) ||
+				a.teamName.localeCompare(b.teamName) ||
+				a.number - b.number
+		)
 		.map((item) => ({
 			id: item.slug,
 			label: item.fullName,
 			meta: item.code,
-			color: item.teamColor || '#6B7280',
+			color: item.teamColor,
 			href: `/drivers/${item.slug}`,
 		}));
 

@@ -1,4 +1,5 @@
 import api from './api';
+import { withOurNames } from '@/lib/drivers';
 
 const SCHEDULE_CACHE_TTL_MS = 60 * 1000;
 const scheduleCache = new Map();
@@ -208,8 +209,9 @@ export const getSchedule = async (
 
 	const response = await api.get(`/schedule/${year}`, { signal });
 	if (Array.isArray(response.data?.data)) {
-		setCachedSchedule(year, response.data.data);
-		return response.data.data;
+		const schedule = withOurNames(response.data.data, year);
+		setCachedSchedule(year, schedule);
+		return schedule;
 	}
 	throw new Error(response.data.message || 'Failed to fetch schedule');
 };
@@ -217,7 +219,7 @@ export const getSchedule = async (
 /** Top three of one race, from the stored result. */
 export const getRacePodium = async (year, round) => {
 	const response = await api.get(`/schedule/${year}/${round}/podium`);
-	return response.data.data;
+	return withOurNames(response.data.data, year);
 };
 
 export const getNextRace = async () => {
@@ -231,7 +233,7 @@ export const getNextRace = async () => {
 export const getLastRace = async () => {
 	const response = await api.get('/schedule/current/last');
 	if (response.data.success) {
-		return response.data.data;
+		return withOurNames(response.data.data);
 	}
 	return null; // No last race found
 };
@@ -239,7 +241,7 @@ export const getLastRace = async () => {
 export const getCurrentWeekendBrief = async () => {
 	const response = await api.get('/schedule/current/weekend-brief');
 	if (response.data.success) {
-		return response.data.data;
+		return withOurNames(response.data.data);
 	}
 	return null;
 };
@@ -248,7 +250,7 @@ async function getLegacyTelemetryFallback() {
 	try {
 		const weekendResponse = await api.get('/schedule/current/weekend-brief');
 		if (weekendResponse.data.success) {
-			const mapped = buildTelemetryFromWeekendBrief(weekendResponse.data.data);
+			const mapped = withOurNames(buildTelemetryFromWeekendBrief(weekendResponse.data.data));
 			if (mapped?.driver_bands?.total_rows > 0) return mapped;
 		}
 	} catch {
@@ -258,7 +260,7 @@ async function getLegacyTelemetryFallback() {
 	try {
 		const lastRaceResponse = await api.get('/schedule/current/last');
 		if (lastRaceResponse.data.success) {
-			const mapped = buildTelemetryFromLastRace(lastRaceResponse.data.data);
+			const mapped = withOurNames(buildTelemetryFromLastRace(lastRaceResponse.data.data));
 			if (mapped?.podium?.length > 0) return mapped;
 		}
 	} catch {
@@ -281,7 +283,8 @@ export const getCurrentTelemetrySnapshot = async () => {
 		telemetryError = error;
 	}
 
-	const snapshot = response?.data?.success ? response.data.data : null;
+	const snapshot =
+		response?.data?.success ? withOurNames(response.data.data) : null;
 	if (snapshot?.podium?.length > 0) {
 		return snapshot;
 	}
@@ -329,7 +332,7 @@ export const getTelemetrySessionSnapshot = async ({
 		signal,
 	});
 	if (response.data.success) {
-		return response.data.data;
+		return withOurNames(response.data.data, year);
 	}
 	return null;
 };

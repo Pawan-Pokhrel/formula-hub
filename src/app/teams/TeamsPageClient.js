@@ -1,98 +1,21 @@
 'use client';
 
 import {
-	getDriverImagePath,
-	getTeamCode,
-	getTeamLogoPath,
-} from '@/components/schedule/scheduleHelpers';
-import {
 	getConstructorStandings,
 	getDriverStandings,
 } from '@/lib/api/standingsApi';
-import { ROUGH_CONSTRUCTOR_ORDER_2026 } from '@/lib/data/constructorStandingsRough';
-import { CURRENT_SEASON, DRIVER_CATALOG } from '@/lib/data/driversCatalog';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { FaTrophy } from 'react-icons/fa';
-
-function normalizeName(value) {
-	return String(value || '')
-		.trim()
-		.toLowerCase()
-		.replace(/[^a-z0-9\s]/g, ' ')
-		.replace(/\s+/g, ' ');
-}
-
-function getTeamKey(teamName) {
-	return getTeamCode(teamName) || normalizeName(teamName);
-}
-
-const TEAM_DISPLAY_NAME_BY_KEY = {
-	mer: 'Mercedes',
-	fer: 'Ferrari',
-	rbr: 'RedBull Racing',
-	mcl: 'McLaren',
-	haas: 'Haas F1 Team',
-	ast: 'Aston Martin',
-	wil: 'Williams',
-	rb: 'Racing Bulls',
-	alp: 'Alpine',
-	aud: 'Audi',
-	cad: 'Cadillac',
-	sau: 'Sauber',
-};
-
-const TEAM_SLUG_BY_KEY = {
-	mer: 'mercedes',
-	fer: 'ferrari',
-	rbr: 'redbull-racing',
-	mcl: 'mclaren',
-	haas: 'haas',
-	ast: 'aston-martin',
-	wil: 'williams',
-	rb: 'racing-bulls',
-	alp: 'alpine',
-	aud: 'audi',
-	cad: 'cadillac',
-	sau: 'sauber',
-};
-
-const TEAM_CAR_TOKEN_BY_KEY = {
-	mer: 'mercedes',
-	fer: 'ferrari',
-	rbr: 'redbullracing',
-	mcl: 'mclaren',
-	haas: 'haasf1team',
-	ast: 'astonmartin',
-	wil: 'williams',
-	rb: 'racingbulls',
-	alp: 'alpine',
-	aud: 'audi',
-	cad: 'cadillac',
-};
-
-const IMAGE_FIRST_NAME_OVERRIDES = {
-	'kimi-antonelli': 'and',
-};
-
-function getDisplayTeamName(teamName) {
-	const key = getTeamKey(teamName);
-	return TEAM_DISPLAY_NAME_BY_KEY[key] || String(teamName || 'Unknown Team');
-}
-
-function getTeamSlug(teamName) {
-	const key = getTeamKey(teamName);
-	return TEAM_SLUG_BY_KEY[key] || String(teamName || 'team').toLowerCase();
-}
-
-function getTeamColor(teamName) {
-	const teamKey = getTeamKey(teamName);
-	const exact = DRIVER_CATALOG.find(
-		(driver) => getTeamKey(driver.teamName) === teamKey
-	);
-	return exact?.teamColor || '#6B7280';
-}
+import { CURRENT_DRIVERS, getDriverCardImage } from '@/lib/drivers';
+import {
+	CURRENT_SEASON,
+	getCarImage,
+	getTeam,
+	getTeamLogoPath,
+	getTeams,
+} from '@/lib/teams';
 
 function darkenHexColor(hexColor, factor = 0.55) {
 	const raw = String(hexColor || '')
@@ -126,40 +49,6 @@ function hexToRgba(hexColor, alpha) {
 	return `rgba(${r},${g},${b},${alpha})`;
 }
 
-function getTeamCarImagePath(teamName) {
-	const teamKey = getTeamKey(teamName);
-	if (!teamKey) return [];
-
-	const legacyToken =
-		TEAM_CAR_TOKEN_BY_KEY[teamKey] ||
-		String(teamName || '')
-			.toLowerCase()
-			.replace(/[^a-z0-9]/g, '');
-	const legacyPath =
-		legacyToken ?
-			`/images/cars/${CURRENT_SEASON}${legacyToken}carright.png`
-		:	null;
-
-	return Array.from(new Set([legacyPath].filter(Boolean)));
-}
-
-function getDriverTeamCardImagePath(driver) {
-	const teamToken = String(driver?.teamName || '')
-		.toLowerCase()
-		.replace(/[^a-z0-9]/g, '');
-	const nameParts = String(driver?.fullName || '')
-		.trim()
-		.toLowerCase()
-		.split(/\s+/);
-	const firstToken =
-		IMAGE_FIRST_NAME_OVERRIDES[driver?.slug] ||
-		String(nameParts[0] || '').slice(0, 3);
-	const lastToken = String(nameParts[nameParts.length - 1] || '').slice(0, 3);
-
-	if (!teamToken || !firstToken || !lastToken) return null;
-	return `/images/drivers/${CURRENT_SEASON}${teamToken}${firstToken}${lastToken}01right.png`;
-}
-
 function splitDriverName(fullName) {
 	const parts = String(fullName || '')
 		.trim()
@@ -183,15 +72,6 @@ function formatPoints(value) {
 	if (!Number.isFinite(num)) return '0';
 	return Number.isInteger(num) ? String(num) : num.toFixed(1);
 }
-
-const FALLBACK_CONSTRUCTORS = ROUGH_CONSTRUCTOR_ORDER_2026.map(
-	(teamName, index) => ({
-		position: index + 1,
-		team_name: teamName,
-		points: 0,
-		wins: 0,
-	})
-);
 
 const TEAMS_CACHE_KEY = `formulahub.teams.page.v1.${CURRENT_SEASON}`;
 const TEAMS_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -267,7 +147,7 @@ export default function TeamsPage() {
 							if (posA !== posB) return posA - posB;
 							return Number(b?.points || 0) - Number(a?.points || 0);
 						})
-					:	FALLBACK_CONSTRUCTORS;
+					:	[];
 
 				const pointsMap = {};
 				for (const row of Array.isArray(driversRes) ? driversRes : []) {
@@ -282,7 +162,7 @@ export default function TeamsPage() {
 			} catch {
 				if (!active) return;
 				if (!cached) {
-					setConstructors(FALLBACK_CONSTRUCTORS);
+					setConstructors([]);
 					setDriverPointsByCode({});
 				}
 			} finally {
@@ -299,8 +179,8 @@ export default function TeamsPage() {
 
 	const driversByTeam = useMemo(() => {
 		const grouped = {};
-		for (const driver of DRIVER_CATALOG) {
-			const key = getTeamKey(driver.teamName);
+		for (const driver of CURRENT_DRIVERS) {
+			const key = driver.teamId;
 			if (!grouped[key]) grouped[key] = [];
 			grouped[key].push(driver);
 		}
@@ -324,30 +204,12 @@ export default function TeamsPage() {
 	}, [driverPointsByCode]);
 
 	const teamRows = useMemo(() => {
-		const byKey = new Map();
-
-		for (const row of Array.isArray(constructors) ? constructors : []) {
-			byKey.set(getTeamKey(row?.team_name), row);
-		}
-
-		for (const [index, teamName] of ROUGH_CONSTRUCTOR_ORDER_2026.entries()) {
-			const key = getTeamKey(teamName);
-			if (!byKey.has(key)) {
-				byKey.set(key, {
-					position: index + 1,
-					team_name: teamName,
-					points: 0,
-					wins: 0,
-				});
-			}
-		}
-
-		return Array.from(byKey.values()).sort((a, b) => {
-			const posA = Number(a?.position || 999);
-			const posB = Number(b?.position || 999);
-			if (posA !== posB) return posA - posB;
-			return Number(b?.points || 0) - Number(a?.points || 0);
-		});
+		const standings = new Map(
+			constructors.map((row) => [getTeam(row.team_name, CURRENT_SEASON)?.id, row])
+		);
+		return getTeams()
+			.map((team) => ({ ...team, standing: standings.get(team.id) }))
+			.sort((a, b) => (a.standing?.position ?? 99) - (b.standing?.position ?? 99));
 	}, [constructors]);
 
 	return (
@@ -366,15 +228,19 @@ export default function TeamsPage() {
 					<p className="mt-3 text-[0.97rem] md:text-base text-gray-300 max-w-2xl">
 						Find the current Formula 1 teams for the {CURRENT_SEASON} season.
 					</p>
+					{!isLoading && !constructors.length && (
+						<p role="status" className="mt-2 text-sm text-gray-300">
+							The standings are not available right now, so teams are listed by name.
+						</p>
+					)}
 				</div>
 
 				{isLoading ?
 					<div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-						{ROUGH_CONSTRUCTOR_ORDER_2026.map((teamName) => {
-							const color = getTeamColor(teamName);
+						{getTeams().map(({ id, color }) => {
 							return (
 								<div
-									key={`teams-loading-${teamName}`}
+									key={`teams-loading-${id}`}
 									className="relative min-h-[290px] rounded-2xl overflow-hidden animate-pulse"
 									style={{
 										background: `linear-gradient(120deg, ${hexToRgba(darkenHexColor(color, 0.54), 0.3)} 0%, ${hexToRgba(color, 0.24)} 55%, rgba(6,6,8,0.72) 100%)`,
@@ -385,21 +251,15 @@ export default function TeamsPage() {
 					</div>
 				:	<div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
 						{teamRows.map((team) => {
-							const rawTeamName = team?.team_name || 'Unknown Team';
-							const teamKey = getTeamKey(rawTeamName);
-							const teamName = getDisplayTeamName(rawTeamName);
+							const { id: teamKey, name: teamName, color: teamColor, standing } = team;
 							const teamDrivers = driversByTeam[teamKey] || [];
-							const teamColor = getTeamColor(rawTeamName);
-							const teamLogo = getTeamLogoPath(rawTeamName);
-							const carImageCandidates = getTeamCarImagePath(rawTeamName);
-							const failedCount = Number(failedCars[teamKey] || 0);
-							const carImage = carImageCandidates[failedCount] || null;
-							const hasCarImage = Boolean(carImage);
+							const teamLogo = getTeamLogoPath(teamKey);
+							const carImage = failedCars[teamKey] ? null : getCarImage(teamKey);
 
 							return (
 								<Link
 									key={teamKey}
-									href={`/teams/${getTeamSlug(rawTeamName)}`}
+									href={`/teams/${team.slug}`}
 									className="group relative block min-h-[320px] overflow-hidden rounded-2xl border border-white/14 p-5 pt-6 transition-transform duration-200 hover:-translate-y-0.5 sm:min-h-[290px] sm:p-6 sm:pt-7"
 									style={{
 										background: `linear-gradient(115deg, ${hexToRgba(darkenHexColor(teamColor, 0.52), 0.95)} 0%, ${hexToRgba(teamColor, 0.88)} 52%, ${hexToRgba(teamColor, 0.76)} 100%)`,
@@ -442,10 +302,7 @@ export default function TeamsPage() {
 														>
 															<div className="relative h-7 w-7 md:h-8 md:w-8 overflow-hidden rounded-full border border-white/35 bg-black/25">
 																<Image
-																	src={
-																		getDriverTeamCardImagePath(driver) ||
-																		getDriverImagePath(driver.code)
-																	}
+																	src={getDriverCardImage(driver.code)}
 																	alt={driver.fullName}
 																	fill
 																	sizes="32px"
@@ -488,18 +345,20 @@ export default function TeamsPage() {
 												</div>
 											)}
 
-											<div className="mt-0 inline-flex flex-wrap items-center justify-start gap-2 sm:mt-[34px] sm:justify-end">
-												<span className="rounded-full border border-white/25 bg-black/25 px-3 py-1 text-xs font-semibold text-white/95 inline-flex items-center gap-2">
-													<FaTrophy className="text-[10px] text-yellow-300" />P
-													{team?.position || '-'}
-												</span>
-												<span className="rounded-full border border-white/25 bg-black/25 px-3 py-1 text-xs font-semibold text-white/95">
-													{formatPoints(team?.points)} pts
-												</span>
-												<span className="rounded-full border border-white/25 bg-black/25 px-3 py-1 text-xs font-semibold text-white/95">
-													{Number(team?.wins || 0)} wins
-												</span>
-											</div>
+											{standing && (
+												<div className="mt-0 inline-flex flex-wrap items-center justify-start gap-2 sm:mt-[34px] sm:justify-end">
+													<span className="rounded-full border border-white/25 bg-black/25 px-3 py-1 text-xs font-semibold text-white/95 inline-flex items-center gap-2">
+														<FaTrophy className="text-[10px] text-yellow-300" />P
+														{standing.position}
+													</span>
+													<span className="rounded-full border border-white/25 bg-black/25 px-3 py-1 text-xs font-semibold text-white/95">
+														{formatPoints(standing.points)} pts
+													</span>
+													<span className="rounded-full border border-white/25 bg-black/25 px-3 py-1 text-xs font-semibold text-white/95">
+														{standing.wins} wins
+													</span>
+												</div>
+											)}
 										</div>
 									</div>
 
@@ -512,7 +371,7 @@ export default function TeamsPage() {
 										}}
 									/>
 
-									{hasCarImage && (
+									{carImage && (
 										<div className="absolute bottom-2 left-3 right-3 z-10 h-[32%] sm:left-4 sm:right-14 sm:h-[40%]">
 											<Image
 												src={carImage}
@@ -524,7 +383,7 @@ export default function TeamsPage() {
 												onError={() => {
 													setFailedCars((prev) => ({
 														...prev,
-														[teamKey]: Number(prev[teamKey] || 0) + 1,
+														[teamKey]: true,
 													}));
 												}}
 											/>

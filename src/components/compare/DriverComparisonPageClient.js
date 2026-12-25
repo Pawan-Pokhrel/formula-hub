@@ -1,11 +1,5 @@
 'use client';
 
-import {
-  getCountryCode,
-  getDriverImagePath,
-  getTeamCode,
-  getTeamLogoPath,
-} from '@/components/schedule/scheduleHelpers';
 import { getTelemetryDriverImage } from '@/components/telemetry/telemetryUiUtils';
 import { logActivity } from '@/lib/api/historyApi';
 import {
@@ -26,7 +20,6 @@ import {
   raceGap,
   winner,
 } from '@/lib/compare/compare';
-import { DRIVER_CATALOG } from '@/lib/data/driversCatalog';
 import { useAuth } from '@/providers/AuthProvider';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -56,6 +49,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { CURRENT_DRIVERS, getDriverCardImage, getDriverImagePath } from '@/lib/drivers';
+import { getCarImage, getTeamColor, getTeamLogoPath } from '@/lib/teams';
+import { getCountryCode } from '@/components/schedule/scheduleHelpers';
 
 const HISTORY_LOG_DEBOUNCE_MS = 1800;
 const OPTIONAL_FETCH_TIMEOUT_MS = 8000;
@@ -77,56 +73,9 @@ function isRequestCanceled(error) {
 	);
 }
 
-const TEAM_CAR_TOKEN = {
-	mer: 'mercedes',
-	fer: 'ferrari',
-	rbr: 'redbullracing',
-	mcl: 'mclaren',
-	haas: 'haasf1team',
-	ast: 'astonmartin',
-	wil: 'williams',
-	rb: 'racingbulls',
-	alp: 'alpine',
-	aud: 'audi',
-	cad: 'cadillac',
-};
-
-const NAME_OVERRIDES = { 'kimi-antonelli': 'and' };
-
-function get2026Image(driverCode) {
-	if (!driverCode) return null;
-	const cat = DRIVER_CATALOG.find(
-		(d) => d.code?.toUpperCase() === driverCode?.toUpperCase()
-	);
-	if (!cat) return null;
-	const token =
-		TEAM_CAR_TOKEN[getTeamCode(cat.teamName)] || getTeamCode(cat.teamName);
-	const parts = cat.fullName.toLowerCase().split(/\s+/);
-	const first = NAME_OVERRIDES[cat.slug] || parts[0].slice(0, 3);
-	const last = parts[parts.length - 1].slice(0, 3);
-	return `/images/drivers/2026${token}${first}${last}01right.png`;
-}
-
-function getCarImage(teamName) {
-	const token = TEAM_CAR_TOKEN[getTeamCode(teamName)];
-	return token ? `/images/cars/2026${token}carright.png` : null;
-}
-
-function teamColor(teamName) {
-	if (!teamName) return null;
-	const tLow = teamName.toLowerCase();
-	const d = DRIVER_CATALOG.find(
-		(x) =>
-			x.teamName?.toLowerCase() === tLow ||
-			x.teamName?.toLowerCase().includes(tLow) ||
-			tLow.includes(x.teamName?.toLowerCase())
-	);
-	return d?.teamColor || null;
-}
-
 function driverCatalog(code) {
 	return (
-		DRIVER_CATALOG.find((d) => d.code?.toUpperCase() === code?.toUpperCase()) ||
+		CURRENT_DRIVERS.find((d) => d.code?.toUpperCase() === code?.toUpperCase()) ||
 		null
 	);
 }
@@ -163,8 +112,8 @@ function darken(hex, amt = 0.2) {
 }
 
 function resolveColors(le, re) {
-	const lb = teamColor(le?.team_name) || '#ef4444';
-	const rb = teamColor(re?.team_name) || '#22d3ee';
+	const lb = getTeamColor(le?.team_name, undefined, '#ef4444');
+	const rb = getTeamColor(re?.team_name, undefined, '#22d3ee');
 	const same =
 		le?.team_name &&
 		re?.team_name &&
@@ -673,7 +622,7 @@ function EntityDropdown({
 
 	function img(entity) {
 		return comparisonType === 'drivers' ?
-				get2026Image(entity.driver_code) ||
+				getDriverCardImage(entity.driver_code) ||
 					getDriverImagePath(entity.driver_code)
 			:	getTeamLogoPath(entity.team_name);
 	}
@@ -681,7 +630,7 @@ function EntityDropdown({
 		return getTeamLogoPath(entity.team_name);
 	}
 	function color(entity) {
-		return teamColor(entity.team_name) || '#6b7280';
+		return getTeamColor(entity.team_name);
 	}
 
 	return (
@@ -900,12 +849,12 @@ function IdentityCard({
 		);
 	}
 
-	const tc = accentColor || teamColor(entity.team_name) || '#6b7280';
+	const tc = accentColor || getTeamColor(entity.team_name);
 	const tl = getTeamLogoPath(entity.team_name);
 	const isDriverCard = comparisonType === 'drivers';
 	const heroImg =
 		comparisonType === 'drivers' ?
-			get2026Image(entity.driver_code) || getDriverImagePath(entity.driver_code)
+			getDriverCardImage(entity.driver_code) || getDriverImagePath(entity.driver_code)
 		:	getCarImage(entity.team_name);
 	const dn =
 		comparisonType === 'drivers' ? entity.driver_name : entity.team_name;
@@ -1606,13 +1555,13 @@ function RaceWeekendDashboard({
 
 	const leftAvatar =
 		comparisonType === 'drivers' ?
-			get2026Image(leftEntity?.driver_code) ||
+			getDriverCardImage(leftEntity?.driver_code) ||
 			getDriverImagePath(leftEntity?.driver_code)
 		:	getTeamLogoPath(leftEntity?.team_name) ||
 			getCarImage(leftEntity?.team_name);
 	const rightAvatar =
 		comparisonType === 'drivers' ?
-			get2026Image(rightEntity?.driver_code) ||
+			getDriverCardImage(rightEntity?.driver_code) ||
 			getDriverImagePath(rightEntity?.driver_code)
 		:	getTeamLogoPath(rightEntity?.team_name) ||
 			getCarImage(rightEntity?.team_name);
@@ -2825,7 +2774,7 @@ export default function DriverComparisonPageClient() {
 					image ||
 					getCarImage(leftEntity.team_name) ||
 					'/images/cars/2026redbullracingcarright.png',
-				color_hex: resolveColors(leftEntity, rightEntity).lc || '#3671C6',
+				color_hex: resolveColors(leftEntity, rightEntity).lc,
 				reference_url: `/compare?${params.toString()}`,
 			}).catch(console.error);
 		}, HISTORY_LOG_DEBOUNCE_MS);

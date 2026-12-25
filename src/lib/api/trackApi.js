@@ -1,4 +1,5 @@
 import api from './api';
+import { withOurDrivers } from '@/lib/drivers';
 
 const TRACK_SCHEDULE_CACHE_TTL_MS = 60 * 1000;
 const trackScheduleCache = new Map();
@@ -69,7 +70,7 @@ export const getSessionData = async (
 	});
 
 	if (res.status === 200 && res.data?.track) {
-		return res.data; // ready
+		return withOurDrivers(res.data, year); // ready
 	}
 	if (res.status === 204) return null;
 
@@ -184,7 +185,7 @@ async function pollUntilReady(
 				signal,
 			});
 			if (dataRes.status === 200 && dataRes.data?.track) {
-				return dataRes.data;
+				return withOurDrivers(dataRes.data, year);
 			}
 		}
 

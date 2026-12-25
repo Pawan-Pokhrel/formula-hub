@@ -34,49 +34,6 @@ const COUNTRY_CODE_MAP = {
 	azerbaijan: 'aze',
 };
 
-const TEAM_CODE_MAP = {
-	mercedes: 'mer',
-	'mercedes amg petronas': 'mer',
-	'mercedes-amg petronas': 'mer',
-	'petronas mercedes': 'mer',
-	ferrari: 'fer',
-	'scuderia ferrari': 'fer',
-	'red bull': 'rbr',
-	'red bull racing': 'rbr',
-	'oracle red bull racing': 'rbr',
-	mclaren: 'mcl',
-	'mclaren f1 team': 'mcl',
-	haas: 'haas',
-	'haas f1 team': 'haas',
-	'aston martin': 'ast',
-	'aston martin aramco': 'ast',
-	'aston martin aramco f1 team': 'ast',
-	williams: 'wil',
-	'williams racing': 'wil',
-	'racing bulls': 'rb',
-	'racing bulls f1 team': 'rb',
-	'visa cash app rb': 'rb',
-	'visa cash app rb f1 team': 'rb',
-	'visa cash app racing bulls': 'rb',
-	'visa cash app racing bulls f1 team': 'rb',
-	vcarb: 'rb',
-	'rb f1 team': 'rb',
-	'alpha tauri': 'rb',
-	alphatauri: 'rb',
-	audi: 'aud',
-	'audi f1': 'aud',
-	cadillac: 'cad',
-	'cadillac f1': 'cad',
-	alpine: 'alp',
-	'btwt alpine f1 team': 'alp',
-	'bwt alpine f1 team': 'alp',
-	renault: 'alp',
-	sauber: 'sau',
-	'kick sauber': 'sau',
-	'stake f1 team kick sauber': 'sau',
-	'alfa romeo': 'sau',
-};
-
 export function getCountryCode(country) {
 	if (!country) return null;
 	const normalized = String(country).trim().toLowerCase();
@@ -98,37 +55,6 @@ export function getTrackImagePath(race) {
 	if (token === 'sao' || token === 'saopaulo') token = 'são';
 
 	return `/images/circuits/${token}.png`;
-}
-
-export function getDriverImagePath(driverCode) {
-	if (!driverCode) return null;
-	return `/images/drivers/${String(driverCode).toUpperCase()}.png`;
-}
-
-export function getTeamCode(teamName) {
-	if (!teamName) return null;
-	const normalized = String(teamName)
-		.trim()
-		.toLowerCase()
-		.replace(/[&]/g, 'and')
-		.replace(/[^a-z0-9\s-]/g, ' ')
-		.replace(/\s+/g, ' ')
-		.trim();
-
-	if (!normalized) return null;
-	if (TEAM_CODE_MAP[normalized]) return TEAM_CODE_MAP[normalized];
-
-	for (const [alias, code] of Object.entries(TEAM_CODE_MAP)) {
-		if (normalized.includes(alias)) return code;
-	}
-
-	return null;
-}
-
-export function getTeamLogoPath(teamName) {
-	const code = getTeamCode(teamName);
-	if (!code) return null;
-	return `/images/teams/${code}.png`;
 }
 
 export function parseRaceDateTime(dateValue, timeValue) {

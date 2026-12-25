@@ -1,20 +1,8 @@
 'use client';
 
-import { getTeamCode } from '@/components/schedule/scheduleHelpers';
 import { getComparisonDataset } from '@/lib/api/standingsApi';
 import { useEffect, useMemo, useState } from 'react';
-
-function normalizeName(value) {
-	return String(value || '')
-		.trim()
-		.toLowerCase()
-		.replace(/[^a-z0-9\s]/g, ' ')
-		.replace(/\s+/g, ' ');
-}
-
-function getTeamKey(teamName) {
-	return getTeamCode(teamName) || normalizeName(teamName);
-}
+import { getTeam } from '@/lib/teams';
 
 function toPoints(value) {
 	const num = Number(value || 0);
@@ -34,7 +22,7 @@ export default function TeamSeasonStatsClient({ teamName, teamColor, year }) {
 
 	useEffect(() => {
 		let active = true;
-		const expectedKey = getTeamKey(teamName);
+		const expectedId = getTeam(teamName, year)?.id;
 
 		getComparisonDataset(year)
 			.then((data) => {
@@ -42,7 +30,7 @@ export default function TeamSeasonStatsClient({ teamName, teamColor, year }) {
 				const constructors =
 					Array.isArray(data?.constructors) ? data.constructors : [];
 				const match = constructors.find(
-					(row) => getTeamKey(row?.team_name) === expectedKey
+					(row) => getTeam(row.team_name, year)?.id === expectedId
 				);
 				setStats(match || null);
 			})

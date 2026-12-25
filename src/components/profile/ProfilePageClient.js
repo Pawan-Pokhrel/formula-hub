@@ -1,10 +1,6 @@
 'use client';
 
 import CachedAvatarImage from '@/components/common/CachedAvatarImage';
-import {
-  getDriverImagePath,
-  getTeamLogoPath,
-} from '@/components/schedule/scheduleHelpers';
 import { getTelemetryDriverImage } from '@/components/telemetry/telemetryUiUtils';
 import authApi from '@/lib/api/authApi';
 import { getMyPreferences } from '@/lib/api/preferencesApi';
@@ -33,38 +29,10 @@ import {
   FiUser,
   FiX,
 } from 'react-icons/fi';
+import { getTeamColor, getTeamLogoPath, getTeamName } from '@/lib/teams';
+import { getDriverImagePath } from '@/lib/drivers';
 
 const FAVORITES_LOCAL_KEY = 'formulahub.profile.favorites.v1';
-
-const TEAM_COLOR_HEX = {
-	mercedes: '#27F4D2',
-	ferrari: '#E8002D',
-	'red bull': '#3671C6',
-	'red bull racing': '#3671C6',
-	mclaren: '#FF8000',
-	aston: '#229971',
-	'aston martin': '#229971',
-	williams: '#64C4FF',
-	alpine: '#FF87BC',
-	'alpine f1 team': '#FF87BC',
-	haas: '#B6BABD',
-	'haas f1 team': '#B6BABD',
-	'rb f1 team': '#6692FF',
-	'racing bulls': '#6692FF',
-	audi: '#52E252',
-	sauber: '#52E252',
-	cadillac: '#8A8A8A',
-	'cadillac f1 team': '#8A8A8A',
-};
-
-function getTeamColorHex(teamName) {
-	const normalized = String(teamName).trim().toLowerCase();
-	if (TEAM_COLOR_HEX[normalized]) return TEAM_COLOR_HEX[normalized];
-	for (const [alias, color] of Object.entries(TEAM_COLOR_HEX)) {
-		if (normalized.includes(alias)) return color;
-	}
-	return '#9ca3af';
-}
 
 function hexToRgba(hex, alpha) {
 	const clean = String(hex).replace('#', '').trim();
@@ -100,7 +68,8 @@ function readLocalFavorites() {
 			),
 			favoriteTeams: normalizeFavoriteSelection(
 				parsed?.favoriteTeams,
-				FAVORITE_TEAM_LIMIT
+				FAVORITE_TEAM_LIMIT,
+				(name) => getTeamName(name)
 			),
 		};
 	} catch {
@@ -646,13 +615,14 @@ function FavoriteMultiSelect({
 	);
 }
 
-function normalizeFavoriteSelection(values, limit) {
+function normalizeFavoriteSelection(values, limit, toName = (value) => value) {
 	if (!Array.isArray(values)) return [];
-	const deduped = values.filter(
+	const names = values.map(toName);
+	const deduped = names.filter(
 		(value, index) =>
 			typeof value === 'string' &&
 			value.trim() &&
-			values.indexOf(value) === index
+			names.indexOf(value) === index
 	);
 	return deduped.slice(0, limit);
 }
@@ -734,7 +704,8 @@ export default function ProfilePage() {
 					),
 					favoriteTeams: normalizeFavoriteSelection(
 						remote?.favoriteTeams,
-						FAVORITE_TEAM_LIMIT
+						FAVORITE_TEAM_LIMIT,
+						(name) => getTeamName(name)
 					),
 				};
 				setFavoriteDrivers(normalized.favoriteDrivers);
@@ -1014,7 +985,7 @@ export default function ProfilePage() {
 					:	`${driver.driver_code} • ${driver.points ?? 0} pts`,
 				imageSrc: getTelemetryDriverImage(driver.driver_code, 2026),
 				logoSrc: getTeamLogoPath(driver.team_name),
-				accentColor: getTeamColorHex(driver.team_name),
+				accentColor: getTeamColor(driver.team_name),
 			})),
 		[allDrivers]
 	);
@@ -1027,7 +998,7 @@ export default function ProfilePage() {
 				subLabel: `${team.wins ?? 0} wins • ${team.points ?? 0} pts`,
 				imageSrc: getTeamLogoPath(team.team_name),
 				logoSrc: getTeamLogoPath(team.team_name),
-				accentColor: getTeamColorHex(team.team_name),
+				accentColor: getTeamColor(team.team_name),
 			})),
 		[allTeams]
 	);
@@ -1157,7 +1128,7 @@ export default function ProfilePage() {
 											</p>
 										)}
 										{favoriteDriverCards.map((driver) => {
-											const accent = getTeamColorHex(driver.team_name);
+											const accent = getTeamColor(driver.team_name);
 											const driverImg = getDriverImagePath(driver.driver_code);
 											return (
 												<span
@@ -1200,7 +1171,7 @@ export default function ProfilePage() {
 											</p>
 										)}
 										{favoriteTeamCards.map((team) => {
-											const accent = getTeamColorHex(team.team_name);
+											const accent = getTeamColor(team.team_name);
 											const logoImg = getTeamLogoPath(team.team_name);
 											return (
 												<span

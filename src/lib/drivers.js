@@ -1,14 +1,18 @@
-export const CURRENT_SEASON = 2026;
+import { CURRENT_SEASON, getTeam, getTeamColor, getTeamName } from './teams.js';
 
-export const DRIVER_CATALOG = [
+/**
+ * Every driver of the current grid, and the one announced for 2027: the one place for a
+ * driver's name, code, number and team. `number` is their own number and `numbers` the
+ * seasons they raced with another one. Number 1 belongs to the champion only if they ask
+ * for it: Norris did for 2026, and nobody runs it in 2027.
+ */
+const DRIVERS = [
 	{
 		slug: 'max-verstappen',
 		code: 'VER',
-		number: 1,
+		number: 3,
 		fullName: 'Max Verstappen',
-		shortName: 'Max Verstappen',
-		teamName: 'Red Bull Racing',
-		teamColor: '#3671C6',
+		teams: { 2026: 'red_bull', 2027: 'red_bull' },
 		nationality: 'Dutch',
 		birthDate: '1997-09-30',
 		placeOfBirth: 'Hasselt, Belgium',
@@ -21,9 +25,7 @@ export const DRIVER_CATALOG = [
 		code: 'HAD',
 		number: 6,
 		fullName: 'Isack Hadjar',
-		shortName: 'Isack Hadjar',
-		teamName: 'Red Bull Racing',
-		teamColor: '#3671C6',
+		teams: { 2026: 'red_bull', 2027: 'red_bull' },
 		nationality: 'French',
 		birthDate: '2004-09-28',
 		placeOfBirth: 'Paris, France',
@@ -35,9 +37,7 @@ export const DRIVER_CATALOG = [
 		code: 'RUS',
 		number: 63,
 		fullName: 'George Russell',
-		shortName: 'George Russell',
-		teamName: 'Mercedes',
-		teamColor: '#27F4D2',
+		teams: { 2026: 'mercedes', 2027: 'mercedes' },
 		nationality: 'British',
 		birthDate: '1998-02-15',
 		placeOfBirth: "King's Lynn, United Kingdom",
@@ -49,9 +49,9 @@ export const DRIVER_CATALOG = [
 		code: 'ANT',
 		number: 12,
 		fullName: 'Kimi Antonelli',
-		shortName: 'Kimi Antonelli',
-		teamName: 'Mercedes',
-		teamColor: '#27F4D2',
+		aliases: ['Andrea Kimi Antonelli'],
+		image: 'andant',
+		teams: { 2026: 'mercedes', 2027: 'mercedes' },
 		nationality: 'Italian',
 		birthDate: '2006-08-25',
 		placeOfBirth: 'Bologna, Italy',
@@ -63,9 +63,7 @@ export const DRIVER_CATALOG = [
 		code: 'HAM',
 		number: 44,
 		fullName: 'Lewis Hamilton',
-		shortName: 'Lewis Hamilton',
-		teamName: 'Ferrari',
-		teamColor: '#E8002D',
+		teams: { 2026: 'ferrari', 2027: 'ferrari' },
 		nationality: 'British',
 		birthDate: '1985-01-07',
 		placeOfBirth: 'Stevenage, United Kingdom',
@@ -78,9 +76,7 @@ export const DRIVER_CATALOG = [
 		code: 'LEC',
 		number: 16,
 		fullName: 'Charles Leclerc',
-		shortName: 'Charles Leclerc',
-		teamName: 'Ferrari',
-		teamColor: '#E8002D',
+		teams: { 2026: 'ferrari', 2027: 'ferrari' },
 		nationality: 'Monacan',
 		birthDate: '1997-10-16',
 		placeOfBirth: 'Monte Carlo, Monaco',
@@ -91,10 +87,9 @@ export const DRIVER_CATALOG = [
 		slug: 'lando-norris',
 		code: 'NOR',
 		number: 4,
+		numbers: { 2026: 1 },
 		fullName: 'Lando Norris',
-		shortName: 'Lando Norris',
-		teamName: 'McLaren',
-		teamColor: '#FF8000',
+		teams: { 2026: 'mclaren', 2027: 'mclaren' },
 		nationality: 'British',
 		birthDate: '1999-11-13',
 		placeOfBirth: 'Bristol, United Kingdom',
@@ -106,9 +101,7 @@ export const DRIVER_CATALOG = [
 		code: 'PIA',
 		number: 81,
 		fullName: 'Oscar Piastri',
-		shortName: 'Oscar Piastri',
-		teamName: 'McLaren',
-		teamColor: '#FF8000',
+		teams: { 2026: 'mclaren', 2027: 'mclaren' },
 		nationality: 'Australian',
 		birthDate: '2001-04-06',
 		placeOfBirth: 'Melbourne, Australia',
@@ -121,9 +114,7 @@ export const DRIVER_CATALOG = [
 		code: 'ALO',
 		number: 14,
 		fullName: 'Fernando Alonso',
-		shortName: 'Fernando Alonso',
-		teamName: 'Aston Martin',
-		teamColor: '#229971',
+		teams: { 2026: 'aston_martin', 2027: 'aston_martin' },
 		nationality: 'Spanish',
 		birthDate: '1981-07-29',
 		placeOfBirth: 'Oviedo, Spain',
@@ -136,9 +127,7 @@ export const DRIVER_CATALOG = [
 		code: 'STR',
 		number: 18,
 		fullName: 'Lance Stroll',
-		shortName: 'Lance Stroll',
-		teamName: 'Aston Martin',
-		teamColor: '#229971',
+		teams: { 2026: 'aston_martin', 2027: 'aston_martin' },
 		nationality: 'Canadian',
 		birthDate: '1998-10-29',
 		placeOfBirth: 'Montreal, Canada',
@@ -150,9 +139,7 @@ export const DRIVER_CATALOG = [
 		code: 'SAI',
 		number: 55,
 		fullName: 'Carlos Sainz',
-		shortName: 'Carlos Sainz',
-		teamName: 'Williams',
-		teamColor: '#64C4FF',
+		teams: { 2026: 'williams', 2027: 'williams' },
 		nationality: 'Spanish',
 		birthDate: '1994-09-01',
 		placeOfBirth: 'Madrid, Spain',
@@ -164,9 +151,7 @@ export const DRIVER_CATALOG = [
 		code: 'ALB',
 		number: 23,
 		fullName: 'Alexander Albon',
-		shortName: 'Alex Albon',
-		teamName: 'Williams',
-		teamColor: '#64C4FF',
+		teams: { 2026: 'williams', 2027: 'williams' },
 		nationality: 'Thai-British',
 		birthDate: '1996-03-23',
 		placeOfBirth: 'London, United Kingdom',
@@ -178,9 +163,7 @@ export const DRIVER_CATALOG = [
 		code: 'GAS',
 		number: 10,
 		fullName: 'Pierre Gasly',
-		shortName: 'Pierre Gasly',
-		teamName: 'Alpine',
-		teamColor: '#FF87BC',
+		teams: { 2026: 'alpine', 2027: 'alpine' },
 		nationality: 'French',
 		birthDate: '1996-02-07',
 		placeOfBirth: 'Rouen, France',
@@ -192,9 +175,7 @@ export const DRIVER_CATALOG = [
 		code: 'COL',
 		number: 43,
 		fullName: 'Franco Colapinto',
-		shortName: 'Franco Colapinto',
-		teamName: 'Alpine',
-		teamColor: '#FF87BC',
+		teams: { 2026: 'alpine', 2027: 'alpine' },
 		nationality: 'Argentine',
 		birthDate: '2003-05-27',
 		placeOfBirth: 'Pilar, Argentina',
@@ -206,9 +187,7 @@ export const DRIVER_CATALOG = [
 		code: 'OCO',
 		number: 31,
 		fullName: 'Esteban Ocon',
-		shortName: 'Esteban Ocon',
-		teamName: 'Haas F1 Team',
-		teamColor: '#B6BABD',
+		teams: { 2026: 'haas' },
 		nationality: 'French',
 		birthDate: '1996-09-17',
 		placeOfBirth: 'Evreux, France',
@@ -220,9 +199,7 @@ export const DRIVER_CATALOG = [
 		code: 'BEA',
 		number: 87,
 		fullName: 'Oliver Bearman',
-		shortName: 'Oliver Bearman',
-		teamName: 'Haas F1 Team',
-		teamColor: '#B6BABD',
+		teams: { 2026: 'haas', 2027: 'haas' },
 		nationality: 'British',
 		birthDate: '2005-05-08',
 		placeOfBirth: 'Chelmsford, United Kingdom',
@@ -234,9 +211,7 @@ export const DRIVER_CATALOG = [
 		code: 'LAW',
 		number: 30,
 		fullName: 'Liam Lawson',
-		shortName: 'Liam Lawson',
-		teamName: 'Racing Bulls',
-		teamColor: '#6692FF',
+		teams: { 2026: 'rb', 2027: 'rb' },
 		nationality: 'New Zealander',
 		birthDate: '2002-02-11',
 		placeOfBirth: 'Hastings, New Zealand',
@@ -248,10 +223,8 @@ export const DRIVER_CATALOG = [
 		code: 'LIN',
 		number: 41,
 		fullName: 'Arvid Lindblad',
-		shortName: 'Arvid Lindblad',
-		teamName: 'Racing Bulls',
-		teamColor: '#6692FF',
-		nationality: 'British-Swedish',
+		teams: { 2026: 'rb', 2027: 'rb' },
+		nationality: 'British',
 		birthDate: '2007-08-08',
 		placeOfBirth: 'Surrey, United Kingdom',
 		style: 'High-upside qualifying aggression with fearless racecraft.',
@@ -261,10 +234,8 @@ export const DRIVER_CATALOG = [
 		slug: 'nico-hulkenberg',
 		code: 'HUL',
 		number: 27,
-		fullName: 'Nico Hulkenberg',
-		shortName: 'Nico Hulkenberg',
-		teamName: 'Audi',
-		teamColor: '#B00020',
+		fullName: 'Nico Hülkenberg',
+		teams: { 2026: 'audi', 2027: 'audi' },
 		nationality: 'German',
 		birthDate: '1987-08-19',
 		placeOfBirth: 'Emmerich am Rhein, Germany',
@@ -276,9 +247,7 @@ export const DRIVER_CATALOG = [
 		code: 'BOR',
 		number: 5,
 		fullName: 'Gabriel Bortoleto',
-		shortName: 'Gabriel Bortoleto',
-		teamName: 'Audi',
-		teamColor: '#B00020',
+		teams: { 2026: 'audi', 2027: 'audi' },
 		nationality: 'Brazilian',
 		birthDate: '2004-10-14',
 		placeOfBirth: 'Sao Paulo, Brazil',
@@ -289,10 +258,8 @@ export const DRIVER_CATALOG = [
 		slug: 'sergio-perez',
 		code: 'PER',
 		number: 11,
-		fullName: 'Sergio Perez',
-		shortName: 'Sergio Perez',
-		teamName: 'Cadillac',
-		teamColor: '#909090',
+		fullName: 'Sergio Pérez',
+		teams: { 2026: 'cadillac', 2027: 'cadillac' },
 		nationality: 'Mexican',
 		birthDate: '1990-01-26',
 		placeOfBirth: 'Guadalajara, Mexico',
@@ -304,32 +271,110 @@ export const DRIVER_CATALOG = [
 		code: 'BOT',
 		number: 77,
 		fullName: 'Valtteri Bottas',
-		shortName: 'Valtteri Bottas',
-		teamName: 'Cadillac',
-		teamColor: '#909090',
+		teams: { 2026: 'cadillac', 2027: 'cadillac' },
 		nationality: 'Finnish',
 		birthDate: '1989-08-28',
 		placeOfBirth: 'Nastola, Finland',
 		style: 'Top-tier qualifying specialist with clean, controlled race pace.',
 		bio: 'A proven winner and elite benchmark teammate over multiple eras.',
 	},
+	{
+		// Announced for 2027. Stage 7 checks this entry before the new season starts.
+		slug: 'rafael-camara',
+		code: 'CAM',
+		number: 50,
+		fullName: 'Rafael Câmara',
+		teams: { 2027: 'haas' },
+		nationality: 'Brazilian',
+	},
 ];
 
+/** The drivers of one season, with the number and team they had in it. */
+export function getDrivers(season = CURRENT_SEASON) {
+	return DRIVERS.filter((driver) => driver.teams[season]).map((driver) => {
+		const team = getTeam(driver.teams[season], season);
+		return {
+			...driver,
+			number: driver.numbers?.[season] ?? driver.number,
+			teamId: team.id,
+			teamName: team.name,
+			teamColor: team.color,
+		};
+	});
+}
+
+export const CURRENT_DRIVERS = getDrivers();
+
 export function getDriverBySlug(slug) {
-	return DRIVER_CATALOG.find((driver) => driver.slug === slug) || null;
+	return CURRENT_DRIVERS.find((driver) => driver.slug === slug) || null;
 }
 
-export function getDriversByTeam() {
-	const grouped = {};
-	for (const driver of DRIVER_CATALOG) {
-		if (!grouped[driver.teamName]) grouped[driver.teamName] = [];
-		grouped[driver.teamName].push(driver);
+const plain = (name) =>
+	String(name || '').normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+
+const NAME_BY_SPELLING = new Map(
+	DRIVERS.flatMap(({ fullName, aliases = [] }) =>
+		[fullName, ...aliases].map((name) => [plain(name), fullName])
+	)
+);
+
+/** The one spelling we show. A driver who isn't in this file keeps the name we were given. */
+export function getDriverName(name) {
+	return NAME_BY_SPELLING.get(plain(name)) ?? name;
+}
+
+/** Small head shot, by three-letter code. */
+export function getDriverImagePath(code) {
+	return code ? `/images/drivers/${String(code).toUpperCase()}.png` : null;
+}
+
+/** Large 2026 picture in team kit, by three-letter code. Null for anyone not in the 2026 grid. */
+export function getDriverCardImage(code) {
+	const wanted = String(code || '').toUpperCase();
+	const driver = getDrivers(2026).find((candidate) => candidate.code === wanted);
+	if (!driver) return null;
+	const words = driver.slug.split('-');
+	const name = driver.image ?? words[0].slice(0, 3) + words.at(-1).slice(0, 3);
+	return `/images/drivers/2026${getTeam(driver.teamId, 2026).car}${name}01right.png`;
+}
+
+/**
+ * Gives every row in an API answer our spelling of driver and team, and our team colour.
+ * The sources disagree: "Red Bull", "Red Bull Racing", "Andrea Kimi Antonelli".
+ */
+export function withOurNames(value, year = CURRENT_SEASON) {
+	if (Array.isArray(value)) {
+		return value[0] && typeof value[0] === 'object' ?
+				value.map((item) => withOurNames(item, year))
+			:	value;
 	}
-	return grouped;
+	if (!value || typeof value !== 'object') return value;
+	const row = Object.fromEntries(
+		Object.entries(value).map(([key, item]) => [key, withOurNames(item, year)])
+	);
+	if (row.driver_name) row.driver_name = getDriverName(row.driver_name);
+	if (row.team_name) {
+		if ('team_color' in row) {
+			row.team_color = getTeamColor(row.team_name, year, row.team_color);
+		}
+		row.team_name = getTeamName(row.team_name, year);
+	}
+	return row;
 }
 
-export function getAllTeams() {
-	return Array.from(
-		new Set(DRIVER_CATALOG.map((driver) => driver.teamName))
-	).sort();
+/** The same for the `drivers` of a stored race, which are keyed by code. */
+export function withOurDrivers(race, year) {
+	if (!race?.drivers) return race;
+	const drivers = Object.fromEntries(
+		Object.entries(race.drivers).map(([code, info]) => [
+			code,
+			{
+				...info,
+				full_name: getDriverName(info.full_name),
+				team: getTeamName(info.team, year),
+				color: getTeamColor(info.team, year, info.color),
+			},
+		])
+	);
+	return { ...race, drivers };
 }

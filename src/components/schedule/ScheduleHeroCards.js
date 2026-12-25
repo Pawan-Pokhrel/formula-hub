@@ -4,44 +4,11 @@ import { FaCalendarAlt, FaMapMarkerAlt, FaTrophy } from 'react-icons/fa';
 
 import {
 	getCountryCode,
-	getDriverImagePath,
-	getTeamLogoPath,
 	getTrackImagePath,
 	parseRaceDateTime,
 } from './scheduleHelpers';
-
-const TEAM_ACCENT_MAP = {
-	'RED BULL': '#3671C6',
-	'RED BULL RACING': '#3671C6',
-	FERRARI: '#E8002D',
-	MERCEDES: '#27F4D2',
-	MCLAREN: '#FF8000',
-	'ASTON MARTIN': '#229971',
-	ALPINE: '#FF87BC',
-	WILLIAMS: '#64C4FF',
-	'RACING BULLS': '#6692FF',
-	'KICK SAUBER': '#52E252',
-	SAUBER: '#52E252',
-	HAAS: '#B6BABD',
-	'HAAS F1 TEAM': '#B6BABD',
-};
-
-function getTeamAccentColor(driver) {
-	if (!driver) return '#EF4444';
-	const explicit = String(driver.team_color || '').trim();
-	if (/^#([0-9A-F]{3}|[0-9A-F]{6})$/i.test(explicit)) return explicit;
-
-	const teamName = String(driver.team_name || '')
-		.trim()
-		.toUpperCase();
-	if (TEAM_ACCENT_MAP[teamName]) return TEAM_ACCENT_MAP[teamName];
-
-	for (const [alias, color] of Object.entries(TEAM_ACCENT_MAP)) {
-		if (teamName.includes(alias)) return color;
-	}
-
-	return '#EF4444';
-}
+import { getTeamColor, getTeamLogoPath } from '@/lib/teams';
+import { getDriverImagePath } from '@/lib/drivers';
 
 function formatDate(dateString) {
 	if (!dateString) return 'TBA';
@@ -109,7 +76,7 @@ export default function ScheduleHeroCards({ nextRace, lastRace }) {
 									);
 								}
 
-								const accent = getTeamAccentColor(driver);
+								const accent = getTeamColor(driver.team_name);
 								const teamLogo = getTeamLogoPath(driver.team_name);
 								const driverImage = getDriverImagePath(driver.driver_code);
 								const cardHeight = position === 1 ? 'h-44' : 'h-36';

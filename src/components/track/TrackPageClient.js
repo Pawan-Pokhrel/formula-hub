@@ -61,6 +61,7 @@ import {
 	FaTint,
 	FaWind,
 } from 'react-icons/fa';
+import { getTeamColor } from '@/lib/teams';
 
 /* ================================================================== */
 /*  Helpers                                                            */
@@ -2008,7 +2009,7 @@ export default function TrackPage() {
 							title: `Track Visualizer: Round ${round}`,
 							subtitle: `${year} · ${d.circuit_info?.name || 'Grand Prix'}`,
 							image_url: '/images/cars/2026mclarencarright.png',
-							color_hex: '#FF8000',
+							color_hex: getTeamColor('mclaren'),
 							reference_url: `/track?year=${year}&round=${round}`,
 						}).catch(console.error);
 					}
