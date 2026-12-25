@@ -1,6 +1,6 @@
 'use client';
 
-import { Map, Order } from '@/components/races/MovingRace';
+import { ClipMap, Order } from '@/components/races/MovingRace';
 import { useClip } from '@/components/races/useClip';
 import Button from '@/components/ui/Button';
 import Circuit from '@/components/ui/Circuit';
@@ -37,7 +37,7 @@ function LastMinute({ call, wall }) {
 		<div ref={box} className="relative grid overflow-hidden rounded-2xl border border-white/15 bg-black/45 lg:grid-cols-[minmax(0,1fr)_290px]">
 			<div className="relative h-[290px] sm:h-[360px] lg:h-[400px]">
 				{phase === 'ready' ?
-					<Map race={race} clock={clock} cars={clip.cars} />
+					<ClipMap race={race} clock={clock} cars={clip.cars} />
 				:	<div className="absolute inset-0 grid place-items-center">
 						<Circuit race={clip.circuit} title={`Outline of the circuit of the ${wall.name}`} weight={1.4} className="h-[78%] w-[78%] text-white/45" />
 						{phase === 'failed' && (

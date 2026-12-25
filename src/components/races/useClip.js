@@ -1,8 +1,6 @@
 'use client';
 
 import { useMotion } from '@/lib/motion/motion';
-import { createClock } from '@/lib/race/clock';
-import { loadRace } from '@/lib/race/load';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const NEAR = '300px';
@@ -43,8 +41,14 @@ export function useClip(clip) {
 		const stop = new AbortController();
 		const rest = new AbortController();
 		let clock;
-		loadRace(clip.year, clip.round, { signal: AbortSignal.any([stop.signal, rest.signal]), start: clip.from }).then(
-			(loaded) => {
+		(async () => {
+			// The code that reads a race comes with the race, so it never delays the page.
+			const [{ loadRace }, { createClock }] = await Promise.all([import('@/lib/race/load'), import('@/lib/race/clock')]);
+			const loaded = await loadRace(clip.year, clip.round, { signal: AbortSignal.any([stop.signal, rest.signal]), start: clip.from });
+			return { loaded, createClock };
+		})().then(
+			({ loaded, createClock }) => {
+				if (stop.signal.aborted) return;
 				// The moment lies in the part we have. The other parts are for the real replay.
 				loaded.rest.catch(() => {});
 				rest.abort();
