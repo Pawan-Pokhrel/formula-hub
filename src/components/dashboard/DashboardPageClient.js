@@ -16,7 +16,7 @@ import {
 	UpcomingSessionsWidget,
 	WeekendStatusWidget,
 } from '@/components/dashboard/widgets';
-import { getCountryCode, getTrackImagePath, parseRaceDateTime } from '@/components/schedule/scheduleHelpers';
+import { parseRaceDateTime } from '@/components/schedule/scheduleHelpers';
 import { getTelemetryDriverImage } from '@/components/telemetry/telemetryUiUtils';
 import {
 	clearHistory,
@@ -80,6 +80,7 @@ import {
 } from 'react-icons/fa';
 import { getCarImage, getTeamColor, getTeamLogoPath } from '@/lib/teams';
 import { getDriverImagePath } from '@/lib/drivers';
+import { getCircuitDrawing, getCountryCode } from '@/lib/circuits';
 
 const CARD_HISTORY_LIMIT = 25;
 const LIST_HISTORY_LIMIT = 50;
@@ -1940,7 +1941,7 @@ export default function DashboardPage() {
 											`/images/flags/${trackCountryCode}.png`
 										:	null;
 									const trackCircuitImage =
-										trackRace ? getTrackImagePath(trackRace) : null;
+										trackRace ? getCircuitDrawing(trackRace) : null;
 
 									const cardAccentColor =
 										isCompareActivity ? leftAccentColor : baseAccentColor;

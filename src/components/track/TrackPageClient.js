@@ -62,6 +62,7 @@ import {
 	FaWind,
 } from 'react-icons/fa';
 import { getTeamColor } from '@/lib/teams';
+import { getCountryCode } from '@/lib/circuits';
 
 /* ================================================================== */
 /*  Helpers                                                            */
@@ -541,19 +542,6 @@ for (let y = new Date().getFullYear(); y >= 2018; y--) YEAR_OPTIONS.push(y);
 function CountryFlag({ country, size = 20, className = '' }) {
 	const code = getCountryCode(country);
 
-	if (country == 'United Kingdom')
-		return (
-			<Image
-				src={`/images/flags/gbr.png`}
-				alt={country || 'flag'}
-				width={size}
-				height={Math.round(size * 0.67)}
-				className={`inline-block rounded-[3px] object-cover ${className}`}
-				style={{ width: size, height: Math.round(size * 0.67) }}
-				unoptimized
-			/>
-		);
-
 	if (!code)
 		return (
 			<FaFlagCheckered
@@ -575,53 +563,6 @@ function CountryFlag({ country, size = 20, className = '' }) {
 	);
 }
 
-/** Country name → short code for flag PNG filenames (e.g., aus.png, uae.png) */
-const COUNTRY_CODES = {
-	Australia: 'aus',
-	Bahrain: 'bhr',
-	'Saudi Arabia': 'sau',
-	Japan: 'jpn',
-	China: 'chn',
-	USA: 'usa',
-	'United States': 'usa',
-	Italy: 'ita',
-	Monaco: 'mon',
-	Canada: 'can',
-	Spain: 'esp',
-	Austria: 'aut',
-	'Great Britain': 'gbr',
-	UK: 'gbr',
-	Hungary: 'hun',
-	Belgium: 'bel',
-	Netherlands: 'ned',
-	Singapore: 'sgp',
-	Mexico: 'mex',
-	Brazil: 'bra',
-	'United Arab Emirates': 'uae',
-	UAE: 'uae',
-	'Abu Dhabi': 'uae',
-	Azerbaijan: 'aze',
-	France: 'fra',
-	Germany: 'ger',
-	Portugal: 'por',
-	Russia: 'rus',
-	Turkey: 'tur',
-	Qatar: 'qat',
-	'Las Vegas': 'usa',
-	Miami: 'usa',
-};
-function getCountryCode(country) {
-	if (!country) return null;
-	if (COUNTRY_CODES[country]) return COUNTRY_CODES[country];
-	for (const [k, v] of Object.entries(COUNTRY_CODES)) {
-		if (
-			country.toLowerCase().includes(k.toLowerCase()) ||
-			k.toLowerCase().includes(country.toLowerCase())
-		)
-			return v;
-	}
-	return null;
-}
 
 function DriverPicker({
 	label,
@@ -2007,7 +1948,7 @@ export default function TrackPage() {
 						logActivity(token, {
 							activity_type: 'Simulation',
 							title: `Track Visualizer: Round ${round}`,
-							subtitle: `${year} · ${d.circuit_info?.name || 'Grand Prix'}`,
+							subtitle: `${year} · ${d.info.event}`,
 							image_url: '/images/cars/2026mclarencarright.png',
 							color_hex: getTeamColor('mclaren'),
 							reference_url: `/track?year=${year}&round=${round}`,
@@ -2738,10 +2679,10 @@ export default function TrackPage() {
 											}`}
 										>
 											{/* Flag image — right side, fading into the card */}
-											{(cc || race.country === 'United Kingdom') && (
+											{cc && (
 												<div className="pointer-events-none absolute inset-y-0 right-0 w-[55%] overflow-hidden">
 													<Image
-														src={`/images/flags/${cc || 'gbr'}.png`}
+														src={`/images/flags/${cc}.png`}
 														alt=""
 														fill
 														sizes="300px"

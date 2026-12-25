@@ -1,6 +1,5 @@
 'use client';
 
-import { getCountryCode } from '@/components/schedule/scheduleHelpers';
 import { getCurrentTelemetrySnapshot } from '@/lib/api/scheduleApi';
 import { useAuth } from '@/providers/AuthProvider';
 import Image from 'next/image';
@@ -17,6 +16,7 @@ import {
 } from 'react-icons/fa';
 import { getTeamLogoPath } from '@/lib/teams';
 import { getDriverImagePath } from '@/lib/drivers';
+import { getCountryCode } from '@/lib/circuits';
 
 function buildContextQuery(snapshot) {
 	const event = snapshot?.event;

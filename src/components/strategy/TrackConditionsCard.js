@@ -1,7 +1,3 @@
-import {
-	getCountryCode,
-	getTrackImagePath,
-} from '@/components/schedule/scheduleHelpers';
 import { FLAG_LABEL, flagPlace, flagType } from '@/lib/track/flags';
 import Image from 'next/image';
 import {
@@ -12,6 +8,7 @@ import {
 	FaTools,
 	FaWind,
 } from 'react-icons/fa';
+import { getCircuitDrawing, getCountryCode } from '@/lib/circuits';
 
 function WeatherStat({ icon: Icon, label, value }) {
 	return (
@@ -71,7 +68,7 @@ export default function TrackConditionsCard({
 	const ci = raceData.circuit_info;
 	const totalLaps = Number(ci.total_laps || 1);
 	const lap = Number(currentLap || 1);
-	const trackImage = getTrackImagePath({ event: ci.event });
+	const trackImage = getCircuitDrawing(ci);
 	const countryCode = getCountryCode(ci.country || '');
 
 	const weatherSeries = Array.isArray(raceData.weather) ? raceData.weather : [];

@@ -1,6 +1,6 @@
 'use client';
 
-import { getCountryCode, getTrackImagePath, parseRaceDateTime } from '@/components/schedule/scheduleHelpers';
+import { parseRaceDateTime } from '@/components/schedule/scheduleHelpers';
 import { getTelemetrySessionSnapshot } from '@/lib/api/scheduleApi';
 import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
@@ -27,6 +27,7 @@ import {
 import DashboardCard from './DashboardCard';
 import { getTeamColor, getTeamLogoPath } from '@/lib/teams';
 import { getDriverImagePath } from '@/lib/drivers';
+import { getCircuitDrawing, getCountryCode } from '@/lib/circuits';
 
 function hexToRgba(hex, alpha) {
 	const clean = String(hex).replace('#', '').trim();
@@ -722,7 +723,7 @@ export function NextRaceWidget({
 		[matchingRace, nextRace]
 	);
 	const liveCountdown = useLiveCountdown(race?.date, race?.time);
-	const trackImage = getTrackImagePath(race);
+	const trackImage = getCircuitDrawing(race);
 	const countryCode = getCountryCode(race?.country || race?.circuit?.country);
 	const countryName = race?.country || race?.circuit?.country || 'Host nation';
 	const raceTitle = race?.race_name || race?.event || 'Next Grand Prix';
@@ -2014,10 +2015,10 @@ export function UpcomingSessionsWidget({
 						key={`${race.year || currentYear}-${race.round}`}
 						className="group relative shrink-0 overflow-hidden rounded-xl border border-white/10 bg-black/30 px-5 py-4 transition-colors hover:border-white/20 hover:bg-black/40"
 					>
-						{getTrackImagePath(race) && (
+						{getCircuitDrawing(race) && (
 							<div className="pointer-events-none absolute inset-0">
 								<Image
-									src={getTrackImagePath(race)}
+									src={getCircuitDrawing(race)}
 									alt={`${race.event || race.race_name} track`}
 									fill
 									className="object-cover opacity-0 brightness-110 transition-all duration-300 group-hover:opacity-20"
@@ -2056,10 +2057,10 @@ export function UpcomingSessionsWidget({
 								</div>
 							</div>
 							<div className="inline-flex shrink-0 items-center gap-3">
-								{getTrackImagePath(race) && (
+								{getCircuitDrawing(race) && (
 									<div className="relative h-14 w-24 overflow-hidden rounded-lg border border-white/10 bg-black/30">
 										<Image
-											src={getTrackImagePath(race)}
+											src={getCircuitDrawing(race)}
 											alt={`${race.event || race.race_name} track`}
 											fill
 											className="object-cover opacity-90 transition-all duration-300 group-hover:scale-105 group-hover:brightness-125"
@@ -2809,10 +2810,10 @@ export function GeneratedRacesWidget({
 									href={trackHref}
 									className="group/race-card animate-fade-in text-left rounded-xl border transition-all duration-300 relative overflow-hidden h-[130px] bg-black/90 backdrop-blur-3xl backdrop-brightness-90 bg-linear-to-r from-white/4 to-white/2 border-white/10 hover:border-green-500/40 hover:shadow-lg hover:shadow-green-500/5 cursor-pointer block"
 								>
-									{(flagCode || race.country === 'United Kingdom') && (
+									{flagCode && (
 										<div className="absolute inset-y-0 right-0 w-[60%] pointer-events-none overflow-hidden rounded-r-xl">
 											<Image
-												src={`/images/flags/${flagCode || 'gbr'}.png`}
+												src={`/images/flags/${flagCode}.png`}
 												alt={race.country || race.circuit?.country || 'Flag'}
 												fill
 												sizes="300px"

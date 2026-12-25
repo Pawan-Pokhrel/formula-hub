@@ -1,9 +1,6 @@
 import SafeImage from '@/components/common/SafeImage';
-import {
-  getCountryCode,
-  getTrackImagePath,
-} from '@/components/schedule/scheduleHelpers';
 import { FaCog, FaMapMarkerAlt } from 'react-icons/fa';
+import { getCircuitDrawing, getCountryCode } from '@/lib/circuits';
 
 export default function StrategyHeader({
 	raceData,
@@ -11,7 +8,7 @@ export default function StrategyHeader({
 	onToggleConfig,
 }) {
 	const race = raceData?.circuit_info;
-	const trackImage = race ? getTrackImagePath({ event: race.event }) : null;
+	const trackImage = race ? getCircuitDrawing(race) : null;
 	const countryCode = race ? getCountryCode(race.country || '') : null;
 
 	return (

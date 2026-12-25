@@ -2,13 +2,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { FaCalendarAlt, FaMapMarkerAlt, FaTrophy } from 'react-icons/fa';
 
-import {
-	getCountryCode,
-	getTrackImagePath,
-	parseRaceDateTime,
-} from './scheduleHelpers';
+import { parseRaceDateTime } from './scheduleHelpers';
 import { getTeamColor, getTeamLogoPath } from '@/lib/teams';
 import { getDriverImagePath } from '@/lib/drivers';
+import { getCircuitDrawing, getCountryCode } from '@/lib/circuits';
 
 function formatDate(dateString) {
 	if (!dateString) return 'TBA';
@@ -40,7 +37,7 @@ export default function ScheduleHeroCards({ nextRace, lastRace }) {
 	const nextCountryCode = getCountryCode(
 		nextRace?.country || nextRace?.circuit?.country
 	);
-	const nextTrackImage = nextRace ? getTrackImagePath(nextRace) : null;
+	const nextTrackImage = nextRace ? getCircuitDrawing(nextRace) : null;
 	const nextStartText = formatStartTime(nextRace?.date, nextRace?.time);
 	const podiumEntries = (lastRace?.podium || []).slice(0, 3);
 	const podiumByPosition = podiumEntries.reduce((acc, driver) => {

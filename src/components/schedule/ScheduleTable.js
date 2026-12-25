@@ -9,8 +9,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Fragment, useState } from 'react';
 import { FaChevronDown } from 'react-icons/fa';
+import { getCircuitDrawing, getCountryCode } from '@/lib/circuits';
 
-import { getCountryCode, getTrackImagePath } from './scheduleHelpers';
 
 function normalizePodiumRows(snapshot) {
 	if (!snapshot || typeof snapshot !== 'object') return [];
@@ -140,7 +140,7 @@ export default function ScheduleTable({
 							const countryCode = getCountryCode(
 								race.country || race.circuit?.country
 							);
-							const trackImage = getTrackImagePath(race);
+							const trackImage = getCircuitDrawing(race);
 							const telemetryHref = `/telemetry?year=${raceYear}&round=${race.round}&session=Race`;
 							const isExpanded = expandedRaceKey === raceKey;
 							const isPodiumLoading = loadingRaceKey === raceKey;

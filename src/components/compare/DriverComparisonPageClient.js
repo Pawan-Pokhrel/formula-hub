@@ -51,7 +51,7 @@ import {
 } from 'recharts';
 import { CURRENT_DRIVERS, getDriverCardImage, getDriverImagePath } from '@/lib/drivers';
 import { getCarImage, getTeamColor, getTeamLogoPath } from '@/lib/teams';
-import { getCountryCode } from '@/components/schedule/scheduleHelpers';
+import { getCountryCode } from '@/lib/circuits';
 
 const HISTORY_LOG_DEBOUNCE_MS = 1800;
 const OPTIONAL_FETCH_TIMEOUT_MS = 8000;
