@@ -11,8 +11,6 @@ import {
 	FaBroadcastTower,
 	FaChartLine,
 	FaChevronRight,
-	FaCloudRain,
-	FaCloudSun,
 	FaExternalLinkAlt,
 	FaFlagCheckered,
 	FaGlobe,
@@ -20,7 +18,6 @@ import {
 	FaNewspaper,
 	FaProjectDiagram,
 	FaStar,
-	FaThermometerHalf,
 	FaTrophy,
 	FaWaveSquare,
 } from 'react-icons/fa';
@@ -28,6 +25,7 @@ import DashboardCard from './DashboardCard';
 import { getTeamColor, getTeamLogoPath } from '@/lib/teams';
 import { getDriverImagePath } from '@/lib/drivers';
 import { getCircuitDrawing, getCountryCode } from '@/lib/circuits';
+import { placesGained, recentForm, share } from '@/lib/seasonForm';
 
 function hexToRgba(hex, alpha) {
 	const clean = String(hex).replace('#', '').trim();
@@ -66,153 +64,10 @@ function formatAverageFinish(value) {
 	return numeric.toFixed(1);
 }
 
-function getDriverRecentForm(driver) {
-	const explicit =
-		driver?.recent_form ||
-		driver?.recentForm ||
-		driver?.form ||
-		driver?.last_results;
-	if (Array.isArray(explicit) && explicit.length > 0) {
-		return explicit.slice(-4).join(' - ');
-	}
-	if (typeof explicit === 'string' && explicit.trim()) return explicit.trim();
-
-	const wins = Number(driver?.wins || 0);
-	const podiums = Number(driver?.podiums || 0);
-	const top10 = Number(driver?.top10_finishes || 0);
-	const dnf = Number(driver?.dnf_count || 0);
-	const position = Number(driver?.position || 0);
-
-	if (wins > 0) return `${wins} win${wins === 1 ? '' : 's'} this season`;
-	if (podiums >= 3) return 'Podium rhythm';
-	if (podiums > 0) return 'Top-three threat';
-	if (position > 0 && position <= 6) return 'Front-pack pressure';
-	if (top10 >= 4) return 'Points streak';
-	if (dnf > 1) return 'Recovery watch';
-	return 'Building momentum';
-}
-
 function clampNumber(value, min, max) {
 	const numeric = Number(value);
 	if (!Number.isFinite(numeric)) return min;
 	return Math.min(max, Math.max(min, numeric));
-}
-
-function getMomentumSourceRows(driver) {
-	const possibleSources = [
-		driver?.momentum,
-		driver?.recent_results,
-		driver?.recentResults,
-		driver?.race_results,
-		driver?.raceResults,
-		driver?.history,
-		driver?.races,
-		driver?.results,
-		driver?.last_results,
-	];
-	return possibleSources.find(
-		(source) => Array.isArray(source) && source.length > 0
-	);
-}
-
-function buildMomentumSamples(driver, leaderPoints = 0) {
-	const sourceRows = getMomentumSourceRows(driver);
-	const currentPosition = Number(driver?.position || 0) || 1;
-
-	if (sourceRows) {
-		return sourceRows.slice(-7).map((row, index) => {
-			const pointsScored =
-				row?.points_scored ??
-				row?.pointsScored ??
-				row?.race_points ??
-				row?.racePoints ??
-				row?.points ??
-				0;
-			const championshipPosition =
-				row?.championship_position ??
-				row?.championshipPosition ??
-				row?.position ??
-				currentPosition;
-			return {
-				raceName:
-					row?.race_name ||
-					row?.event ||
-					row?.grand_prix ||
-					row?.name ||
-					`Round ${row?.round || index + 1}`,
-				pointsScored: Number(pointsScored) || 0,
-				championshipPosition: Number(championshipPosition) || currentPosition,
-				value:
-					Number(
-						row?.championship_points ?? row?.total_points ?? row?.points
-					) ||
-					Number(pointsScored) ||
-					0,
-			};
-		});
-	}
-
-	const totalPoints = Number(driver?.points || 0);
-	const wins = Number(driver?.wins || 0);
-	const podiums = Number(driver?.podiums || 0);
-	const top10 = Number(driver?.top10_finishes || 0);
-	const avgFinish = Number(driver?.avg_finish || currentPosition + 4);
-	const dnfCount = Number(driver?.dnf_count || 0);
-	const raceCount = clampNumber(
-		driver?.races_entered || Math.max(6, top10, wins + podiums, 6),
-		5,
-		7
-	);
-	const samples = [];
-	let runningTotal = 0;
-
-	for (let index = 0; index < raceCount; index += 1) {
-		const progress = raceCount <= 1 ? 1 : index / (raceCount - 1);
-		const pressureLift = wins * 1.7 + podiums * 0.9 + top10 * 0.28;
-		const formWave = Math.sin((index + 1) * 1.18 + currentPosition) * 2.4;
-		const lateCharge = progress * (8 - Math.min(currentPosition, 8)) * 0.55;
-		const dnfDrag = index < dnfCount ? -3.5 : 0;
-		const finishBias = Math.max(0, 10 - avgFinish) * 0.32;
-		const rawPoints = Math.max(
-			0,
-			totalPoints / raceCount +
-				formWave +
-				lateCharge +
-				pressureLift +
-				finishBias +
-				dnfDrag
-		);
-		const remainingPoints = Math.max(0, totalPoints - runningTotal);
-		const pointsScored =
-			index === raceCount - 1 ?
-				remainingPoints
-			:	Math.min(remainingPoints, Math.round(rawPoints));
-		runningTotal += pointsScored;
-		const positionDrift = Math.round((1 - progress) * (podiums > 0 ? 2 : 4));
-
-		samples.push({
-			raceName: `Round ${String(index + 1).padStart(2, '0')}`,
-			pointsScored,
-			championshipPosition: Math.max(1, currentPosition + positionDrift),
-			value: runningTotal,
-		});
-	}
-
-	if (samples.length > 0) {
-		samples[samples.length - 1] = {
-			...samples[samples.length - 1],
-			pointsScored:
-				samples[samples.length - 1].pointsScored +
-				Math.max(0, totalPoints - runningTotal),
-			championshipPosition: currentPosition,
-			value: totalPoints,
-		};
-	}
-
-	return samples.map((sample) => ({
-		...sample,
-		value: clampNumber(sample.value, 0, Math.max(leaderPoints, totalPoints, 1)),
-	}));
 }
 
 const COUNTDOWN_REFRESH_LABEL = 'RAF';
@@ -220,74 +75,6 @@ const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 const MS_PER_HOUR = 60 * MS_PER_MINUTE;
 const MS_PER_DAY = 24 * MS_PER_HOUR;
-
-const SESSION_DEFS = [
-	{
-		label: 'FP1',
-		dateFields: ['fp1_date', 'first_practice_date', 'practice_1_date'],
-		timeFields: ['fp1_time', 'first_practice_time', 'practice_1_time'],
-	},
-	{
-		label: 'Sprint Shootout',
-		dateFields: ['sprint_qualifying_date', 'sprint_shootout_date'],
-		timeFields: ['sprint_qualifying_time', 'sprint_shootout_time'],
-	},
-	{
-		label: 'Sprint',
-		dateFields: ['sprint_date'],
-		timeFields: ['sprint_time'],
-	},
-	{
-		label: 'Qualifying',
-		dateFields: ['qualifying_date', 'quali_date'],
-		timeFields: ['qualifying_time', 'quali_time'],
-	},
-	{
-		label: 'Race',
-		dateFields: ['date', 'race_date', 'race_date_utc'],
-		timeFields: ['time', 'race_time'],
-	},
-];
-
-const TRACK_PROFILE_HINTS = [
-	{
-		match: ['monaco', 'singapore', 'baku', 'azerbaijan', 'las vegas'],
-		label: 'Street precision',
-	},
-	{
-		match: ['bahrain', 'saudi', 'qatar', 'abu dhabi', 'miami'],
-		label: 'High traction',
-	},
-	{
-		match: ['britain', 'silverstone', 'belgium', 'spa', 'japan', 'suzuka'],
-		label: 'High speed flow',
-	},
-	{
-		match: ['hungary', 'mexico', 'netherlands', 'zandvoort'],
-		label: 'Technical rhythm',
-	},
-	{
-		match: ['italy', 'monza', 'austria', 'canada'],
-		label: 'Power and braking',
-	},
-];
-
-function firstValue(source, fields) {
-	for (const field of fields) {
-		const value = source?.[field];
-		if (value !== undefined && value !== null && value !== '') return value;
-	}
-	return null;
-}
-
-function formatNumber(value, decimals = 0) {
-	const numeric = Number(value);
-	if (!Number.isFinite(numeric)) return null;
-	return numeric.toLocaleString('en-US', {
-		maximumFractionDigits: decimals,
-		minimumFractionDigits: decimals,
-	});
-}
 
 function useLiveCountdown(targetDate, targetTime) {
 	const target = useMemo(
@@ -329,153 +116,6 @@ function useLiveCountdown(targetDate, targetTime) {
 	};
 }
 
-function getRaceDistance(nextRace) {
-	const explicitDistance = firstValue(nextRace, [
-		'race_distance',
-		'race_distance_km',
-		'distance',
-		'distance_km',
-		'raceDistance',
-	]);
-	const circuitDistance = firstValue(nextRace?.circuit, [
-		'race_distance',
-		'race_distance_km',
-		'distance',
-		'distance_km',
-	]);
-	const distance = explicitDistance ?? circuitDistance;
-	const numericDistance =
-		distance === null || distance === undefined ?
-			null
-		:	Number.parseFloat(String(distance).replace(',', '.'));
-	if (distance && (!Number.isFinite(numericDistance) || numericDistance > 0)) {
-		const distanceText =
-			typeof distance === 'number' ?
-				`${formatNumber(distance, 1)} km`
-			:	distance;
-		return String(distanceText).toLowerCase().includes('km') ?
-				distanceText
-			:	`${distanceText} km`;
-	}
-
-	const laps = Number(
-		firstValue(nextRace, ['laps', 'race_laps', 'total_laps']) ??
-			firstValue(nextRace?.circuit, ['laps', 'race_laps', 'total_laps'])
-	);
-	const lengthKm = Number(
-		firstValue(nextRace, ['circuit_length_km', 'track_length_km']) ??
-			firstValue(nextRace?.circuit, [
-				'length_km',
-				'circuit_length_km',
-				'track_length_km',
-			])
-	);
-
-	if (Number.isFinite(laps) && Number.isFinite(lengthKm)) {
-		return `${formatNumber(laps * lengthKm, 1)} km`;
-	}
-
-	return '305+ km GP distance';
-}
-
-function getRaceLaps(nextRace) {
-	const laps =
-		firstValue(nextRace, ['laps', 'race_laps', 'total_laps']) ??
-		firstValue(nextRace?.circuit, ['laps', 'race_laps', 'total_laps']);
-	if (!laps) return 'Race spec';
-	return `${laps} laps`;
-}
-
-function getTrackProfile(nextRace) {
-	const haystack = [
-		nextRace?.race_name,
-		nextRace?.event,
-		nextRace?.country,
-		nextRace?.location,
-		nextRace?.circuit?.country,
-		nextRace?.circuit?.location,
-		nextRace?.circuit?.circuit_name,
-		nextRace?.circuit_name,
-	]
-		.filter(Boolean)
-		.join(' ')
-		.toLowerCase();
-
-	const match = TRACK_PROFILE_HINTS.find((hint) =>
-		hint.match.some((token) => haystack.includes(token))
-	);
-	return match?.label || 'Balanced setup';
-}
-
-function buildWeatherPreview(nextRace, weekendBrief) {
-	const direct =
-		nextRace?.weather_preview ||
-		nextRace?.weather ||
-		weekendBrief?.weather_preview ||
-		weekendBrief?.weather;
-
-	if (direct && typeof direct === 'object') {
-		return {
-			label: direct.condition || direct.summary || 'Track weather',
-			temp:
-				direct.air_temp || direct.temperature || direct.temp ?
-					`${direct.air_temp || direct.temperature || direct.temp} C`
-				:	'Live scan',
-			rain:
-				direct.rainfall || direct.rain_chance || direct.precipitation ?
-					`${direct.rainfall || direct.rain_chance || direct.precipitation}`
-				:	'Rain watch',
-			wind: direct.wind_speed ? `${direct.wind_speed} km/h` : 'Wind stable',
-			source: 'Weekend feed',
-			Icon: FaCloudSun,
-		};
-	}
-
-	const country = String(
-		nextRace?.country ||
-			nextRace?.circuit?.country ||
-			nextRace?.location ||
-			nextRace?.race_name ||
-			''
-	).toLowerCase();
-	const month = nextRace?.date ? new Date(nextRace.date).getUTCMonth() : null;
-	const hot = /bahrain|saudi|qatar|abu dhabi|uae|singapore|miami/.test(country);
-	const mixed =
-		/britain|belgium|japan|brazil|netherlands|canada/.test(country) ||
-		(month !== null && (month <= 2 || month >= 8));
-
-	if (hot) {
-		return {
-			label: 'Hot track bias',
-			temp: '29-36 C',
-			rain: 'Low rain',
-			wind: 'Thermal drift',
-			source: 'Climate preview',
-			Icon: FaThermometerHalf,
-		};
-	}
-
-	if (mixed) {
-		return {
-			label: 'Mixed weather watch',
-			temp: '14-24 C',
-			rain: 'Variable',
-			wind: 'Gust watch',
-			source: 'Climate preview',
-			Icon: FaCloudRain,
-		};
-	}
-
-	return {
-		label: 'Stable race window',
-		temp: '18-28 C',
-		rain: 'Moderate risk',
-		wind: 'Light wind',
-		source: 'Climate preview',
-		Icon: FaCloudSun,
-	};
-}
-
 function formatSessionTime(dateValue, timeValue) {
 	const dt = parseRaceDateTime(dateValue, timeValue);
 	if (!dt) return 'TBA';
@@ -486,38 +126,16 @@ function formatSessionTime(dateValue, timeValue) {
 	});
 }
 
-function buildWeekendSchedule(nextRace, weekendBrief) {
-	const feedSessions =
-		Array.isArray(weekendBrief?.sessions) ? weekendBrief.sessions : [];
-
-	if (feedSessions.length > 0) {
-		return feedSessions
-			.slice()
-			.sort(
-				(a, b) =>
-					new Date(a.start_utc || a.date || 0).getTime() -
-					new Date(b.start_utc || b.date || 0).getTime()
-			)
-			.slice(0, 4)
-			.map((session) => ({
-				label: session.name || session.session_type || 'Session',
-				time: formatSessionTime(
-					session.start_utc || session.date,
-					session.time
-				),
-				status: session.status || 'scheduled',
-			}));
-	}
-
-	return SESSION_DEFS.map((session) => {
-		const dateValue = firstValue(nextRace, session.dateFields);
-		const timeValue = firstValue(nextRace, session.timeFields);
-		return {
-			label: session.label,
-			time: formatSessionTime(dateValue, timeValue),
-			status: dateValue || timeValue ? 'scheduled' : 'pending',
-		};
-	}).filter((session) => session.time !== 'TBA' || session.label === 'Race');
+/** The weekend's sessions, once the feed has reached that weekend. Empty until then. */
+function getWeekendSessions(nextRace, weekendBrief) {
+	if (Number(weekendBrief?.event?.round) !== Number(nextRace?.round)) return [];
+	return (weekendBrief.sessions || [])
+		.filter((session) => session.start_utc)
+		.sort((a, b) => new Date(a.start_utc) - new Date(b.start_utc))
+		.map((session) => ({
+			label: session.name || 'Session',
+			value: formatSessionTime(session.start_utc),
+		}));
 }
 
 function getWeekendStatus(liveCountdown, weekendBrief) {
@@ -651,7 +269,7 @@ export function KpisWidget({ kpis }) {
 	return (
 		<DashboardCard
 			title="Performance KPIs"
-			subtitle="Live snapshot of season readiness"
+			subtitle="The season so far"
 			bodyScrollable={false}
 			fitContent
 		>
@@ -676,15 +294,15 @@ export function KpisWidget({ kpis }) {
 						<div className="mt-5 h-1 w-full overflow-hidden rounded-full bg-white/8">
 							<div
 								className="h-full rounded-full bg-linear-to-r from-red-600 via-red-400 to-white/70"
-								style={{ width: `${Math.max(6, kpi.progress || 0)}%` }}
+								style={{ width: `${kpi.progress || 0}%` }}
 							/>
 						</div>
 						<p className="mt-3 text-[11px] leading-5 text-zinc-500">
-							{idx === 0 && 'Season progression tracked in real-time'}
+							{idx === 0 && 'Races run this season'}
 							{idx === 1 && 'Critical milestone to prepare strategy stack'}
 							{idx === 2 && 'Replay and telemetry readiness indicator'}
 							{idx === 3 && 'Current operating championship context'}
-							{idx === 4 && 'Weekend operating mode from the live feed'}
+							{idx === 4 && 'Active in the week of a race'}
 							{idx === 5 && 'Qualifying data density for race operations'}
 						</p>
 					</div>
@@ -735,35 +353,21 @@ export function NextRaceWidget({
 		'Circuit TBA';
 	const location =
 		race?.location || race?.circuit?.location || race?.circuit?.locality;
-	const weatherOverview = buildWeatherPreview(race, weekendBrief);
-	const WeatherIcon = weatherOverview.Icon;
 	const weekendStatus = getWeekendStatus(liveCountdown, weekendBrief);
-	const weekendSchedule = buildWeekendSchedule(race, weekendBrief).slice(0, 4);
+	const weekendFacts = [
+		{ label: 'Round', value: race?.round ? `R${race.round}` : null },
+		{
+			label: 'Race laps',
+			value: race?.circuit?.laps ? `${race.circuit.laps} laps` : null,
+		},
+		...getWeekendSessions(race, weekendBrief),
+	].filter((fact) => fact.value);
 	const isUrgent = Boolean(
 		liveCountdown && liveCountdown.diffMs <= MS_PER_HOUR
 	);
 	const isRaceDay = Boolean(
 		liveCountdown && liveCountdown.diffMs <= MS_PER_DAY
 	);
-	const quickFacts = [
-		{
-			label: 'Race Distance',
-			value: getRaceDistance(race),
-		},
-		{
-			label: 'Grand Prix Run',
-			value: getRaceLaps(race),
-		},
-		{
-			label: 'Circuit Profile',
-			value: getTrackProfile(race),
-		},
-		{
-			label: 'Round',
-			value: race?.round ? `R${race.round}` : 'Season slot',
-		},
-	];
-
 	return (
 		<>
 			<DashboardCard
@@ -873,7 +477,7 @@ export function NextRaceWidget({
 							</DashboardCard>
 						</div>
 
-						{/* LEFT COLUMN: COUNTDOWN + WEATHER STACKED */}
+						{/* LEFT COLUMN: COUNTDOWN + WEEKEND STACKED */}
 						<div className="flex flex-col gap-4 xl:col-span-8">
 							{/* COUNTDOWN */}
 							<DashboardCard
@@ -908,52 +512,30 @@ export function NextRaceWidget({
 								}
 							</DashboardCard>
 
-							{/* WEATHER */}
-							<DashboardCard
-								title="Weather Forecast"
-								accentColor="#f97316"
-								fillHeight={false}
-							>
-								<div className="space-y-4">
-									<div className="flex items-center justify-between rounded-lg border border-orange-500/10 bg-orange-500/5 p-4">
-										<div>
-											<p className="text-3xl font-black text-white">
-												{weatherOverview.temp}
-											</p>
-
-											<p className="mt-0.5 text-sm text-zinc-400">
-												{weatherOverview.label}
-											</p>
-										</div>
-
-										<WeatherIcon className="text-4xl text-orange-400" />
+							{/* WEEKEND */}
+							{weekendFacts.length > 0 && (
+								<DashboardCard
+									title="Race Weekend"
+									accentColor="#f97316"
+									fillHeight={false}
+								>
+									<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+										{weekendFacts.map((fact) => (
+											<div
+												key={fact.label}
+												className="rounded-lg border border-white/10 bg-black/30 p-3.5"
+											>
+												<p className="text-[10px] font-medium uppercase tracking-[0.18em] text-zinc-500">
+													{fact.label}
+												</p>
+												<p className="mt-1.5 text-base font-bold text-white">
+													{fact.value}
+												</p>
+											</div>
+										))}
 									</div>
-
-									<div className="grid grid-cols-2 gap-3">
-										<div className="rounded-lg border border-white/10 bg-black/30 p-3.5">
-											<p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-zinc-500">
-												<WeatherIcon className="text-xs" />
-												Rain
-											</p>
-
-											<p className="mt-1.5 text-base font-bold text-white">
-												{weatherOverview.rain}
-											</p>
-										</div>
-
-										<div className="rounded-lg border border-white/10 bg-black/30 p-3.5">
-											<p className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-zinc-500">
-												<WeatherIcon className="text-xs" />
-												Wind
-											</p>
-
-											<p className="mt-1.5 text-base font-bold text-white">
-												{weatherOverview.wind}
-											</p>
-										</div>
-									</div>
-								</div>
-							</DashboardCard>
+								</DashboardCard>
+							)}
 						</div>
 
 						{/* CIRCUIT */}
@@ -1008,10 +590,7 @@ function ChampionshipDriverCard({
 }) {
 	const teamColor = getTeamColor(driver.team_name);
 	const driverImage = getDriverImagePath(driver.driver_code);
-	const progress =
-		leaderPoints > 0 ?
-			Math.max(12, (Number(driver.points || 0) / leaderPoints) * 100)
-		:	0;
+	const progress = share(driver.points, leaderPoints);
 	const gapToLeader = Math.max(
 		0,
 		Number(leaderPoints || 0) - Number(driver.points || 0)
@@ -1237,7 +816,7 @@ function ChampionshipDriverCard({
 								},
 								{
 									label: 'Recent Form',
-									value: getDriverRecentForm(driver),
+									value: recentForm(driver.rounds) || '–',
 									Icon: FaBolt,
 								},
 							].map((stat) => {
@@ -1274,10 +853,11 @@ function ChampionshipDriverCard({
 							<div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
 								<motion.div
 									className="h-full rounded-full"
-									style={{ backgroundColor: teamColor }}
-									animate={{
-										width: isFavorite ? ['72%', '100%', '72%'] : `${progress}%`,
+									style={{
+										backgroundColor: teamColor,
+										width: isFavorite ? '100%' : `${progress}%`,
 									}}
+									animate={{ opacity: isFavorite ? [0.6, 1, 0.6] : 1 }}
 									transition={{
 										duration: isFavorite ? 1.8 : 0.6,
 										repeat: isFavorite ? Infinity : 0,
@@ -1532,9 +1112,15 @@ export function ChampionshipPulseWidget({
 	);
 }
 
+/** Points after each round, from the stored results. Hover or focus a dot for its race. */
 function MomentumSparkline({ driver, teamColor, leaderPoints }) {
 	const [activeIndex, setActiveIndex] = useState(null);
-	const samples = buildMomentumSamples(driver, leaderPoints);
+	const samples = driver.rounds.map((item) => ({
+		raceName: item.race_name,
+		pointsScored: item.points,
+		championshipPosition: item.place,
+		value: item.total,
+	}));
 	const width = 260;
 	const height = 82;
 	const paddingX = 12;
@@ -1681,7 +1267,7 @@ function MomentumSparkline({ driver, teamColor, leaderPoints }) {
 				{activePoint && (
 					<motion.div
 						key={`${driver?.driver_code}-${activePoint.raceName}-${activeIndex}`}
-						className="pointer-events-none absolute right-2 top-2 min-w-[132px] rounded-md border border-white/15 bg-[#050507]/95 px-3 py-2 shadow-[0_18px_36px_rgba(0,0,0,0.36)] backdrop-blur-xl"
+						className="pointer-events-none mt-2 min-w-[132px] sm:absolute sm:right-2 sm:top-2 sm:mt-0 rounded-md border border-white/15 bg-[#050507]/95 px-3 py-2 shadow-[0_18px_36px_rgba(0,0,0,0.36)] backdrop-blur-xl"
 						initial={{ opacity: 0, y: 6, scale: 0.96 }}
 						animate={{ opacity: 1, y: 0, scale: 1 }}
 						exit={{ opacity: 0, y: 4, scale: 0.98 }}
@@ -1691,7 +1277,7 @@ function MomentumSparkline({ driver, teamColor, leaderPoints }) {
 							{activePoint.raceName}
 						</p>
 						<p className="mt-1 text-sm font-black text-white">
-							{activePoint.pointsScored} pts
+							+{activePoint.pointsScored} pts · {activePoint.value} total
 						</p>
 						<p className="text-[11px] font-semibold text-zinc-300">
 							Championship P{activePoint.championshipPosition}
@@ -1714,7 +1300,7 @@ export function TitleFightWidget({ driverStandings, favoriteDrivers = [] }) {
 			rightSlot={
 				<span className="inline-flex items-center gap-2 rounded-full border border-red-400/35 bg-red-500/12 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-red-100">
 					<FaWaveSquare className="text-[11px]" />
-					Live Trace
+					Race by race
 				</span>
 			}
 		>
@@ -1723,8 +1309,7 @@ export function TitleFightWidget({ driverStandings, favoriteDrivers = [] }) {
 					<p className="text-sm text-gray-300">No standings data available.</p>
 				)}
 				{contenders.map((driver, index) => {
-					const ratio =
-						leaderPoints > 0 ? (driver.points / leaderPoints) * 100 : 0;
+					const ratio = share(driver.points, leaderPoints);
 					const isFavorite = favoriteDrivers.includes(driver.driver_code);
 					const teamColor = getTeamColor(driver.team_name);
 					const leaderDelta = (leaderPoints || 0) - (driver.points || 0);
@@ -1733,11 +1318,7 @@ export function TitleFightWidget({ driverStandings, favoriteDrivers = [] }) {
 						: leaderDelta < 0 ? `-${Math.abs(leaderDelta)}`
 						: '+0';
 
-					const history = driver.standings_history || [];
-					const firstPosition = history[0]?.position ?? driver.position;
-					const currentPosition = Number(driver.position || 0);
-					const positionGain =
-						Number(firstPosition || currentPosition) - currentPosition;
+					const trend = placesGained(driver.rounds);
 					const markerPosition = clampNumber(ratio, 7, 96);
 
 					return (
@@ -1834,7 +1415,7 @@ export function TitleFightWidget({ driverStandings, favoriteDrivers = [] }) {
 												background: `linear-gradient(90deg, ${hexToRgba(teamColor, 0.95)} 0%, ${hexToRgba(teamColor, 0.54)} 68%, rgba(255,255,255,0.82) 100%)`,
 											}}
 											initial={{ width: 0 }}
-											animate={{ width: `${Math.max(8, ratio)}%` }}
+											animate={{ width: `${ratio}%` }}
 											transition={{
 												duration: 0.85,
 												delay: 0.08 + index * 0.05,
@@ -1870,11 +1451,12 @@ export function TitleFightWidget({ driverStandings, favoriteDrivers = [] }) {
 									{[
 										{ label: 'Gap to leader', value: signedDelta },
 										{
-											label: 'Season trend',
+											label: trend ? `Places since R${trend.since}` : 'Places',
 											value:
-												positionGain > 0 ? `+${positionGain} pos`
-												: positionGain < 0 ? `${positionGain} pos`
-												: 'Hold',
+												!trend ? '–'
+												: trend.places > 0 ? `+${trend.places}`
+												: trend.places < 0 ? `${trend.places}`
+												: 'Same',
 										},
 										{
 											label: 'Wins / podiums',
@@ -1895,7 +1477,7 @@ export function TitleFightWidget({ driverStandings, favoriteDrivers = [] }) {
 									))}
 								</div>
 
-								{history.length >= 2 && (
+								{trend && (
 									<div className="mt-3">
 										<p className="mb-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-zinc-400">
 											Points progression
@@ -1903,6 +1485,7 @@ export function TitleFightWidget({ driverStandings, favoriteDrivers = [] }) {
 										<MomentumSparkline
 											driver={driver}
 											teamColor={teamColor}
+											leaderPoints={leaderPoints}
 										/>
 									</div>
 								)}
@@ -1934,8 +1517,7 @@ export function ConstructorBattleWidget({
 					</p>
 				)}
 				{teams.map((team) => {
-					const ratio =
-						leaderPoints > 0 ? (team.points / leaderPoints) * 100 : 0;
+					const ratio = share(team.points, leaderPoints);
 					const isFavorite = favoriteTeams.includes(team.team_name);
 					const teamColor = getTeamColor(team.team_name);
 					return (
@@ -1981,7 +1563,7 @@ export function ConstructorBattleWidget({
 								<div
 									className="h-full rounded-full"
 									style={{
-										width: `${Math.max(15, ratio)}%`,
+										width: `${ratio}%`,
 										background: `linear-gradient(90deg, ${hexToRgba(teamColor, 0.92)} 0%, ${hexToRgba(teamColor, 0.6)} 100%)`,
 									}}
 								/>

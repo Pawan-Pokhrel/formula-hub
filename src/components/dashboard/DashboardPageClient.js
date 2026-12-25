@@ -34,8 +34,10 @@ import {
 } from '@/lib/api/scheduleApi';
 import {
 	getConstructorStandings,
+	getDriverRounds,
 	getDriverStandings,
 } from '@/lib/api/standingsApi';
+import { withRounds } from '@/lib/seasonForm';
 import {
 	getTrackSessions,
 	getYearSchedule,
@@ -275,7 +277,7 @@ export default function DashboardPage() {
 		const fetchDashboardData = async () => {
 			setLoading(true);
 			try {
-				const [next, last, sched, drivers, constructors] = await Promise.all([
+				const [next, last, sched, drivers, constructors, rounds] = await Promise.all([
 					withTimeout(
 						getNextRace().catch(() => null),
 						DASHBOARD_CORE_TIMEOUT_MS,
@@ -301,13 +303,24 @@ export default function DashboardPage() {
 						DASHBOARD_CORE_TIMEOUT_MS,
 						[]
 					),
+					withTimeout(
+						getDriverRounds(currentYear).catch(() => []),
+						DASHBOARD_CORE_TIMEOUT_MS,
+						[]
+					),
 				]);
 
 				if (!cancelled) {
 					setNextRace(next);
 					setLastRace(last);
-					setSchedule(Array.isArray(sched) ? sched : []);
-					setDriverStandings(Array.isArray(drivers) ? drivers : []);
+					// The signed-in schedule says which races are over; this one does not.
+					setSchedule(
+						(Array.isArray(sched) ? sched : []).map((race) => ({
+							...race,
+							is_past: new Date(race.date) < new Date(),
+						}))
+					);
+					setDriverStandings(withRounds(drivers, rounds));
 					setConstructorStandings(
 						Array.isArray(constructors) ? constructors : []
 					);
@@ -452,7 +465,7 @@ export default function DashboardPage() {
 				label: 'Race Week Mode',
 				value: weekendBrief?.is_race_week ? 'Active' : 'Idle',
 				icon: FaCalendarAlt,
-				progress: weekendBrief?.is_race_week ? 100 : 30,
+				progress: weekendBrief?.is_race_week ? 100 : 0,
 			},
 			{
 				label: 'Qualifying Entries',
