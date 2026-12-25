@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/providers/AuthProvider';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { Suspense, useEffect, useRef, useSyncExternalStore } from 'react';
 import toast from 'react-hot-toast';
 import Navbar from './Navbar';
 
@@ -167,16 +167,16 @@ function RedirectLoader({ visible }) {
 	);
 }
 
-export default function ClientLayout({ children }) {
+/**
+ * Auth redirects need the query string (`?next=`), and reading it with
+ * useSearchParams() forces the nearest Suspense boundary to render on the
+ * client. Keeping that in this render-nothing component, behind its own
+ * Suspense boundary, lets every page still be prerendered.
+ */
+function AuthRedirects({ hasMounted, isAuthenticated, isLoading }) {
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
 	const router = useRouter();
-	const { isAuthenticated, isLoading } = useAuth();
-	const hasMounted = useSyncExternalStore(
-		() => () => {},
-		() => true,
-		() => false
-	);
 
 	const safePathname = pathname || '';
 	const queryString = searchParams.toString();
@@ -222,19 +222,55 @@ export default function ClientLayout({ children }) {
 		router,
 	]);
 
+	return null;
+}
+
+export default function ClientLayout({ children }) {
+	const pathname = usePathname();
+	const { isAuthenticated, isLoading } = useAuth();
+	const hasMounted = useSyncExternalStore(
+		() => () => {},
+		() => true,
+		() => false
+	);
+
+	const safePathname = pathname || '';
+	const isAuthPage = AUTH_PAGES.includes(safePathname);
+	const requiresAuth = isProtectedPath(safePathname);
+	const redirects = (
+		<Suspense fallback={null}>
+			<AuthRedirects
+				hasMounted={hasMounted}
+				isAuthenticated={isAuthenticated}
+				isLoading={isLoading}
+			/>
+		</Suspense>
+	);
+
 	if (!hasMounted) {
-		return <>{children}</>;
+		return (
+			<>
+				{redirects}
+				{children}
+			</>
+		);
 	}
 
 	// Branded loading screen while auth session is being checked
 	if (isLoading && (requiresAuth || isAuthPage)) {
-		return <BrandedLoader />;
+		return (
+			<>
+				{redirects}
+				<BrandedLoader />
+			</>
+		);
 	}
 
 	// Redirect screen — clean branded overlay before navigating to login
 	if (requiresAuth && !isAuthenticated) {
 		return (
 			<>
+				{redirects}
 				<Navbar />
 				<div
 					style={{ filter: 'blur(6px)', pointerEvents: 'none', opacity: 0.3 }}
@@ -248,6 +284,7 @@ export default function ClientLayout({ children }) {
 
 	return (
 		<>
+			{redirects}
 			{!isAuthPage && <Navbar />}
 			{children}
 		</>

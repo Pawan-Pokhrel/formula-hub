@@ -19,6 +19,7 @@ import PitStopLog from './PitStopLog';
 import PlaybackBar from './PlaybackBar';
 import PredictionPanel from './PredictionPanel';
 import RaceLoadingSkeleton from './RaceLoadingSkeleton';
+import RaceEngineerPanel from './RaceEngineerPanel';
 import RaceSetupPanel from './RaceSetupPanel';
 import StrategyHeader from './StrategyHeader';
 import StrategyTimeline from './StrategyTimeline';
@@ -472,6 +473,14 @@ export default function StrategyPageClient() {
 										driverInfo={raceData.drivers[selectedDriver]}
 										currentLap={currentLap}
 										raceData={raceData}
+									/>
+
+									<RaceEngineerPanel
+										year={year}
+										roundNum={raceData.circuit_info.round}
+										driver={selectedDriver}
+										lap={currentLap}
+										totalLaps={totalLaps}
 									/>
 
 									<PitStopLog

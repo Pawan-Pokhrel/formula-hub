@@ -238,45 +238,64 @@ export const getCurrentWeekendBrief = async () => {
 	return null;
 };
 
-export const getCurrentTelemetrySnapshot = async () => {
+async function getLegacyTelemetryFallback() {
 	try {
-		const response = await api.get('/schedule/current/telemetry');
-		if (response.data.success) {
-			return response.data.data;
+		const weekendResponse = await api.get('/schedule/current/weekend-brief');
+		if (weekendResponse.data.success) {
+			const mapped = buildTelemetryFromWeekendBrief(weekendResponse.data.data);
+			if (mapped?.driver_bands?.total_rows > 0) return mapped;
 		}
-		return null;
+	} catch {
+		// Continue to the latest race podium fallback.
+	}
+
+	try {
+		const lastRaceResponse = await api.get('/schedule/current/last');
+		if (lastRaceResponse.data.success) {
+			const mapped = buildTelemetryFromLastRace(lastRaceResponse.data.data);
+			if (mapped?.podium?.length > 0) return mapped;
+		}
+	} catch {
+		// The telemetry endpoint's original result/error remains authoritative.
+	}
+
+	return null;
+}
+
+export const getCurrentTelemetrySnapshot = async () => {
+	let response;
+	let telemetryError;
+	try {
+		response = await api.get('/schedule/current/telemetry');
 	} catch (error) {
 		const status = Number(error?.response?.status || 0);
-		if (status !== 404) {
+		if (status !== 0 && status !== 404 && status < 500) {
 			throw error;
 		}
+		telemetryError = error;
+	}
 
-		try {
-			const weekendResponse = await api.get('/schedule/current/weekend-brief');
-			if (weekendResponse.data.success) {
-				const mapped = buildTelemetryFromWeekendBrief(
-					weekendResponse.data.data
-				);
-				if (mapped?.driver_bands?.total_rows > 0) return mapped;
-			}
-		} catch {
-			// Continue to legacy fallback.
-		}
+	const snapshot = response?.data?.success ? response.data.data : null;
+	if (snapshot?.podium?.length > 0) {
+		return snapshot;
+	}
 
-		try {
-			const lastRaceResponse = await api.get('/schedule/current/last');
-			if (lastRaceResponse.data.success) {
-				const mapped = buildTelemetryFromLastRace(lastRaceResponse.data.data);
-				if (mapped) return mapped;
-			}
-		} catch {
-			// No compatible fallback route available.
-		}
+	const fallback = await getLegacyTelemetryFallback();
+	if (fallback) return fallback;
+	if (snapshot) return snapshot;
+	if (telemetryError && telemetryError?.response?.status !== 404) {
+		throw telemetryError;
+	}
 
+	if (!telemetryError && response?.data?.success) return response.data.data;
+
+	if (telemetryError?.response?.status === 404) {
 		throw new Error(
 			'Telemetry endpoint is unavailable on the active backend instance. Please restart or update the backend server.'
 		);
 	}
+
+	return null;
 };
 
 export const getTelemetryHistoryEvents = async (year, limit = 24) => {

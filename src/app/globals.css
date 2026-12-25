@@ -1,32 +1,78 @@
 @import 'tailwindcss';
 
-/* ── Subtle entrance animations ── */
-@keyframes fade-in {
-	from {
-		opacity: 0;
-		transform: translateY(8px);
+@keyframes drift {
+	0%,
+	100% {
+		transform: translate(0, 0) scale(1);
 	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
+	33% {
+		transform: translate(30px, -40px) scale(1.05);
 	}
-}
-
-@keyframes slide-across {
-	from {
-		transform: translateX(-100%);
-	}
-	to {
-		transform: translateX(100%);
+	66% {
+		transform: translate(-20px, 20px) scale(0.97);
 	}
 }
 
 @keyframes shimmer {
+	from {
+		background-position: -200% center;
+	}
+	to {
+		background-position: 200% center;
+	}
+}
+
+.animate-drift {
+	animation: drift 18s ease-in-out infinite;
+}
+
+.text-shimmer {
+	background: linear-gradient(
+		90deg,
+		#ffffff 0%,
+		#ffffff 40%,
+		#dc2626 50%,
+		#ffffff 60%,
+		#ffffff 100%
+	);
+	background-size: 200% auto;
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	animation: shimmer 6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.animate-drift,
+	.text-shimmer {
+		animation: none;
+	}
+}
+
+@keyframes dashboard-carbon-shift {
 	0% {
-		background-position: -200% 0;
+		background-position:
+			0 0,
+			0 0,
+			0 0;
 	}
 	100% {
-		background-position: 200% 0;
+		background-position:
+			44px 44px,
+			-36px 28px,
+			0 0;
+	}
+}
+
+@keyframes dashboard-card-ambient {
+	0%,
+	100% {
+		opacity: 0.36;
+		transform: translate3d(0, 0, 0) scale(1);
+	}
+	50% {
+		opacity: 0.62;
+		transform: translate3d(0, -2%, 0) scale(1.03);
 	}
 }
 
@@ -36,6 +82,8 @@
 	--animate-fade-in: fade-in 0.5s ease-out both;
 	--animate-slide-across: slide-across 3s linear infinite;
 	--animate-shimmer: shimmer 2.5s ease-in-out infinite;
+	--animate-dashboard-gradient-drift: dashboard-gradient-drift 18s ease-in-out
+		infinite;
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--font-sans: var(--font-geist-sans);
@@ -101,6 +149,123 @@ select:disabled {
 	display: none;
 }
 
+.dashboard-race-control-bg {
+	background:
+		linear-gradient(180deg, #06070a 0%, #08090c 44%, #040507 100%),
+		radial-gradient(
+			circle at 50% -10%,
+			rgba(255, 255, 255, 0.06),
+			transparent 34%
+		),
+		#050607;
+}
+
+.dashboard-carbon-grid {
+	pointer-events: none;
+	background-image:
+		linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(255, 255, 255, 0.026) 1px, transparent 1px),
+		linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent 44%);
+	background-position:
+		0 0,
+		0 0,
+		0 0;
+	background-size:
+		72px 72px,
+		72px 72px,
+		100% 100%;
+	mix-blend-mode: screen;
+	opacity: 0.12;
+	animation: dashboard-carbon-shift 54s linear infinite;
+}
+
+.dashboard-race-aurora {
+	pointer-events: none;
+	background:
+		radial-gradient(
+			circle at 12% 10%,
+			rgba(239, 68, 68, 0.13),
+			transparent 34%
+		),
+		radial-gradient(
+			circle at 88% 8%,
+			rgba(39, 244, 210, 0.08),
+			transparent 32%
+		),
+		radial-gradient(
+			circle at 72% 80%,
+			rgba(255, 128, 0, 0.07),
+			transparent 34%
+		),
+		linear-gradient(
+			120deg,
+			rgba(255, 255, 255, 0.025),
+			transparent 52%,
+			rgba(255, 255, 255, 0.018)
+		);
+	filter: saturate(1.02);
+	animation: dashboard-gradient-drift 26s ease-in-out infinite;
+}
+
+.dashboard-scanlines {
+	pointer-events: none;
+	background-image:
+		linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+	background-size:
+		100% 42px,
+		58px 100%;
+	mask-image: linear-gradient(
+		to bottom,
+		transparent 0%,
+		black 12%,
+		black 82%,
+		transparent 100%
+	);
+	opacity: 0.11;
+}
+
+.dashboard-widget-card::before {
+	content: '';
+	position: absolute;
+	inset: -1px;
+	pointer-events: none;
+	background:
+		radial-gradient(
+			circle at var(--dashboard-card-mouse-x, 50%)
+				var(--dashboard-card-mouse-y, 0%),
+			rgb(var(--dashboard-card-accent, 239 68 68) / 0.12),
+			transparent 36%
+		),
+		linear-gradient(135deg, rgba(255, 255, 255, 0.095), transparent 28%);
+	opacity: 0.24;
+	transition: opacity 420ms ease;
+}
+
+.dashboard-widget-card::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	border-radius: inherit;
+	background:
+		linear-gradient(180deg, rgba(255, 255, 255, 0.075), transparent 34%),
+		radial-gradient(
+			circle at 50% 0%,
+			rgb(var(--dashboard-card-accent, 239 68 68) / 0.06),
+			transparent 46%
+		);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.1),
+		inset 0 -1px 0 rgba(255, 255, 255, 0.035),
+		0 18px 52px rgba(0, 0, 0, 0.28);
+	opacity: 0.9;
+}
+
+.dashboard-widget-card:hover::before {
+	opacity: 0.42;
+}
+
 /* INPUT & TEXTAREA */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
@@ -134,8 +299,17 @@ img[src*='images%2Fteams%2Fcad.png'],
 img[src*='/images/teams/ast.png'],
 img[src*='images%2Fteams%2Fast.png'] {
 	background:
-		radial-gradient(circle at 26% 22%, rgba(255, 255, 255, 0.72), transparent 42%),
-		linear-gradient(135deg, rgba(224, 229, 236, 0.95) 0%, rgba(196, 204, 214, 0.95) 56%, rgba(171, 182, 196, 0.92) 100%);
+		radial-gradient(
+			circle at 26% 22%,
+			rgba(255, 255, 255, 0.72),
+			transparent 42%
+		),
+		linear-gradient(
+			135deg,
+			rgba(224, 229, 236, 0.95) 0%,
+			rgba(196, 204, 214, 0.95) 56%,
+			rgba(171, 182, 196, 0.92) 100%
+		);
 	border-radius: 8px;
 	box-shadow: none;
 	padding: 2px;

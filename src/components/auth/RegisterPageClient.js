@@ -322,6 +322,17 @@ export default function RegisterPage() {
 	const [crop, setCrop] = useState({ x: 0, y: 0 });
 	const [zoom, setZoom] = useState(1);
 	const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+	const pendingAvatarRef = useRef(null);
+	const localPreviewRef = useRef(null);
+
+	useEffect(
+		() => () => {
+			if (localPreviewRef.current) {
+				URL.revokeObjectURL(localPreviewRef.current);
+			}
+		},
+		[]
+	);
 
 	const {
 		register,
@@ -388,28 +399,18 @@ export default function RegisterPage() {
 				type: 'image/jpeg',
 			});
 
-			const response = await authApi.uploadAvatar(fileToUpload);
-			const avatarData = response?.data || response;
-			const uploadedUrl = avatarData?.avatarUrl || '';
-			const uploadedPath = avatarData?.avatarPath || '';
-			if (!uploadedUrl) {
-				throw new Error('Upload finished but no image URL was returned.');
+			// Uploading needs a signed-in user, so keep the image locally and
+			// upload it right after the email is verified (see handleVerified).
+			pendingAvatarRef.current = fileToUpload;
+			if (localPreviewRef.current) {
+				URL.revokeObjectURL(localPreviewRef.current);
 			}
-
-			setValue('avatarUrl', uploadedUrl, {
-				shouldDirty: true,
-				shouldValidate: true,
-			});
-			setValue('avatarPath', uploadedPath, {
-				shouldDirty: true,
-				shouldValidate: false,
-			});
-			setAvatarPreview(uploadedUrl);
-			void primeAvatarCache(uploadedUrl);
-			toast.success('Profile picture uploaded successfully!');
+			localPreviewRef.current = URL.createObjectURL(fileToUpload);
+			setAvatarPreview(localPreviewRef.current);
+			toast.success('Profile picture set. It will be saved when you verify your email.');
 			setCropSrc(null); // Close the cropper
 		} catch (err) {
-			toast.error(getApiErrorMessage(err, 'Failed to crop and upload image.'));
+			toast.error(getApiErrorMessage(err, 'Failed to crop the image.'));
 		} finally {
 			setIsAvatarUploading(false);
 		}
@@ -462,6 +463,29 @@ export default function RegisterPage() {
 		toast.success('Account activated! Redirecting...');
 		if (token) {
 			await loginWithToken(token);
+			const pendingAvatar = pendingAvatarRef.current;
+			if (pendingAvatar) {
+				try {
+					const response = await authApi.uploadAvatar(pendingAvatar, token);
+					const avatarData = response?.data || response;
+					if (avatarData?.avatarUrl) {
+						await authApi.updateProfile({
+							avatarUrl: avatarData.avatarUrl,
+							avatarPath: avatarData.avatarPath || null,
+						});
+						await loginWithToken(token); // refresh user with new avatar
+						void primeAvatarCache(avatarData.avatarUrl);
+					}
+					pendingAvatarRef.current = null;
+				} catch (err) {
+					toast.error(
+						getApiErrorMessage(
+							err,
+							'Account created, but the profile picture failed to upload. You can add it from your profile.'
+						)
+					);
+				}
+			}
 		}
 		setTimeout(() => router.push(nextPath), 1200);
 	};

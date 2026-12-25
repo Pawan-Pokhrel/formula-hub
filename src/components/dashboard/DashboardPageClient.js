@@ -64,6 +64,7 @@ import { getCarImage } from '@/utils/f1_images';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import {
@@ -86,6 +87,17 @@ import {
 
 const CARD_HISTORY_LIMIT = 25;
 const LIST_HISTORY_LIMIT = 50;
+
+const DASHBOARD_PAGE_VARIANTS = {
+	initial: { opacity: 0, x: 18, filter: 'blur(14px)' },
+	animate: { opacity: 1, x: 0, filter: 'blur(0px)' },
+	exit: { opacity: 0, x: -14, filter: 'blur(10px)' },
+};
+
+const DASHBOARD_PAGE_TRANSITION = {
+	duration: 0.34,
+	ease: [0.22, 1, 0.36, 1],
+};
 
 const DASHBOARD_ASPECTS = [
 	{
@@ -119,6 +131,23 @@ const DASHBOARD_ASPECTS = [
 		widgets: [],
 	},
 ];
+
+const DASHBOARD_NONCRITICAL_TIMEOUT_MS = 5500;
+const DASHBOARD_CORE_TIMEOUT_MS = 4500;
+
+async function withTimeout(promise, ms, fallbackValue) {
+	let timeoutId;
+	try {
+		return await Promise.race([
+			promise,
+			new Promise((resolve) => {
+				timeoutId = setTimeout(() => resolve(fallbackValue), ms);
+			}),
+		]);
+	} finally {
+		if (timeoutId) clearTimeout(timeoutId);
+	}
+}
 
 const ASPECT_WIDGET_SPANS = {
 	overview: {
@@ -184,22 +213,6 @@ function formatDate(dateString) {
 		day: 'numeric',
 		year: 'numeric',
 	});
-}
-
-function getCountdown(targetDate, targetTime) {
-	const target = parseRaceDateTime(targetDate, targetTime);
-	if (!target) return null;
-
-	const now = new Date();
-	const diff = target.getTime() - now.getTime();
-	if (Number.isNaN(target.getTime()) || diff <= 0) return null;
-
-	const totalHours = Math.floor(diff / (1000 * 60 * 60));
-	const days = Math.floor(totalHours / 24);
-	const hours = totalHours % 24;
-	const minutes = Math.floor((diff / (1000 * 60)) % 60);
-
-	return { days, hours, minutes };
 }
 
 function formatStartTime(targetDate, targetTime) {
@@ -283,7 +296,6 @@ export default function DashboardPage() {
 	});
 	const [historyActionLoading, setHistoryActionLoading] = useState(false);
 	const [historyActionError, setHistoryActionError] = useState('');
-	const hasFetchedDashboardDataRef = useRef(false);
 	const { isAuthenticated, user, token } = useAuth();
 	const historyFetchLimit =
 		activeAspect === 'activities' && activityView === 'list' ?
@@ -291,51 +303,90 @@ export default function DashboardPage() {
 		:	CARD_HISTORY_LIMIT;
 
 	useEffect(() => {
-		if (hasFetchedDashboardDataRef.current) return;
-		hasFetchedDashboardDataRef.current = true;
+		let cancelled = false;
 
 		const fetchDashboardData = async () => {
 			setLoading(true);
 			try {
-				const [
-					next,
-					last,
-					sched,
-					trackSched,
-					drivers,
-					constructors,
-					weekend,
-					news,
-					allSessions,
-				] = await Promise.all([
-					getNextRace().catch(() => null),
-					getLastRace().catch(() => null),
-					getSchedule(currentYear).catch(() => []),
-					getYearSchedule(currentYear).catch(() => []),
-					getDriverStandings(currentYear).catch(() => []),
-					getConstructorStandings(currentYear).catch(() => []),
-					getCurrentWeekendBrief().catch(() => null),
-					getLatestF1News(18).catch(() => []),
-					getTrackSessions().catch(() => []),
+				const [next, last, sched, drivers, constructors] = await Promise.all([
+					withTimeout(
+						getNextRace().catch(() => null),
+						DASHBOARD_CORE_TIMEOUT_MS,
+						null
+					),
+					withTimeout(
+						getLastRace().catch(() => null),
+						DASHBOARD_CORE_TIMEOUT_MS,
+						null
+					),
+					withTimeout(
+						getSchedule(currentYear).catch(() => []),
+						DASHBOARD_CORE_TIMEOUT_MS,
+						[]
+					),
+					withTimeout(
+						getDriverStandings(currentYear).catch(() => []),
+						DASHBOARD_CORE_TIMEOUT_MS,
+						[]
+					),
+					withTimeout(
+						getConstructorStandings(currentYear).catch(() => []),
+						DASHBOARD_CORE_TIMEOUT_MS,
+						[]
+					),
 				]);
 
-				setNextRace(next);
-				setLastRace(last);
-				setSchedule(Array.isArray(sched) ? sched : []);
-				setTrackSchedule(Array.isArray(trackSched) ? trackSched : []);
-				setDriverStandings(Array.isArray(drivers) ? drivers : []);
-				setConstructorStandings(
-					Array.isArray(constructors) ? constructors : []
-				);
-				setWeekendBrief(weekend || null);
-				setF1News(Array.isArray(news) ? news : []);
-				setAllTrackSessions(Array.isArray(allSessions) ? allSessions : []);
+				if (!cancelled) {
+					setNextRace(next);
+					setLastRace(last);
+					setSchedule(Array.isArray(sched) ? sched : []);
+					setDriverStandings(Array.isArray(drivers) ? drivers : []);
+					setConstructorStandings(
+						Array.isArray(constructors) ? constructors : []
+					);
+				}
+
+				const [trackSched, weekend, news, allSessions] = await Promise.all([
+					withTimeout(
+						getYearSchedule(currentYear).catch(() => []),
+						DASHBOARD_NONCRITICAL_TIMEOUT_MS,
+						[]
+					),
+					withTimeout(
+						getCurrentWeekendBrief().catch(() => null),
+						DASHBOARD_NONCRITICAL_TIMEOUT_MS,
+						null
+					),
+					withTimeout(
+						getLatestF1News(18).catch(() => []),
+						DASHBOARD_NONCRITICAL_TIMEOUT_MS,
+						[]
+					),
+					withTimeout(
+						getTrackSessions().catch(() => []),
+						DASHBOARD_NONCRITICAL_TIMEOUT_MS,
+						[]
+					),
+				]);
+
+				if (!cancelled) {
+					setTrackSchedule(Array.isArray(trackSched) ? trackSched : []);
+					setWeekendBrief(weekend || null);
+					setF1News(Array.isArray(news) ? news : []);
+					setAllTrackSessions(Array.isArray(allSessions) ? allSessions : []);
+				}
 			} finally {
-				setLoading(false);
+				if (!cancelled) {
+					setLoading(false);
+				}
 			}
 		};
 
 		fetchDashboardData();
+
+		return () => {
+			cancelled = true;
+		};
 	}, [currentYear]);
 
 	useEffect(() => {
@@ -417,10 +468,6 @@ export default function DashboardPage() {
 			.finally(() => setHistoryLoading(false));
 	}, [isAuthenticated, token, activeAspect, historyFetchLimit]);
 
-	const countdown = useMemo(
-		() => getCountdown(nextRace?.date, nextRace?.time),
-		[nextRace]
-	);
 	const nextRaceStart = useMemo(
 		() => formatStartTime(nextRace?.date, nextRace?.time),
 		[nextRace]
@@ -433,8 +480,7 @@ export default function DashboardPage() {
 		const completed = src.filter((r) => r.is_past).length;
 		const totalRounds = src.length;
 		const dataReady = trackSchedule.filter((r) => r.has_data).length;
-		const upcomingRound = nextRace?.round || '-';
-		const upcomingRoundNum = Number(nextRace?.round) || 0;
+		const remainingRounds = Math.max(0, totalRounds - completed);
 		const leaderPoints = Number(driverStandings[0]?.points || 0);
 		const runnerUpPoints = Number(driverStandings[1]?.points || 0);
 		const titleGap = Math.max(0, leaderPoints - runnerUpPoints);
@@ -453,11 +499,11 @@ export default function DashboardPage() {
 				),
 			},
 			{
-				label: 'Next Round',
-				value: upcomingRound,
+				label: 'Rounds Remaining',
+				value: remainingRounds,
 				icon: FaCalendarAlt,
 				progress: clampPercent(
-					totalRounds > 0 ? (upcomingRoundNum / totalRounds) * 100 : 0
+					totalRounds > 0 ? (remainingRounds / totalRounds) * 100 : 0
 				),
 			},
 			{
@@ -489,7 +535,7 @@ export default function DashboardPage() {
 				progress: clampPercent((qualifyingCount / 20) * 100),
 			},
 		];
-	}, [trackSchedule, schedule, nextRace, driverStandings, weekendBrief]);
+	}, [trackSchedule, schedule, driverStandings, weekendBrief]);
 
 	const upcomingRaces = useMemo(() => {
 		const src = trackSchedule.length > 0 ? trackSchedule : schedule;
@@ -662,8 +708,14 @@ export default function DashboardPage() {
 	);
 	const isLiveRaceWeekend = Boolean(weekendBrief?.is_race_week);
 	const activeWidgetIds = useMemo(() => {
-		if (activeAspect === 'operations' && !isLiveRaceWeekend) {
-			return ['last-race', 'next-race', 'upcoming-sessions'];
+		if (activeAspect === 'operations') {
+			if (!isLiveRaceWeekend) {
+				return ['next-race', 'last-race', 'upcoming-sessions'];
+			}
+			return ['next-race', ...Array.from(new Set(aspectConfig.widgets))].slice(
+				0,
+				4
+			);
 		}
 		if (activeAspect === 'saved') {
 			return ['saved-races'];
@@ -674,9 +726,15 @@ export default function DashboardPage() {
 	const activeSpanMap = useMemo(() => {
 		if (activeAspect === 'operations' && !isLiveRaceWeekend) {
 			return {
+				'next-race': 'md:col-span-2 lg:col-span-12 xl:col-span-12',
 				'last-race': 'md:col-span-2',
-				'next-race': 'md:col-span-1',
-				'upcoming-sessions': 'md:col-span-1',
+				'upcoming-sessions': 'md:col-span-2',
+			};
+		}
+		if (activeAspect === 'operations') {
+			return {
+				...(ASPECT_WIDGET_SPANS.operations || {}),
+				'next-race': 'md:col-span-2 lg:col-span-12 xl:col-span-12',
 			};
 		}
 		if (activeAspect === 'saved') {
@@ -841,8 +899,10 @@ export default function DashboardPage() {
 					<NextRaceWidget
 						nextRace={nextRace}
 						nextRaceStart={nextRaceStart}
-						countdown={countdown}
 						formatDate={formatDate}
+						lastRace={lastRace}
+						schedule={schedule}
+						weekendBrief={weekendBrief}
 					/>
 				);
 			case 'championship-pulse':
@@ -952,9 +1012,10 @@ export default function DashboardPage() {
 
 	if (loading) {
 		return (
-			<div className="relative min-h-screen overflow-hidden bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center px-6 pt-20 text-white md:px-12 lg:px-20">
-				<div className="fixed inset-0 z-0 bg-black/90" />
-				<div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_10%_14%,rgba(239,68,68,0.14),transparent_38%),radial-gradient(circle_at_84%_10%,rgba(39,244,210,0.11),transparent_33%),radial-gradient(circle_at_78%_76%,rgba(255,128,0,0.10),transparent_36%),radial-gradient(circle_at_18%_82%,rgba(54,113,198,0.10),transparent_34%)]" />
+			<div className="dashboard-race-control-bg relative min-h-screen overflow-hidden px-6 pt-20 text-white md:px-12 lg:px-20">
+				<div className="dashboard-carbon-grid fixed inset-0 z-0" />
+				<div className="dashboard-race-aurora fixed inset-0 z-0" />
+				<div className="dashboard-scanlines fixed inset-0 z-0" />
 				<div className="relative z-10 mx-auto w-full max-w-[1760px] space-y-4 animate-fade-in pt-8">
 					<div className="h-12 w-80 animate-pulse rounded-2xl bg-white/8" />
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -979,9 +1040,10 @@ export default function DashboardPage() {
 		const dataReady = seasonOverview.dataReady;
 
 		return (
-			<div className="relative min-h-screen overflow-hidden bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center px-6 pt-20 text-white md:px-12 lg:px-20">
-				<div className="fixed inset-0 z-0 bg-black/90" />
-				<div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_10%_14%,rgba(239,68,68,0.14),transparent_38%),radial-gradient(circle_at_84%_10%,rgba(39,244,210,0.11),transparent_33%),radial-gradient(circle_at_78%_76%,rgba(255,128,0,0.10),transparent_36%),radial-gradient(circle_at_18%_82%,rgba(54,113,198,0.10),transparent_34%)]" />
+			<div className="dashboard-race-control-bg relative min-h-screen overflow-hidden px-6 pt-20 text-white md:px-12 lg:px-20">
+				<div className="dashboard-carbon-grid fixed inset-0 z-0" />
+				<div className="dashboard-race-aurora fixed inset-0 z-0" />
+				<div className="dashboard-scanlines fixed inset-0 z-0" />
 				<div className="relative z-10 mx-auto w-full max-w-[1400px] space-y-6 pb-12 animate-fade-in">
 					<div className="relative overflow-hidden rounded-2xl border border-white/12 bg-black/60 p-7 backdrop-blur-xl md:p-10">
 						<div
@@ -1001,9 +1063,9 @@ export default function DashboardPage() {
 								<span className="text-red-500">Center Awaits</span>
 							</h1>
 							<p className="mt-4 max-w-2xl text-sm leading-7 text-gray-300 md:text-base">
-								Live championship standings, upcoming race countdowns, and
-								personalized driver favorites - all in one place. Sign in to
-								unlock saved track replays, strategy tools, and telemetry
+								Live championship standings, saved race simulations, and
+								personalized driver favorites - all in one command center. Sign
+								in to unlock strategy tools, activity history, and telemetry
 								insights.
 							</p>
 							<div className="mt-7 flex flex-wrap gap-3">
@@ -1146,37 +1208,37 @@ export default function DashboardPage() {
 						<div className="flex flex-col gap-4">
 							<div className="flex-1 rounded-2xl border border-white/10 bg-black/55 p-6 backdrop-blur-xl">
 								<p className="mb-1 text-[11px] font-bold uppercase tracking-[0.24em] text-red-400/80">
-									Next Race
+									Season Readiness
 								</p>
 								<h2 className="mt-2 text-lg font-black text-white">
-									{nextRace?.race_name || nextRace?.event || 'Coming soon'}
+									{completedRounds}/{totalRounds || 0} rounds complete
 								</h2>
-								<p className="mt-1 text-xs text-gray-400">
-									{nextRace?.circuit?.circuit_name || nextRace?.circuit || '-'}
-									{' · '}
-									{nextRace?.country || nextRace?.circuit?.country || 'TBA'}
+								<p className="mt-1 text-xs leading-5 text-gray-400">
+									Track cache, standings, favorites, and recent race context are
+									ready for a cleaner control-room workflow.
 								</p>
-								{countdown && (
-									<div className="mt-4 grid grid-cols-3 gap-2 text-center">
-										{[
-											{ label: 'Days', value: countdown.days },
-											{ label: 'Hrs', value: countdown.hours },
-											{ label: 'Min', value: countdown.minutes },
-										].map((cell) => (
-											<div
-												key={cell.label}
-												className="rounded-xl border border-white/12 bg-black/50 py-3"
-											>
-												<p className="text-2xl font-black tabular-nums">
-													{cell.value}
-												</p>
-												<p className="text-[10px] uppercase tracking-[0.14em] text-gray-400">
-													{cell.label}
-												</p>
-											</div>
-										))}
-									</div>
-								)}
+								<div className="mt-4 grid grid-cols-3 gap-2 text-center">
+									{[
+										{ label: 'Rounds', value: totalRounds || 0 },
+										{ label: 'Cached', value: dataReady },
+										{
+											label: 'Remaining',
+											value: Math.max(0, (totalRounds || 0) - completedRounds),
+										},
+									].map((cell) => (
+										<div
+											key={cell.label}
+											className="rounded-xl border border-white/12 bg-black/50 py-3"
+										>
+											<p className="text-2xl font-black tabular-nums">
+												{cell.value}
+											</p>
+											<p className="text-[10px] uppercase tracking-[0.14em] text-gray-400">
+												{cell.label}
+											</p>
+										</div>
+									))}
+								</div>
 							</div>
 							<Link
 								href="/login?next=/dashboard"
@@ -1194,9 +1256,10 @@ export default function DashboardPage() {
 	}
 
 	return (
-		<div className="relative min-h-screen overflow-hidden bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center px-6 pt-20 text-white md:px-12 lg:px-20">
-			<div className="fixed inset-0 z-0 bg-black/90" />
-			<div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_10%_14%,rgba(239,68,68,0.14),transparent_38%),radial-gradient(circle_at_84%_10%,rgba(39,244,210,0.11),transparent_33%),radial-gradient(circle_at_78%_76%,rgba(255,128,0,0.10),transparent_36%),radial-gradient(circle_at_18%_82%,rgba(54,113,198,0.10),transparent_34%)]" />
+		<div className="dashboard-race-control-bg relative min-h-screen overflow-hidden px-6 pt-20 text-white md:px-12 lg:px-20">
+			<div className="dashboard-carbon-grid fixed inset-0 z-0" />
+			<div className="dashboard-race-aurora fixed inset-0 z-0" />
+			<div className="dashboard-scanlines fixed inset-0 z-0" />
 			<div className="relative z-10 mx-auto w-full max-w-[1700px] space-y-4 pb-12 animate-fade-in">
 				<div className="flex flex-col gap-2 pt-6 md:flex-row md:items-end md:justify-between">
 					<div>
@@ -1438,41 +1501,52 @@ export default function DashboardPage() {
 					})}
 				</div>
 
-				{activeAspect === 'overview' && (
-					<div className="space-y-6">
+				<AnimatePresence
+					mode="wait"
+					initial={false}
+				>
+					{activeAspect === 'overview' && (
+					<motion.div
+						key="overview"
+						layout
+						variants={DASHBOARD_PAGE_VARIANTS}
+						initial="initial"
+						animate="animate"
+						exit="exit"
+						transition={DASHBOARD_PAGE_TRANSITION}
+						className="space-y-6"
+					>
 						<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-							{actionRail.map((action) => {
-								const Icon = action.icon;
+							{actionRail.map((action, index) => {
 								return (
 									<Link
 										key={action.label}
 										href={action.href}
 										prefetch={true}
-										className="group relative overflow-hidden rounded-2xl border border-white/10 bg-black/45 p-3.5 transition-all duration-300 hover:-translate-y-0.5 hover:border-red-500/40 hover:bg-black/62 hover:shadow-lg hover:shadow-red-500/10"
+										className="group relative min-h-[116px] overflow-hidden rounded-lg border border-white/10 bg-[#08090b]/78 p-4 shadow-[0_14px_36px_rgba(0,0,0,0.26),0_1px_0_rgba(255,255,255,0.05)_inset] transition-all duration-300 hover:-translate-y-0.5 hover:border-red-300/25 hover:bg-[#0b0c0f]/88"
 									>
-										<div
-											className="absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-											style={{
-												backgroundImage:
-													'linear-gradient(135deg, rgba(239,68,68,0.14), rgba(0,0,0,0) 60%)',
-											}}
-										/>
-										<div className="relative z-10 flex items-center justify-between gap-3">
-											<div className="inline-flex min-w-0 items-center gap-3">
-												<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-red-400 transition-colors group-hover:border-red-500/30 group-hover:bg-red-500/15 group-hover:text-red-200">
-													<Icon size={16} />
-												</div>
+										<div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-red-300/45 via-white/20 to-transparent" />
+										<div className="relative z-10 flex h-full flex-col justify-between gap-5">
+											<div className="flex items-start justify-between gap-3">
 												<div className="min-w-0">
-													<p className="truncate text-xs font-black uppercase tracking-[0.14em] text-zinc-100 group-hover:text-white">
+													<p className="text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">
+														Command
+													</p>
+													<p className="mt-2 truncate text-base font-black text-white">
 														{action.label}
 													</p>
-													<p className="truncate text-[11px] text-zinc-400 group-hover:text-zinc-300">
-														{action.detail}
-													</p>
 												</div>
+												<span className="font-mono text-[10px] font-black text-zinc-600">
+													0{index + 1}
+												</span>
 											</div>
-											<div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500 transition-colors group-hover:text-red-300">
-												Open <FaArrowRight className="text-[10px]" />
+											<div className="flex items-end justify-between gap-3">
+												<p className="min-w-0 text-sm leading-5 text-zinc-400 group-hover:text-zinc-300">
+													{action.detail}
+												</p>
+												<div className="inline-flex shrink-0 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500 transition-colors group-hover:text-red-200">
+													Open <FaArrowRight className="text-[10px]" />
+												</div>
 											</div>
 										</div>
 									</Link>
@@ -1781,11 +1855,20 @@ export default function DashboardPage() {
 								</Link>
 							</div>
 						}
-					</div>
+					</motion.div>
 				)}
 
 				{activeAspect === 'activities' && (
-					<div className="space-y-6 animate-fade-in">
+					<motion.div
+						key="activities"
+						layout
+						variants={DASHBOARD_PAGE_VARIANTS}
+						initial="initial"
+						animate="animate"
+						exit="exit"
+						transition={DASHBOARD_PAGE_TRANSITION}
+						className="space-y-6"
+					>
 						<div className="flex items-center justify-between">
 							<div>
 								<p className="text-[11px] font-bold uppercase tracking-[0.24em] text-red-400">
@@ -2180,30 +2263,37 @@ export default function DashboardPage() {
 								})}
 							</div>
 						}
-					</div>
+					</motion.div>
 				)}
 
-				<div
-					className={`rounded-2xl border border-white/10 bg-black/25 p-3 backdrop-blur-sm md:p-4 ${
-						activeAspect === 'operations' && !isLiveRaceWeekend ?
-							'min-h-0 overflow-visible'
-						: activeAspect === 'overview' || activeAspect === 'activities' ?
-							'hidden'
-						:	'min-h-[580px] lg:h-[calc(100vh-205px)] lg:min-h-0'
-					}`}
-				>
-					<DashboardShell
-						widgetIds={activeWidgetIds}
-						spanMap={activeSpanMap}
-						layoutMode={
-							activeAspect === 'overview' ? 'overview-manual'
-							: activeAspect === 'operations' && !isLiveRaceWeekend ?
-								'race-ops'
-							:	'grid'
-						}
-						renderWidget={renderWidget}
-					/>
-				</div>
+				{activeAspect !== 'overview' && activeAspect !== 'activities' && (
+					<motion.div
+						key={activeAspect}
+						layout
+						variants={DASHBOARD_PAGE_VARIANTS}
+						initial="initial"
+						animate="animate"
+						exit="exit"
+						transition={DASHBOARD_PAGE_TRANSITION}
+						className={`rounded-[8px] border border-white/10 bg-black/24 p-3 shadow-[0_24px_80px_rgba(0,0,0,0.28)] backdrop-blur-sm md:p-4 ${
+							activeAspect === 'operations' && !isLiveRaceWeekend ?
+								'min-h-0 overflow-visible'
+							:	'min-h-[580px] lg:min-h-0'
+						}`}
+					>
+						<DashboardShell
+							widgetIds={activeWidgetIds}
+							spanMap={activeSpanMap}
+							layoutMode={
+								activeAspect === 'overview' ? 'overview-manual'
+								: activeAspect === 'operations' ? 'race-ops'
+								:	'grid'
+							}
+							renderWidget={renderWidget}
+						/>
+					</motion.div>
+				)}
+				</AnimatePresence>
 
 				{historyDialog.open && (
 					<div

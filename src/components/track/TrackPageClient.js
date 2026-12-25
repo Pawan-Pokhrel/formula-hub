@@ -3,6 +3,26 @@
 import { getTelemetryDriverImage } from '@/components/telemetry/telemetryUiUtils';
 import { logActivity } from '@/lib/api/historyApi';
 import {
+	buildCompoundByLap,
+	buildPitLaneLaps,
+	compoundAt,
+	detectBattleTrains,
+	hasDrs,
+	intervalTrend,
+	isNeutralised,
+	recordIntervals,
+	surname,
+} from '@/lib/track/battles';
+import {
+	buildIncidents,
+	FRESH_SEC,
+	flagText,
+	incidentFeedEvents,
+	stoppedDrivers,
+	visibleIncidents,
+} from '@/lib/track/incidents';
+import TimingTower from './TimingTower';
+import {
 	getOvertakeModelMetadata,
 	getOvertakeProbabilities,
 	getSessionData,
@@ -19,7 +39,6 @@ import {
 	FaChevronLeft,
 	FaCloudRain,
 	FaCompress,
-	FaCrown,
 	FaExchangeAlt,
 	FaExclamationTriangle,
 	FaExpand,
@@ -31,18 +50,13 @@ import {
 	FaPause,
 	FaPlay,
 	FaRedo,
-	FaSkullCrossbones,
 	FaStar,
 	FaStepBackward,
 	FaStepForward,
-	FaStopwatch,
 	FaSun,
-	FaTachometerAlt,
 	FaTimes,
 	FaTint,
-	FaTrophy,
 	FaWind,
-	FaWrench,
 } from 'react-icons/fa';
 
 /* ================================================================== */
@@ -156,6 +170,9 @@ function CustomOvertakeDropdown({
 /* ================================================================== */
 
 /** Format seconds → "MM:SS" */
+/** Gap to the car ahead (s) that counts as a live fight in the opportunities list. */
+const OPPORTUNITY_GAP = 2.0;
+
 function formatTime(sec) {
 	const m = Math.floor(sec / 60);
 	const s = Math.floor(sec % 60);
@@ -168,6 +185,20 @@ function formatLapTime(sec) {
 	const m = Math.floor(sec / 60);
 	const s = sec % 60;
 	return `${m}:${s.toFixed(3).padStart(6, '0')}`;
+}
+
+function selectBattleIndex(trains, pickedDrivers) {
+	if (!pickedDrivers?.length || !trains.length) return 0;
+	let best = 0;
+	let bestOverlap = 0;
+	trains.forEach((train, index) => {
+		const overlap = train.drivers.filter((d) => pickedDrivers.includes(d)).length;
+		if (overlap > bestOverlap) {
+			best = index;
+			bestOverlap = overlap;
+		}
+	});
+	return best;
 }
 
 function formatGapValue(
@@ -261,60 +292,6 @@ function buildGridBoard(drivers) {
 function getTimingSampleIndex(timeSec, maxIndex) {
 	if (!Number.isFinite(timeSec) || maxIndex <= 0) return 0;
 	return Math.max(0, Math.min(Math.floor(timeSec), maxIndex));
-}
-
-/** Get best lap time for a driver up to a given lap */
-function getBestLapTime(lapTimes, abbr, upToLap) {
-	if (!lapTimes?.[abbr]) return null;
-	let best = Infinity;
-	for (let l = 1; l <= upToLap; l++) {
-		const t = lapTimes[abbr][String(l)];
-		if (t != null && t < best) best = t;
-	}
-	return best === Infinity ? null : best;
-}
-
-/** Get the last lap time for a driver */
-function getLastLapTime(lapTimes, abbr, currentLap) {
-	if (!lapTimes?.[abbr]) return null;
-	// Try current lap first, then previous
-	for (let l = currentLap; l >= Math.max(1, currentLap - 1); l--) {
-		const t = lapTimes[abbr][String(l)];
-		if (t != null) return t;
-	}
-	return null;
-}
-
-/**
- * Compute the gap between a driver and the driver ahead in the race order.
- * Uses cumulative lap times to approximate gaps.
- */
-function computeGapToAhead(lapTimes, board, driverIdx, currentLap) {
-	if (!lapTimes || driverIdx <= 0 || !board) return null;
-	const driver = board[driverIdx];
-	const ahead = board[driverIdx - 1];
-	if (!driver || !ahead || !driver.active || !ahead.active) return null;
-
-	const driverTimes = lapTimes[driver.abbr];
-	const aheadTimes = lapTimes[ahead.abbr];
-	if (!driverTimes || !aheadTimes) return null;
-
-	// Sum lap times up to current lap for both drivers
-	let driverTotal = 0,
-		aheadTotal = 0;
-	let validLaps = 0;
-	for (let l = 1; l <= currentLap; l++) {
-		const dt = driverTimes[String(l)];
-		const at = aheadTimes[String(l)];
-		if (dt != null && at != null) {
-			driverTotal += dt;
-			aheadTotal += at;
-			validLaps++;
-		}
-	}
-	if (validLaps === 0) return null;
-	const gap = driverTotal - aheadTotal;
-	return gap;
 }
 
 /**
@@ -460,8 +437,11 @@ function precomputeRaceInsights(data) {
 	// 6. DNF/DSQ milestones
 	for (const [abbr, drvInfo] of Object.entries(drivers)) {
 		if (drvInfo.status === 'DNF' || drvInfo.status === 'DSQ') {
-			const t = drvInfo.retired_at_sec ?? 0;
-			const lap = drvInfo.laps_completed ?? getCurrentLap(lap_starts || [], t);
+			const t = getRetirementTime(drvInfo, lap_starts) ?? 0;
+			const completedLaps = Number(drvInfo.laps_completed);
+			const lap = Number.isFinite(completedLaps) ?
+				completedLaps
+			:	getCurrentLap(lap_starts || [], t);
 			events.push({
 				type: 'retirement',
 				lap,
@@ -564,6 +544,22 @@ function getCurrentLap(lapStarts, timeSec) {
 		else hi = mid - 1;
 	}
 	return Math.max(1, lo);
+}
+
+function getRetirementTime(driverInfo, lapStarts) {
+	const explicitTime = Number(driverInfo?.retired_at_sec);
+	if (
+		driverInfo?.retired_at_sec != null &&
+		Number.isFinite(explicitTime)
+	) {
+		return explicitTime;
+	}
+
+	const completedLaps = Number(driverInfo?.laps_completed);
+	if (Number.isFinite(completedLaps) && completedLaps > 0) {
+		return Number(lapStarts?.[Math.floor(completedLaps)] ?? completedLaps * 90);
+	}
+	return null;
 }
 
 /** Year range for the selector */
@@ -839,8 +835,9 @@ function precomputeRacePositions(data) {
 
 	const retiredAtSecond = {};
 	for (const [abbr, drvInfo] of Object.entries(drivers)) {
-		if (drvInfo.retired_at_sec != null) {
-			retiredAtSecond[abbr] = Math.floor(Number(drvInfo.retired_at_sec));
+		const retiredAt = getRetirementTime(drvInfo, lap_starts);
+		if (retiredAt != null) {
+			retiredAtSecond[abbr] = Math.floor(retiredAt);
 		}
 	}
 
@@ -1125,56 +1122,242 @@ function drawFlagZones(ctx, w, h, trackX, trackY, activeFlags) {
  * Draw DNF markers on the track where drivers retired.
  * Shows a small X with the driver abbreviation.
  */
-function drawDNFMarkers(ctx, w, h, data, timeSec) {
-	const { drivers, positions, info } = data;
-	const sr = info.sample_rate || 1;
+const INCIDENT_LABEL = {
+	retired: 'RETIRED',
+	retired_pits: 'OUT IN PITS',
+	stopped: 'STOPPED',
+};
 
-	for (const [abbr, drvInfo] of Object.entries(drivers)) {
-		if (drvInfo.status !== 'DNF' && drvInfo.status !== 'DSQ') continue;
-		if (drvInfo.retired_at_sec == null) continue;
-		// Only show marker after the driver has retired
-		if (timeSec < drvInfo.retired_at_sec) continue;
+function truncateText(ctx, text, maxWidth) {
+	if (ctx.measureText(text).width <= maxWidth) return text;
+	let out = text;
+	while (out.length > 1 && ctx.measureText(`${out}…`).width > maxWidth) {
+		out = out.slice(0, -1);
+	}
+	return `${out}…`;
+}
 
-		const pos = positions[abbr];
-		if (!pos?.x) continue;
+/** Broadcast-style card next to an incident marker. */
+function drawIncidentCallout(ctx, cw, ch, { inc, px, py, info, t }) {
+	const W = 206;
+	const H = 64;
+	const stopped = inc.kind === 'stopped';
+	const accent = stopped ? '#f59e0b' : '#ef4444';
 
-		const idx = Math.min(
-			Math.floor(drvInfo.retired_at_sec * sr),
-			pos.x.length - 1
-		);
-		const px = pos.x[idx] * w;
-		const py = (1 - pos.y[idx]) * h;
-		const color = drvInfo.color || '#ff4444';
+	// Open towards the middle of the map, away from the side panels
+	let bx = px > cw * 0.55 ? px - 24 - W : px + 24;
+	let by = py - H - 20;
+	if (bx + W > cw - 8) bx = px - 24 - W;
+	if (by < 8) by = py + 20;
+	bx = Math.max(8, Math.min(cw - W - 8, bx));
+	by = Math.max(8, Math.min(ch - H - 8, by));
+
+	ctx.save();
+	// leader line
+	const anchorX = bx > px ? bx : bx + W;
+	const anchorY = Math.max(by + 8, Math.min(by + H - 8, py));
+	ctx.strokeStyle = accent;
+	ctx.lineWidth = 1.5;
+	ctx.beginPath();
+	ctx.moveTo(px, py);
+	ctx.lineTo(anchorX, anchorY);
+	ctx.stroke();
+
+	// card
+	ctx.shadowColor = 'rgba(0,0,0,0.6)';
+	ctx.shadowBlur = 16;
+	ctx.beginPath();
+	if (ctx.roundRect) ctx.roundRect(bx, by, W, H, 4);
+	else ctx.rect(bx, by, W, H);
+	ctx.fillStyle = 'rgba(8, 8, 10, 0.94)';
+	ctx.fill();
+	ctx.shadowBlur = 0;
+	ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+	ctx.lineWidth = 1;
+	ctx.stroke();
+
+	// team colour bar
+	ctx.fillStyle = info.color || '#888';
+	ctx.fillRect(bx, by, 4, H);
+
+	// status tag + lap
+	ctx.font = '900 9px Inter, system-ui, sans-serif';
+	ctx.textBaseline = 'middle';
+	const tag = INCIDENT_LABEL[inc.kind] || 'INCIDENT';
+	const tagW = ctx.measureText(tag).width + 10;
+	ctx.fillStyle = accent;
+	ctx.fillRect(bx + 12, by + 8, tagW, 14);
+	ctx.fillStyle = stopped ? '#000' : '#fff';
+	ctx.textAlign = 'left';
+	ctx.fillText(tag, bx + 17, by + 15.5);
+	ctx.fillStyle = '#9ca3af';
+	ctx.textAlign = 'right';
+	ctx.fillText(`LAP ${inc.lap}`, bx + W - 10, by + 15.5);
+
+	// driver name + position
+	ctx.font = '900 14px Inter, system-ui, sans-serif';
+	ctx.fillStyle = '#fff';
+	ctx.textAlign = 'left';
+	const posText = inc.position ? `P${inc.position}` : '';
+	ctx.fillText(
+		truncateText(ctx, surname(info.full_name, inc.abbr), W - 70),
+		bx + 12,
+		by + 34
+	);
+	if (posText) {
+		ctx.font = '800 11px Inter, system-ui, sans-serif';
+		ctx.fillStyle = '#d1d5db';
+		ctx.textAlign = 'right';
+		ctx.fillText(`RAN ${posText}`, bx + W - 10, by + 34);
+	}
+
+	// detail line
+	const detail =
+		stopped ?
+			[
+				`Stationary ${Math.max(0, Math.round(Math.min(t, inc.end) - inc.start))}s`,
+				flagText(inc.flag),
+			]
+		:	[inc.reason, flagText(inc.flag), info.team];
+	ctx.font = '600 10px Inter, system-ui, sans-serif';
+	ctx.fillStyle = '#9ca3af';
+	ctx.textAlign = 'left';
+	ctx.fillText(
+		truncateText(ctx, detail.filter(Boolean).join(' · '), W - 22),
+		bx + 12,
+		by + 52
+	);
+	ctx.restore();
+}
+
+/**
+ * Where cars retired or stopped. Small markers always; a pulsing ring and a
+ * card for the selected driver and for a few seconds after it happens.
+ * Draws in canvas pixels and returns click targets.
+ */
+function drawIncidents(ctx, cw, ch, view, incidents, t, selectedDriver, drivers) {
+	const hits = [];
+	const callouts = [];
+	const now = performance.now();
+
+	for (const inc of visibleIncidents(incidents, t)) {
+		const px = inc.x * view.size + view.ox;
+		const py = (1 - inc.y) * view.size + view.oy;
+		const info = drivers?.[inc.abbr] || {};
+		const isSel = selectedDriver === inc.abbr;
+		const fresh = t - inc.start < FRESH_SEC;
+		const stopped = inc.kind === 'stopped';
+		const accent = stopped ? '#f59e0b' : '#ef4444';
+		const baseAlpha = selectedDriver && !isSel ? 0.35 : 1;
 
 		ctx.save();
-		ctx.globalAlpha = 0.7;
+		if (isSel || fresh || stopped) {
+			const phase = (now % 1400) / 1400;
+			ctx.globalAlpha = baseAlpha * (1 - phase) * 0.9;
+			ctx.strokeStyle = accent;
+			ctx.lineWidth = 2;
+			ctx.beginPath();
+			ctx.arc(px, py, 10 + phase * 18, 0, Math.PI * 2);
+			ctx.stroke();
+		}
+		ctx.globalAlpha = baseAlpha;
 
-		// Red X marker
-		const sz = 6;
-		ctx.strokeStyle = '#ef4444';
-		ctx.lineWidth = 2.5;
-		ctx.lineCap = 'round';
-		ctx.beginPath();
-		ctx.moveTo(px - sz, py - sz);
-		ctx.lineTo(px + sz, py + sz);
-		ctx.moveTo(px + sz, py - sz);
-		ctx.lineTo(px - sz, py + sz);
-		ctx.stroke();
+		if (stopped) {
+			// the car itself is still drawn: ring it
+			ctx.strokeStyle = accent;
+			ctx.lineWidth = 2;
+			ctx.beginPath();
+			ctx.arc(px, py, 11, 0, Math.PI * 2);
+			ctx.stroke();
+		} else {
+			const r = isSel ? 9 : 7;
+			ctx.beginPath();
+			ctx.arc(px, py, r, 0, Math.PI * 2);
+			ctx.fillStyle = '#0a0a0c';
+			ctx.fill();
+			ctx.strokeStyle = info.color || '#888';
+			ctx.lineWidth = 2;
+			ctx.stroke();
 
-		// Small label
-		ctx.font = 'bold 8px Inter, system-ui, sans-serif';
-		ctx.fillStyle = '#ef4444';
-		ctx.textAlign = 'center';
-		ctx.textBaseline = 'bottom';
-		ctx.fillText(abbr, px, py - sz - 3);
+			const s = r * 0.45;
+			ctx.strokeStyle = accent;
+			ctx.lineWidth = 2;
+			ctx.lineCap = 'round';
+			ctx.beginPath();
+			ctx.moveTo(px - s, py - s);
+			ctx.lineTo(px + s, py + s);
+			ctx.moveTo(px + s, py - s);
+			ctx.lineTo(px - s, py + s);
+			ctx.stroke();
 
+			if (!isSel && !fresh) {
+				ctx.font = '800 9px Inter, system-ui, sans-serif';
+				ctx.fillStyle = 'rgba(248, 113, 113, 0.9)';
+				ctx.textAlign = 'center';
+				ctx.textBaseline = 'top';
+				ctx.fillText(inc.abbr, px, py + r + 3);
+			}
+		}
 		ctx.restore();
+
+		hits.push({ abbr: inc.abbr, px, py, r: 14 });
+		if (isSel || fresh) callouts.push({ inc, px, py, info, t });
 	}
+
+	for (const callout of callouts) drawIncidentCallout(ctx, cw, ch, callout);
+	return hits;
 }
 
 /* ================================================================== */
 /*  Canvas drawing helpers                                              */
 /* ================================================================== */
+
+/**
+ * Fit the track outline into the free part of the canvas, keeping its real
+ * shape. Returns a square drawing size and an offset: the draw helpers map
+ * normalised x/y onto that square, the canvas is translated by the offset.
+ */
+function fitTrackView(trackX, trackY, cw, ch, insets) {
+	let minX = Infinity;
+	let maxX = -Infinity;
+	let minY = Infinity;
+	let maxY = -Infinity;
+	for (let i = 0; i < trackX.length; i++) {
+		if (trackX[i] < minX) minX = trackX[i];
+		if (trackX[i] > maxX) maxX = trackX[i];
+		if (trackY[i] < minY) minY = trackY[i];
+		if (trackY[i] > maxY) maxY = trackY[i];
+	}
+	if (!Number.isFinite(minX) || !Number.isFinite(minY)) {
+		return { size: Math.min(cw, ch), ox: 0, oy: 0 };
+	}
+	const wide = cw >= 760;
+	const left = wide ? insets.left : 16;
+	const right = wide ? insets.right : 16;
+	const top = insets.top;
+	const bottom = insets.bottom;
+	const availW = Math.max(80, cw - left - right);
+	const availH = Math.max(80, ch - top - bottom);
+	const spanX = Math.max(1e-6, maxX - minX);
+	const spanY = Math.max(1e-6, maxY - minY);
+	const size = Math.min(availW / spanX, availH / spanY);
+	return {
+		size,
+		ox: left + (availW - spanX * size) / 2 - minX * size,
+		oy: top + (availH - spanY * size) / 2 - (1 - maxY) * size,
+	};
+}
+
+/** True for light hex colours (e.g. a white team colour) that need dark text. */
+function isLightColor(hex) {
+	const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+	if (!m) return false;
+	const n = parseInt(m[1], 16);
+	const r = (n >> 16) & 255;
+	const g = (n >> 8) & 255;
+	const b = n & 255;
+	return 0.299 * r + 0.587 * g + 0.114 * b > 186;
+}
 
 function drawTrack(ctx, w, h, trackX, trackY) {
 	if (trackX.length < 2) return;
@@ -1271,10 +1454,7 @@ function drawDrivers(
 	const leaderAbbr = currentBoard?.[0]?.abbr;
 
 	const hasSelection = !!selectedDriver;
-	const battleDriverSet =
-		activeBattle ?
-			new Set([activeBattle.attacker, activeBattle.target])
-		:	new Set();
+	const battleDriverSet = new Set(activeBattle?.drivers || []);
 	const renderedCoords = {};
 
 	const ordered = Object.keys(drivers)
@@ -1301,7 +1481,8 @@ function drawDrivers(
 		if (i >= pos.x.length - 1) continue;
 
 		// Check if this driver has retired
-		const isRetired = info.retired_at_sec != null && t > info.retired_at_sec;
+		const retiredAt = getRetirementTime(info, data.lap_starts);
+		const isRetired = retiredAt != null && t > retiredAt;
 		if (isRetired) continue; // DNF drivers hidden after retirement (marked by X)
 
 		const px = (pos.x[i] + (pos.x[i + 1] - pos.x[i]) * frac) * w;
@@ -1430,7 +1611,7 @@ function drawDrivers(
 		ctx.lineWidth = 0.5;
 		ctx.stroke();
 
-		ctx.fillStyle = isLeader ? '#000' : '#fff';
+		ctx.fillStyle = isLeader || isLightColor(pillColor) ? '#000' : '#fff';
 		ctx.textAlign = 'center';
 		ctx.textBaseline = 'middle';
 		ctx.fillText(posLabel, px, pillY + pillH / 2);
@@ -1439,25 +1620,24 @@ function drawDrivers(
 			drawLeaderCrownBadge(ctx, px, py, dotR, w);
 		}
 
-		if (isBattleDriver) {
-			renderedCoords[abbr] = { px, py };
-		}
+		renderedCoords[abbr] = { px, py };
 
 		ctx.restore(); // globalAlpha
 	}
 
 	if (activeBattle) {
-		const attackerCoords = renderedCoords[activeBattle.attacker];
-		const targetCoords = renderedCoords[activeBattle.target];
-		if (attackerCoords && targetCoords) {
-			const midX = (attackerCoords.px + targetCoords.px) / 2;
-			const midY = (attackerCoords.py + targetCoords.py) / 2 - 22;
+		const chain = (activeBattle.drivers || [])
+			.map((abbr) => renderedCoords[abbr])
+			.filter(Boolean);
+		if (chain.length >= 2) {
+			const midX = chain.reduce((sum, c) => sum + c.px, 0) / chain.length;
+			const midY = Math.min(...chain.map((c) => c.py)) - 22;
 			const label = `BATTLE P${activeBattle.position}`;
 
 			ctx.save();
 			ctx.beginPath();
-			ctx.moveTo(targetCoords.px, targetCoords.py);
-			ctx.lineTo(attackerCoords.px, attackerCoords.py);
+			ctx.moveTo(chain[0].px, chain[0].py);
+			for (const c of chain.slice(1)) ctx.lineTo(c.px, c.py);
 			ctx.strokeStyle = 'rgba(251, 113, 133, 0.8)';
 			ctx.lineWidth = 2;
 			ctx.setLineDash([6, 5]);
@@ -1490,13 +1670,14 @@ function drawDrivers(
 			ctx.restore();
 		}
 	}
+
+	return renderedCoords;
 }
 
 /* ================================================================== */
 /*  Page Component                                                      */
 /* ================================================================== */
 
-const ROW_H = 40; // Compact F1 broadcast-style tower rows
 const SPEEDS = [1, 2, 5, 10, 20, 50];
 
 export default function TrackPage() {
@@ -1546,9 +1727,21 @@ export default function TrackPage() {
 	const [overtakeTarget, setOvertakeTarget] = useState('');
 	const [openDriverPicker, setOpenDriverPicker] = useState(null);
 	const [showBattleHUD, setShowBattleHUD] = useState(true);
-	const [battleHUDPos, setBattleHUDPos] = useState({ x: 50, y: 12 }); // % percentage coordinates
+	const [battleHUDPos, setBattleHUDPos] = useState({ x: 1, y: 2 }); // % of the stage, top-left corner of the tower
+	const [gapMode, setGapMode] = useState('interval');
+	const [battleState, setBattleState] = useState({
+		trains: [],
+		links: new Set(),
+		history: {},
+		lastSecond: null,
+		board: null,
+		neutralised: false,
+	});
+	const [selectedBattleDrivers, setSelectedBattleDrivers] = useState(null);
 	const [isDraggingHUD, setIsDraggingHUD] = useState(false);
-	const dragHUDOffset = useRef({ x: 0, y: 0 });
+	const dragHUDOffset = useRef({ x: 0, y: 0, w: 0, h: 0 });
+	const stageRef = useRef(null);
+	const towerLayoutRef = useRef({ show: true, x: 1, feed: true });
 
 	/* ── refs ── */
 	const canvasRef = useRef(null);
@@ -1569,6 +1762,8 @@ export default function TrackPage() {
 	const racePositionsRef = useRef(null);
 	const selectedDriverRef = useRef(null);
 	const boardRef = useRef(null);
+	const incidentsRef = useRef([]);
+	const hitTargetsRef = useRef([]);
 	const activeFlagsRef = useRef([]);
 	const activeBattleRef = useRef(null);
 
@@ -1664,6 +1859,27 @@ export default function TrackPage() {
 		return precomputeRacePositions(sessionData);
 	}, [sessionData]);
 
+	/* ── Retirements and stopped cars, with the place they were running ── */
+	const incidents = useMemo(() => {
+		if (!sessionData) return [];
+		return buildIncidents(sessionData, {
+			retirementTime: getRetirementTime,
+			lapAt: getCurrentLap,
+		}).map((inc) => {
+			const board =
+				racePositions?.[
+					getTimingSampleIndex(inc.start - 3, (racePositions?.length || 1) - 1)
+				];
+			return {
+				...inc,
+				position: board?.find((entry) => entry.abbr === inc.abbr)?.position ?? null,
+			};
+		});
+	}, [racePositions, sessionData]);
+	useEffect(() => {
+		incidentsRef.current = incidents;
+	}, [incidents]);
+
 	useEffect(() => {
 		racePositionsRef.current = racePositions;
 	}, [racePositions]);
@@ -1699,8 +1915,17 @@ export default function TrackPage() {
 	/* ── Pre-compute race insights/events ── */
 	const raceInsights = useMemo(() => {
 		if (!sessionData) return [];
-		return precomputeRaceInsights(sessionData);
-	}, [sessionData]);
+		const base = precomputeRaceInsights(sessionData).filter(
+			(evt) =>
+				!(
+					evt.type === 'retirement' &&
+					sessionData.drivers?.[evt.abbr]?.status === 'DNF'
+				)
+		);
+		return [...base, ...incidentFeedEvents(incidents, sessionData.drivers)].sort(
+			(a, b) => (a.time_sec ?? 0) - (b.time_sec ?? 0)
+		);
+	}, [incidents, sessionData]);
 
 	/* ── Current weather at playback time ── */
 	const currentWeather = useMemo(() => {
@@ -1897,13 +2122,24 @@ export default function TrackPage() {
 			ctx.fillStyle = '#0a0a0a';
 			ctx.fillRect(0, 0, cw, ch);
 
-			drawTrack(ctx, cw, ch, d.track.x, d.track.y);
-			drawFlagZones(ctx, cw, ch, d.track.x, d.track.y, activeFlagsRef.current);
-			drawDNFMarkers(ctx, cw, ch, d, timeRef.current);
-			drawDrivers(
+			// Leave room for the floating tower, title bar and playback bar
+			const tower = towerLayoutRef.current;
+			const towerLeft = (tower.x / 100) * cw;
+			const insets = { left: 24, right: 24, top: 64, bottom: 104 };
+			if (tower.show && tower.x < 50) insets.left = towerLeft + 244 + 24;
+			else if (tower.show) insets.right = cw - towerLeft + 24;
+			if (tower.feed && cw >= 1100) insets.right = Math.max(insets.right, 288 + 36);
+			const view = fitTrackView(d.track.x, d.track.y, cw, ch, insets);
+			const vs = view.size;
+
+			ctx.save();
+			ctx.translate(view.ox, view.oy);
+			drawTrack(ctx, vs, vs, d.track.x, d.track.y);
+			drawFlagZones(ctx, vs, vs, d.track.x, d.track.y, activeFlagsRef.current);
+			const carCoords = drawDrivers(
 				ctx,
-				cw,
-				ch,
+				vs,
+				vs,
 				d,
 				timeRef.current,
 				selectedDriverRef.current,
@@ -1912,6 +2148,27 @@ export default function TrackPage() {
 				shouldShowLeaderCrown(activeFlagsRef.current),
 				activeBattleRef.current
 			);
+			ctx.restore();
+
+			const incidentHits = drawIncidents(
+				ctx,
+				cw,
+				ch,
+				view,
+				incidentsRef.current,
+				timeRef.current,
+				selectedDriverRef.current,
+				d.drivers
+			);
+			hitTargetsRef.current = [
+				...Object.entries(carCoords || {}).map(([abbr, c]) => ({
+					abbr,
+					px: c.px + view.ox,
+					py: c.py + view.oy,
+					r: 12,
+				})),
+				...incidentHits,
+			];
 
 			animRef.current = requestAnimationFrame(frame);
 		};
@@ -1976,6 +2233,34 @@ export default function TrackPage() {
 		setSelectedDriver((prev) => (prev === abbr ? null : abbr));
 	}, []);
 
+	/** The car or incident marker under the pointer on the map, if any. */
+	const hitTestCanvas = useCallback((e) => {
+		const canvas = canvasRef.current;
+		if (!canvas) return null;
+		const rect = canvas.getBoundingClientRect();
+		const x = e.clientX - rect.left;
+		const y = e.clientY - rect.top;
+		let best = null;
+		let bestDist = Infinity;
+		for (const target of hitTargetsRef.current) {
+			const dist = Math.hypot(target.px - x, target.py - y);
+			if (dist <= target.r && dist < bestDist) {
+				best = target;
+				bestDist = dist;
+			}
+		}
+		return best;
+	}, []);
+
+	const handleCanvasClick = useCallback(
+		(e) => {
+			const hit = hitTestCanvas(e);
+			if (hit) handleDriverClick(hit.abbr);
+			else setSelectedDriver(null);
+		},
+		[handleDriverClick, hitTestCanvas]
+	);
+
 	const toggleReplayFullscreen = useCallback(async () => {
 		const shell = replayShellRef.current;
 		if (!shell) return;
@@ -2028,6 +2313,8 @@ export default function TrackPage() {
 		dragHUDOffset.current = {
 			x: e.clientX - rect.left,
 			y: e.clientY - rect.top,
+			w: rect.width,
+			h: rect.height,
 		};
 		setIsDraggingHUD(true);
 	}, []);
@@ -2036,20 +2323,18 @@ export default function TrackPage() {
 		if (!isDraggingHUD) return;
 
 		const handleMouseMove = (e) => {
-			const container = replayShellRef.current;
+			const container = stageRef.current;
 			if (!container) return;
 
 			const rect = container.getBoundingClientRect();
-			let x =
-				((e.clientX - rect.left - dragHUDOffset.current.x + rect.width * 0) /
-					rect.width) *
-				100;
-			let y =
-				((e.clientY - rect.top - dragHUDOffset.current.y) / rect.height) * 100;
+			const drag = dragHUDOffset.current;
+			let x = ((e.clientX - rect.left - drag.x) / rect.width) * 100;
+			let y = ((e.clientY - rect.top - drag.y) / rect.height) * 100;
 
-			// Clamp bounds
-			x = Math.max(5, Math.min(95, x));
-			y = Math.max(5, Math.min(95, y));
+			// Keep the whole tower width and at least its header on the stage
+			const maxX = Math.max(0, ((rect.width - drag.w) / rect.width) * 100);
+			x = Math.max(0, Math.min(maxX, x));
+			y = Math.max(0, Math.min(60, y));
 
 			setBattleHUDPos({ x, y });
 		};
@@ -2094,65 +2379,97 @@ export default function TrackPage() {
 		() => getVisibleFastestLap(sessionData, playbackSecond),
 		[playbackSecond, sessionData]
 	);
-	const isNeutralizedRaceState =
-		!isPreRaceState &&
-		activeFlags.some((flag) =>
-			['Yellow', 'DoubleYellow', 'SC', 'VSC', 'Red'].includes(flag.type)
-		);
 
-	const adjacentBattles = useMemo(() => {
-		if (!currentBoard?.length || completedLaps < 1 || isNeutralizedRaceState)
-			return [];
-		const pairs = [];
-
-		for (let idx = 1; idx < currentBoard.length; idx++) {
-			const attacker = currentBoard[idx];
-			const target = currentBoard[idx - 1];
-			if (
-				!isRaceOrderEntryActive(attacker) ||
-				!isRaceOrderEntryActive(target)
-			) {
-				continue;
-			}
-
-			const gap =
-				attacker.gapAhead ??
-				computeGapToAhead(sessionData?.lap_times, currentBoard, idx, lapNum);
-			if (gap == null || !Number.isFinite(Number(gap))) continue;
-
-			pairs.push({
-				attacker: attacker.abbr,
-				target: target.abbr,
-				attackerPosition: attacker.position,
-				targetPosition: target.position,
-				position: target.position,
-				gap: Number(gap),
-				intensity: Number(gap) <= 0.3 ? 'intense' : 'tracking',
-			});
-		}
-
-		return pairs.sort((a, b) => a.gap - b.gap);
-	}, [
-		completedLaps,
-		currentBoard,
-		isNeutralizedRaceState,
-		lapNum,
-		sessionData,
-	]);
-
-	const activeBattle = useMemo(
-		() => adjacentBattles.find((pair) => pair.gap <= 1.2) || null,
-		[adjacentBattles]
+	const pitLaneLaps = useMemo(
+		() => buildPitLaneLaps(sessionData?.strategy_driver_laps),
+		[sessionData]
 	);
+	const compoundByLap = useMemo(
+		() => buildCompoundByLap(sessionData?.strategy_driver_laps),
+		[sessionData]
+	);
+	const battleNeutralised = !isPreRaceState && isNeutralised(activeFlags);
+	const battleSecond = Math.floor(playbackSecond);
+
+	// Battles are recomputed whenever the board changes (once per replay
+	// second). The previous links give hysteresis and the interval history
+	// gives the closing/opening trend; a seek starts both afresh. State is
+	// derived during render (React's "adjust state when inputs change").
+	if (
+		battleState.board !== currentBoard ||
+		battleState.neutralised !== battleNeutralised
+	) {
+		const prev = battleState;
+		const seeked =
+			prev.lastSecond == null ||
+			battleSecond < prev.lastSecond ||
+			battleSecond - prev.lastSecond > 10;
+		const history = recordIntervals(
+			seeked ? {} : prev.history,
+			currentBoard,
+			battleSecond
+		);
+		const { trains, links } =
+			completedLaps < 1 ?
+				{ trains: [], links: new Set() }
+			:	detectBattleTrains(currentBoard, {
+					lap: lapNum,
+					previousLinks: seeked ? new Set() : prev.links,
+					pitLaneLaps,
+					neutralised: battleNeutralised,
+				});
+		setBattleState({
+			trains,
+			links,
+			history,
+			lastSecond: battleSecond,
+			board: currentBoard,
+			neutralised: battleNeutralised,
+		});
+	}
+
+	const battleTrains = battleState.trains;
+	// The battle picked with the arrows is followed while cars join or leave
+	// it: keep the train sharing the most drivers with the picked one.
+	const activeBattleIndex = selectBattleIndex(battleTrains, selectedBattleDrivers);
+	const activeBattle = battleTrains[activeBattleIndex] || null;
+	const cycleBattle = (step) => {
+		if (!battleTrains.length) return;
+		const next =
+			(activeBattleIndex + step + battleTrains.length) % battleTrains.length;
+		setSelectedBattleDrivers(battleTrains[next].drivers);
+	};
 
 	useEffect(() => {
 		activeBattleRef.current = activeBattle;
 	}, [activeBattle]);
 
-	const battleDrivers = useMemo(() => {
-		if (!activeBattle) return new Set();
-		return new Set([activeBattle.attacker, activeBattle.target]);
-	}, [activeBattle]);
+	const hasInsights = visibleInsights.length > 0;
+	useEffect(() => {
+		towerLayoutRef.current = {
+			show: showTimingTower,
+			x: battleHUDPos.x,
+			feed: showRaceInsights && hasInsights,
+		};
+	}, [battleHUDPos.x, hasInsights, showRaceInsights, showTimingTower]);
+
+	// Pit-lane windows from the pit stop list: [entry, exit] on the race clock
+	const pitWindows = useMemo(() => {
+		const windows = {};
+		for (const stop of sessionData?.pit_stops || []) {
+			const start = Number(stop?.time_sec);
+			if (!stop?.abbr || !Number.isFinite(start)) continue;
+			const duration = Number(stop.duration_sec);
+			const end = start + (Number.isFinite(duration) && duration > 0 ? duration : 25);
+			(windows[stop.abbr] ||= []).push([start, end]);
+		}
+		return windows;
+	}, [sessionData]);
+	const stoppedNow = stoppedDrivers(incidents, playbackSecond);
+	const isInPit = (abbr) =>
+		(pitWindows[abbr] || []).some(
+			([start, end]) => playbackSecond >= start && playbackSecond <= end
+		);
 
 	const activeRaceDriverCodes = useMemo(() => {
 		const codes = new Set();
@@ -2284,22 +2601,43 @@ export default function TrackPage() {
 	]);
 
 	const selectedOvertakePair = overtakeData?.selected_pair || null;
+	// Only real wheel-to-wheel fights: a car within OPPORTUNITY_GAP of the car
+	// directly ahead, both racing (not in the pit lane). Pit-cycle "overtakes"
+	// of a car that is about to stop are left out.
 	const topOvertakePairs = useMemo(() => {
-		const pairs = Array.isArray(overtakeData?.pairs) ? overtakeData.pairs : [];
-		const activePairs = pairs.filter(
-			(pair) =>
-				activeRaceDriverCodes.has(pair.attacker_driver) &&
-				activeRaceDriverCodes.has(pair.target_driver)
-		);
-		const immediateBattles = activePairs.filter(
-			(pair) =>
-				Number(pair.cars_between || 0) === 0 &&
-				Number(pair.attacker_gap_ahead ?? Infinity) <= 1.5
-		);
-		return immediateBattles.length > 0 ? immediateBattles : activePairs;
-	}, [activeRaceDriverCodes, overtakeData]);
+		const source =
+			Array.isArray(overtakeData?.adjacent_pairs) ?
+				overtakeData.adjacent_pairs
+			:	overtakeData?.pairs || [];
+		const inPitNow = (abbr) =>
+			(pitWindows[abbr] || []).some(
+				([start, end]) => playbackSecond >= start - 2 && playbackSecond <= end
+			);
+		return source
+			.filter(
+				(pair) =>
+					activeRaceDriverCodes.has(pair.attacker_driver) &&
+					activeRaceDriverCodes.has(pair.target_driver) &&
+					Number(pair.cars_between || 0) === 0 &&
+					Number(pair.attacker_gap_ahead ?? Infinity) <= OPPORTUNITY_GAP &&
+					!inPitNow(pair.attacker_driver) &&
+					!inPitNow(pair.target_driver)
+			)
+			.sort((a, b) => Number(b.p_overtake) - Number(a.p_overtake))
+			.slice(0, 8);
+	}, [activeRaceDriverCodes, overtakeData, pitWindows, playbackSecond]);
 	const displayedOvertakePair =
 		selectedOvertakePair || topOvertakePairs[0] || null;
+	const overtakeChance = (ahead, behind) => {
+		const pair = [
+			...(overtakeData?.adjacent_pairs || []),
+			...(overtakeData?.pairs || []),
+		].find(
+			(p) => p.attacker_driver === behind && p.target_driver === ahead
+		);
+		const value = Number(pair?.p_overtake);
+		return pair && Number.isFinite(value) ? value : null;
+	};
 
 	const isVisualizing = !!selectedRace;
 
@@ -2310,15 +2648,23 @@ export default function TrackPage() {
 
 			<div className="relative z-10 max-w-[1600px] mx-auto pb-12">
 				{/* ────── Header ────── */}
-				<div className="flex flex-col md:flex-row justify-between items-center mb-10 gap-6 backdrop-blur-2xl bg-linear-to-r from-red-300/10 to-black/10 border border-white/10 rounded-xl px-6 py-4 w-full">
+				<div
+					className={`flex flex-col md:flex-row justify-between items-center gap-4 backdrop-blur-2xl bg-linear-to-r from-red-300/10 to-black/10 border border-white/10 rounded-xl w-full ${
+						isVisualizing ? 'mb-3 px-4 py-2' : 'mb-10 px-6 py-4'
+					}`}
+				>
 					<div className="flex items-center gap-4 animate-fade-in">
 						<div>
-							<h1 className="text-3xl font-bold uppercase tracking-wider leading-none">
+							<h1
+								className={`font-bold uppercase tracking-wider leading-none ${isVisualizing ? 'text-xl' : 'text-3xl'}`}
+							>
 								Live Track
 							</h1>
-							<p className="text-xs text-gray-500 tracking-wide mt-0.5">
-								Race Replay & Telemetry Visualizer
-							</p>
+							{!isVisualizing && (
+								<p className="mt-1 text-sm text-gray-400">
+									Replay any race with live timing, battles and incidents
+								</p>
+							)}
 						</div>
 					</div>
 
@@ -2326,7 +2672,7 @@ export default function TrackPage() {
 						{isVisualizing && (
 							<button
 								onClick={handleBackToList}
-								className="flex items-center gap-2 bg-white/5 hover:bg-white/10 backdrop-blur-md border border-white/10 hover:border-white/20 text-gray-300 hover:text-white rounded-xl px-4 py-2.5 transition-all duration-200 text-sm"
+								className="flex items-center gap-2 rounded-md border border-white/12 bg-black/40 px-4 py-2 text-sm font-medium text-gray-200 transition-colors hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/70"
 							>
 								<FaChevronLeft className="text-[10px]" />
 								Back to Races
@@ -2336,7 +2682,8 @@ export default function TrackPage() {
 						<select
 							value={selectedYear}
 							onChange={(e) => handleYearChange(e.target.value)}
-							className="bg-white/5 backdrop-blur-md border border-white/10 hover:border-white/20 text-white rounded-xl px-5 py-2.5 focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/25 transition-all cursor-pointer"
+							aria-label="Season"
+							className="cursor-pointer rounded-md border border-white/12 bg-black/40 px-4 py-2 text-sm font-semibold text-white transition-colors hover:border-white/25 focus:border-red-500/60 focus:outline-none focus:ring-2 focus:ring-red-500/30"
 						>
 							<option
 								value=""
@@ -2362,12 +2709,12 @@ export default function TrackPage() {
 					/* ── No year selected ── */
 					<div className="flex flex-col items-center justify-center h-[60vh] text-center animate-fade-in">
 						<div className="w-20 h-20 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-6">
-							<FaCalendarAlt className="text-3xl text-gray-600" />
+							<FaCalendarAlt className="text-3xl text-gray-400" />
 						</div>
-						<h2 className="text-xl font-bold text-gray-300 mb-2">
+						<h2 className="text-xl font-bold text-white mb-2">
 							Select a Season
 						</h2>
-						<p className="text-gray-500 max-w-sm text-sm leading-relaxed">
+						<p className="text-gray-400 max-w-sm text-sm leading-relaxed">
 							Choose a year from the dropdown above to browse race replays with
 							full telemetry visualization.
 						</p>
@@ -2375,73 +2722,81 @@ export default function TrackPage() {
 				: !isVisualizing ?
 					/* ── Race list for selected year ── */
 					<div className="animate-fade-in">
-						<div className="flex items-center justify-between mb-6">
+						<div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 							<div>
-								<h2 className="text-lg font-bold text-white">
+								<h2 className="flex items-center gap-3 text-xl font-black uppercase tracking-[0.12em] text-white">
+									<span className="h-6 w-1 rounded-full bg-red-600" />
 									{selectedYear} Season
 								</h2>
-								<p className="text-gray-500 text-xs mt-0.5">
-									{schedule.filter((r) => r.is_past).length} completed
-									{schedule.filter((r) => r.has_data).length > 0 &&
-										` · ${schedule.filter((r) => r.has_data).length} cached`}
-									{' · '}Select a race to explore
+								<p className="mt-1.5 text-sm text-gray-400">
+									Pick a completed race to open its replay.
 								</p>
 							</div>
-							<div className="flex items-center gap-3 text-[10px] text-gray-500">
-								<span className="flex items-center gap-1.5">
-									<span className="w-2 h-2 rounded-full bg-green-500/60" />{' '}
-									Cached
-								</span>
-								<span className="flex items-center gap-1.5">
-									<span className="w-2 h-2 rounded-full bg-white/20" />{' '}
-									Available
-								</span>
-								<span className="flex items-center gap-1.5">
-									<span className="w-2 h-2 rounded-full bg-white/5" /> Upcoming
-								</span>
-							</div>
+							{!isLoadingSchedule && schedule.length > 0 && (
+								<div className="flex flex-wrap items-center gap-2 text-xs">
+									<span className="rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-gray-300">
+										<span className="font-bold text-white tabular-nums">
+											{schedule.filter((r) => r.is_past).length}
+										</span>{' '}
+										completed
+									</span>
+									<span className="flex items-center gap-2 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-emerald-200">
+										<span className="h-2 w-2 rounded-full bg-emerald-400" />
+										<span className="font-bold tabular-nums">
+											{schedule.filter((r) => r.has_data).length}
+										</span>
+										ready to play
+									</span>
+									<span className="rounded-md border border-white/10 bg-white/5 px-3 py-1.5 text-gray-400">
+										<span className="font-bold text-gray-200 tabular-nums">
+											{schedule.filter((r) => !r.is_past).length}
+										</span>{' '}
+										upcoming
+									</span>
+								</div>
+							)}
 						</div>
 
 						{isLoadingSchedule ?
-							<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 								{Array.from({ length: 12 }).map((_, i) => (
 									<div
 										key={i}
-										className="h-[130px] rounded-xl border border-white/5 bg-white/5 animate-pulse flex flex-col p-4 justify-between"
+										className="flex h-[148px] animate-pulse flex-col justify-between rounded-xl border border-white/8 bg-[#0e0e10] p-5"
 									>
-										<div className="flex justify-between items-start">
-											<div className="h-3 w-20 bg-white/10 rounded" />
-											<div className="h-4 w-12 bg-white/10 rounded-full" />
+										<div className="flex items-start justify-between">
+											<div className="h-4 w-16 rounded bg-white/10" />
+											<div className="h-5 w-14 rounded bg-white/10" />
 										</div>
-										<div className="h-4 w-3/4 bg-white/10 rounded" />
+										<div className="h-5 w-3/4 rounded bg-white/10" />
 										<div className="flex justify-between">
-											<div className="h-3 w-24 bg-white/10 rounded" />
-											<div className="h-4 w-14 bg-white/10 rounded-full" />
+											<div className="h-3.5 w-28 rounded bg-white/10" />
+											<div className="h-6 w-14 rounded bg-white/10" />
 										</div>
 									</div>
 								))}
 							</div>
 						: scheduleError ?
-							<div className="flex flex-col items-center justify-center h-64 text-center">
-								<FaExclamationTriangle className="text-3xl text-red-500/50 mb-4" />
-								<p className="text-red-400 text-sm">{scheduleError}</p>
+							<div className="flex h-64 flex-col items-center justify-center rounded-xl border border-red-500/20 bg-red-500/5 text-center">
+								<FaExclamationTriangle className="mb-4 text-3xl text-red-400" />
+								<p className="text-sm text-red-200">{scheduleError}</p>
 								<button
 									onClick={() =>
 										handleYearChange(selectedYear, { forceReload: true })
 									}
-									className="mt-4 text-xs text-gray-400 hover:text-white underline"
+									className="mt-4 rounded-md border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10"
 								>
 									Try again
 								</button>
 							</div>
 						: schedule.length === 0 ?
-							<div className="flex flex-col items-center justify-center h-64 text-center">
-								<FaFlagCheckered className="text-3xl text-gray-700 mb-4" />
-								<p className="text-gray-500 text-sm">
-									No races found for {selectedYear}
+							<div className="flex h-64 flex-col items-center justify-center rounded-xl border border-white/8 bg-[#0e0e10]/80 text-center">
+								<FaFlagCheckered className="mb-4 text-3xl text-gray-500" />
+								<p className="text-sm text-gray-300">
+									No races found for {selectedYear}.
 								</p>
 							</div>
-						:	<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+						:	<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 								{schedule.map((race, raceIdx) => {
 									const isPast = race.is_past;
 									const hasData = race.has_data;
@@ -2454,6 +2809,11 @@ export default function TrackPage() {
 											role="button"
 											tabIndex={isPast ? 0 : -1}
 											aria-disabled={!isPast}
+											aria-label={`${race.event}, round ${race.round}${
+												isPast ?
+													hasData ? ', replay ready' : ', generate replay'
+												:	', upcoming'
+											}`}
 											onClick={() => {
 												if (isPast) handleSelectRace(race);
 											}}
@@ -2464,117 +2824,105 @@ export default function TrackPage() {
 													handleSelectRace(race);
 												}
 											}}
-											style={{ animationDelay: `${raceIdx * 30}ms` }}
-											className={`animate-fade-in text-left rounded-xl border transition-all duration-300 group relative overflow-hidden h-[130px] bg-black/90 backdrop-blur-3xl backdrop-brightness-90
-												${
-													isPast ?
-														hasData ?
-															'bg-linear-to-r from-white/4 to-white/2 border-white/10 hover:border-green-500/40 hover:shadow-lg hover:shadow-green-500/5 cursor-pointer'
-														:	'bg-linear-to-r from-white/4 to-white/2 border-white/10 hover:border-red-500/40 hover:shadow-lg hover:shadow-red-500/5 cursor-pointer'
-													:	'bg-linear-to-r from-white/4 to-white/2 border-white/10 hover:border-red-500 hover:shadow-lg hover:shadow-green-500/5 cursor-pointer'
-												}`}
+											style={{ animationDelay: `${raceIdx * 25}ms` }}
+											className={`animate-fade-in group relative h-[148px] overflow-hidden rounded-xl border bg-[#0e0e10] text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/70 ${
+												isPast ?
+													`cursor-pointer border-white/10 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/50 ${
+														hasData ? 'hover:border-emerald-400/50' : (
+															'hover:border-red-500/50'
+														)
+													}`
+												:	'cursor-default border-white/6 opacity-55'
+											}`}
 										>
-											{/* Flag image — right side, fading into left */}
+											{/* Flag image — right side, fading into the card */}
 											{(cc || race.country === 'United Kingdom') && (
-												<div className="absolute inset-y-0 right-0 w-[60%] pointer-events-none overflow-hidden rounded-r-xl">
+												<div className="pointer-events-none absolute inset-y-0 right-0 w-[55%] overflow-hidden">
 													<Image
 														src={`/images/flags/${cc || 'gbr'}.png`}
-														alt={race.country}
+														alt=""
 														fill
 														sizes="300px"
-														className="object-cover object-center opacity-[0.12] group-hover:opacity-[0.45] transition-all duration-500 scale-105 group-hover:scale-110 brightness-75 group-hover:brightness-110"
+														className={`object-cover object-center transition-all duration-500 ${
+															isPast ?
+																'opacity-[0.16] group-hover:scale-105 group-hover:opacity-35'
+															:	'opacity-[0.08] grayscale'
+														}`}
 														onError={(e) => {
 															e.target.style.display = 'none';
 														}}
 													/>
-													{/* Fade gradient: left edge dissolves into card bg */}
-													<div className="absolute inset-0 bg-linear-to-r from-[#0a0a0a] via-[#0a0a0a]/60 to-transparent" />
+													<div className="absolute inset-0 bg-linear-to-r from-[#0e0e10] via-[#0e0e10]/70 to-transparent" />
 												</div>
 											)}
 
-											{/* Thin left accent bar */}
+											{/* Left accent: green when ready, red on hover otherwise */}
 											<div
-												className={`absolute left-0 top-0 bottom-0 w-[3px] rounded-l-xl transition-all duration-300
-												${
+												className={`absolute inset-y-0 left-0 w-[3px] transition-colors duration-300 ${
 													isPast ?
-														hasData ? 'bg-green-500/50 group-hover:bg-green-400'
-														:	'bg-white/10 group-hover:bg-red-500'
-													:	'bg-white/5'
+														hasData ? 'bg-emerald-400'
+														:	'bg-white/15 group-hover:bg-red-500'
+													:	'bg-transparent'
 												}`}
 											/>
 
-											{/* Card content */}
-											<div className="relative z-10 p-4 pl-5 h-full flex flex-col justify-between">
+											<div className="relative z-10 flex h-full flex-col justify-between p-5">
 												<div>
-													<div className="flex items-center justify-between mb-2">
-														<span className="flex items-center gap-2 text-[10px] font-bold text-gray-500 uppercase tracking-widest">
+													<div className="mb-2.5 flex items-center justify-between gap-2">
+														<span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-gray-400">
 															<CountryFlag
 																country={race.country}
 																size={18}
 															/>
-															<span>
-																R{String(race.round).padStart(2, '0')}
-															</span>
+															Round {race.round}
 														</span>
-														<div className="flex items-center gap-2">
-															{isFavorite && (
-																<span className="text-[9px] font-bold bg-yellow-500/15 text-yellow-300 px-2 py-0.5 rounded-full border border-yellow-500/20">
-																	Favorite
-																</span>
-															)}
+														<span className="flex items-center gap-1.5">
 															{hasData ?
-																<span className="text-[9px] font-bold bg-green-500/15 text-green-400 px-2 py-0.5 rounded-full border border-green-500/20 group-hover:brightness-200 transition-all ">
+																<span className="rounded-md border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300">
 																	Ready
 																</span>
 															: isPast ?
-																<span className="text-[9px] font-bold bg-white/5 text-gray-400 px-2 py-0.5 rounded-full border border-white/10 group-hover:bg-red-500/15 group-hover:text-red-400 group-hover:border-red-500/20 transition-all group-hover:brightness-200 ">
+																<span className="rounded-md border border-white/12 bg-white/6 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-200 transition-colors group-hover:border-red-500/40 group-hover:bg-red-500/15 group-hover:text-red-200">
 																	Generate
 																</span>
-															:	<span className="text-[9px] text-gray-600 px-2 py-0.5 group-hover:brightness-200 transition-all ">
+															:	<span className="rounded-md border border-dashed border-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-gray-400">
 																	Upcoming
 																</span>
 															}
-														</div>
+														</span>
 													</div>
-													<h3
-														className={`font-bold text-[13px] leading-tight ${isPast ? 'text-white/90 group-hover:text-white' : 'text-gray-600'} transition-colors`}
-													>
+													<h3 className="line-clamp-2 text-[15px] font-bold leading-snug text-white">
 														{race.event}
 													</h3>
 												</div>
 
-												<div className="flex items-center justify-between">
-													<div className="flex items-center gap-3 text-[10px] text-gray-500">
-														<span className="flex items-center gap-1">
-															<FaMapMarkerAlt className="text-[8px] text-gray-600" />
-															{race.country}
-														</span>
-														<span className="text-gray-700">•</span>
-														<span>{race.date}</span>
+												<div className="flex items-center justify-between gap-2">
+													<div className="flex min-w-0 items-center gap-2 text-xs text-gray-400">
+														<FaMapMarkerAlt className="shrink-0 text-[10px] text-gray-500" />
+														<span className="truncate">{race.country}</span>
+														<span className="text-gray-600">·</span>
+														<span className="shrink-0 tabular-nums">{race.date}</span>
 													</div>
-													<div className="flex items-center gap-2">
-														{race.track_data_id && (
-															<span className="text-[9px] text-cyan-300/80 font-mono">
-																ID {race.track_data_id}
-															</span>
-														)}
-														{isPast && (
-															<button
-																type="button"
-																onClick={(event) =>
-																	handleToggleFavorite(event, race)
-																}
-																className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[9px] transition-all ${
-																	isFavorite ?
-																		'border-yellow-500/30 bg-yellow-500/12 text-yellow-300'
-																	:	'border-white/10 bg-black/35 text-gray-400 hover:text-white'
-																}`}
-															>
-																<FaStar className="text-[8px]" />
-																Save
-															</button>
-														)}
-													</div>
+													{isPast && (
+														<button
+															type="button"
+															onClick={(event) => handleToggleFavorite(event, race)}
+															aria-pressed={isFavorite}
+															aria-label={
+																isFavorite ?
+																	`Remove ${race.event} from saved`
+																:	`Save ${race.event}`
+															}
+															className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+																isFavorite ?
+																	'border-yellow-400/40 bg-yellow-500/15 text-yellow-200'
+																:	'border-white/12 bg-black/40 text-gray-300 hover:border-white/25 hover:text-white'
+															}`}
+														>
+															<FaStar className="text-[10px]" />
+															{isFavorite ? 'Saved' : 'Save'}
+														</button>
+													)}
 												</div>
 											</div>
 										</div>
@@ -2584,985 +2932,541 @@ export default function TrackPage() {
 						}
 					</div>
 				: genStatus || !sessionData ?
-					/* ── Loading / generating state ── */
+					/* ── Loading / generating state: same frame as the replay stage ── */
 					<div className="animate-fade-in">
-						{selectedRace && (
-							<div className="bg-white/3 backdrop-blur-xl rounded-2xl border border-white/6 px-6 py-4 mb-6 flex items-center gap-4">
-								<div className="w-10 h-10 rounded-xl bg-red-600/15 border border-red-600/20 flex items-center justify-center shrink-0">
-									<FaFlagCheckered className="text-white/80 text-sm" />
-								</div>
-								<div>
-									<span className="font-bold text-white text-sm">
-										{schedule.find((r) => r.round === selectedRace.round)
-											?.event || `Round ${selectedRace.round}`}
-									</span>
-									<span className="text-gray-600 ml-3 text-sm">
-										{selectedRace.year}
-									</span>
-								</div>
-							</div>
-						)}
+						<div
+							className="relative flex items-center justify-center overflow-hidden rounded-xl border border-white/8 bg-[#0a0a0a]"
+							style={{ height: 'clamp(520px, calc(100vh - 176px), 1000px)' }}
+						>
+							<div className="absolute inset-0 animate-shimmer bg-size-[200%_100%] bg-linear-to-r from-transparent via-white/3 to-transparent" />
 
-						<div className="grid grid-cols-1 xl:grid-cols-[250px_1fr] gap-0">
-							{/* Skeleton tower (left) */}
-							<div className="bg-[#111]/90 border-r border-white/6 xl:rounded-l-2xl overflow-hidden">
-								<div className="px-3 py-2.5 border-b border-white/6 flex items-center justify-between">
-									<div className="h-3 w-20 bg-white/4 rounded animate-pulse" />
-									<div className="h-3 w-14 bg-white/4 rounded animate-pulse" />
+							{/* Tower placeholder */}
+							<div className="absolute left-[1%] top-[2%] hidden w-[244px] overflow-hidden rounded-md border border-white/8 bg-black/60 md:block">
+								<div className="flex items-center justify-between border-b border-white/8 px-3 py-2.5">
+									<div className="h-3 w-16 rounded bg-white/10" />
+									<div className="h-4 w-14 rounded bg-white/10" />
 								</div>
-								<div className="p-1">
-									{Array.from({ length: 12 }).map((_, i) => (
-										<div
-											key={i}
-											className="flex items-center gap-2 px-2 h-10"
-											style={{ opacity: 1 - i * 0.06 }}
-										>
-											<div className="w-5 h-4 bg-white/4 rounded animate-pulse" />
-											<div className="w-[3px] h-4 bg-white/6 rounded-full animate-pulse" />
-											<div className="h-3 w-8 bg-white/4 rounded animate-pulse" />
-											<div className="flex-1" />
-											<div className="h-3 w-10 bg-white/4 rounded animate-pulse" />
+								{Array.from({ length: 12 }).map((_, i) => (
+									<div
+										key={i}
+										className="flex h-[26px] items-center gap-2 px-2"
+										style={{ opacity: 1 - i * 0.07 }}
+									>
+										<div className="h-3 w-4 rounded bg-white/8" />
+										<div className="h-3.5 w-[3px] rounded-full bg-white/10" />
+										<div className="h-3 w-9 rounded bg-white/8" />
+										<div className="flex-1" />
+										<div className="h-3 w-10 rounded bg-white/8" />
+									</div>
+								))}
+							</div>
+
+							<div className="relative z-10 w-[min(92%,380px)] rounded-lg border border-white/10 bg-black/75 p-6 text-center shadow-2xl backdrop-blur-md">
+								{selectedRace && (
+									<div className="mb-4 flex items-center justify-center gap-2.5">
+										<CountryFlag
+											country={
+												schedule.find((r) => r.round === selectedRace.round)
+													?.country
+											}
+											size={20}
+										/>
+										<span className="text-sm font-black uppercase tracking-[0.12em] text-white">
+											{schedule.find((r) => r.round === selectedRace.round)
+												?.event || `Round ${selectedRace.round}`}
+										</span>
+										<span className="text-sm text-gray-400">
+											{selectedRace.year}
+										</span>
+									</div>
+								)}
+
+								{genStatus?.status === 'error' ?
+									<>
+										<div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-red-500/30 bg-red-500/10">
+											<FaTimes className="text-lg text-red-400" />
 										</div>
-									))}
-								</div>
-							</div>
-							{/* Skeleton canvas (right) */}
-							<div className="bg-white/3 backdrop-blur-xl xl:rounded-r-2xl border border-white/6 border-l-0 shadow-2xl overflow-hidden">
-								<div
-									style={{ aspectRatio: '16 / 9' }}
-									className="w-full bg-white/2 flex flex-col items-center justify-center gap-5 relative overflow-hidden"
-								>
-									<div className="absolute inset-0 animate-shimmer bg-size-[200%_100%] bg-linear-to-r from-transparent via-white/3 to-transparent" />
-
-									{genStatus?.status === 'error' ?
-										<>
-											<div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center">
-												<FaTimes className="text-red-500 text-xl" />
-											</div>
-											<div className="text-center">
-												<p className="text-red-400 text-sm font-semibold mb-1">
-													Generation failed
-												</p>
-												<p className="text-gray-500 text-xs max-w-xs leading-relaxed">
-													{genStatus.message}
-												</p>
-											</div>
-											<button
-												onClick={() => selectRace(selectedRace)}
-												className="text-xs bg-red-600 hover:bg-red-500 text-white px-5 py-2 rounded-xl transition-all active:scale-95 shadow-lg shadow-red-600/20"
-											>
-												Try again
-											</button>
-										</>
-									:	<>
-											<div className="w-fit rounded-full  p-2 flex flex-col gap-2">
-												<p className="text-white/80 text-sm leading-none">
-													Generating session data... <br />{' '}
-													<span className="text-gray-500 text-xs">
-														This may take up to a minute.
-													</span>
-												</p>
-
-												<div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
-													<div className="h-full w-1/2 bg-red-600/60 animate-shimmer rounded-full" />
-												</div>
-											</div>
-											<div className="flex gap-1.5 mt-2">
-												{[0, 1, 2].map((i) => (
-													<div
-														key={i}
-														className="w-1.5 h-1.5 rounded-full bg-red-600/40"
-														style={{
-															animation: `pulse 1.6s ease-in-out ${i * 0.2}s infinite`,
-														}}
-													/>
-												))}
-											</div>
-										</>
-									}
-								</div>
+										<p className="mb-1 text-sm font-semibold text-red-200">
+											Generation failed
+										</p>
+										<p className="mx-auto mb-4 max-w-xs text-xs leading-relaxed text-gray-400">
+											{genStatus.message}
+										</p>
+										<button
+											onClick={() => selectRace(selectedRace)}
+											className="rounded-md bg-red-600 px-5 py-2 text-xs font-semibold text-white shadow-lg shadow-red-600/20 transition-all hover:bg-red-500 active:scale-95"
+										>
+											Try again
+										</button>
+									</>
+								:	<>
+										<p className="text-sm font-semibold text-white">
+											{genStatus ? 'Building the replay…' : 'Loading the replay…'}
+										</p>
+										<p className="mt-1 text-xs text-gray-400">
+											{genStatus ?
+												'First load of a race takes up to a minute.'
+											:	'Fetching positions and timing.'}
+										</p>
+										<div className="mt-4 h-1 w-full overflow-hidden rounded-full bg-white/10">
+											<div className="h-full w-1/2 animate-shimmer rounded-full bg-red-600" />
+										</div>
+									</>
+								}
 							</div>
 						</div>
 					</div>
 				: sessionData ?
 					/* ── Full visualization ── */
 					<div className="animate-fade-in">
-						{/* Session info banner */}
-						<div className="bg-white/3 backdrop-blur-xl rounded-2xl border border-white/6 px-6 py-4 mb-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-							<div className="flex items-center gap-4">
-								<div className="w-10 h-10 rounded-xl bg-white/5 border border-white/8 flex items-center justify-center shrink-0 overflow-hidden">
-									<CountryFlag
-										country={sessionData.info.country}
-										size={28}
-									/>
-								</div>
-								<div>
-									<h2 className="font-bold text-white text-[15px] leading-tight">
-										{sessionData.info.event}
-									</h2>
-									<div className="flex items-center gap-2 mt-0.5">
-										<span className="text-xs text-gray-500">
-											{sessionData.info.circuit}
-										</span>
-										<span className="text-gray-700 text-[10px]">•</span>
-										<span className="text-xs text-gray-600">
-											{sessionData.info.country}
-										</span>
-									</div>
-								</div>
-							</div>
-							<div className="flex items-center gap-3 text-xs">
-								<span className="bg-white/5 rounded-lg px-3 py-1.5 text-gray-300 font-medium border border-white/6">
-									{totalLaps} Laps
-								</span>
-								{dnfCount > 0 && (
-									<span className="bg-red-500/10 rounded-lg px-3 py-1.5 text-red-400 font-medium border border-red-500/15">
-										{dnfCount} DNF
-									</span>
-								)}
-								{dnsCount > 0 && (
-									<span className="bg-gray-500/10 rounded-lg px-3 py-1.5 text-gray-500 font-medium border border-gray-500/15">
-										{dnsCount} DNS
-									</span>
-								)}
-								<span className="text-gray-600 font-mono text-[11px]">
-									{sessionData.info.date}
-								</span>
+						{/* Event title for small screens (the stage shows it on large ones) */}
+						<div className="mb-3 flex items-center gap-3 lg:hidden">
+							<CountryFlag country={sessionData.info.country} size={22} />
+							<div>
+								<h2 className="text-sm font-black uppercase tracking-[0.12em] text-white">
+									{sessionData.info.event}
+								</h2>
+								<p className="text-[10px] uppercase tracking-[0.2em] text-gray-500">
+									{sessionData.info.circuit} / {totalLaps} laps
+								</p>
 							</div>
 						</div>
 
-						{/* Flag / hazard status banner */}
-						{activeFlags.length > 0 && (
-							<div className="flex flex-wrap gap-2 mb-4 animate-fade-in">
-								{activeFlags.map((f, i) => {
-									const colorMap = {
-										Yellow:
-											'bg-yellow-500/10 text-yellow-300 border-yellow-500/20',
-										DoubleYellow:
-											'bg-amber-500/15 text-amber-300 border-amber-500/25',
-										Red: 'bg-red-600/15 text-red-300 border-red-500/25',
-										SC: 'bg-yellow-500/10 text-yellow-200 border-yellow-500/20',
-										VSC: 'bg-yellow-500/10 text-yellow-300 border-yellow-500/15',
-									};
-									const iconMap = {
-										Yellow: <FaExclamationTriangle className="text-[10px]" />,
-										DoubleYellow: (
-											<FaExclamationTriangle className="text-[10px]" />
-										),
-										Red: <FaTimes className="text-[10px]" />,
-										SC: <FaExclamationTriangle className="text-[10px]" />,
-										VSC: <FaExclamationTriangle className="text-[10px]" />,
-									};
-									const labelMap = {
-										Yellow: 'YELLOW',
-										DoubleYellow: 'DOUBLE YELLOW',
-										Red: 'RED FLAG',
-										SC: 'SAFETY CAR',
-										VSC: 'VIRTUAL SC',
-									};
-									return (
-										<div
-											key={i}
-											className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-[11px] font-bold backdrop-blur-md ${colorMap[f.type] || 'bg-white/5 text-white border-white/10'}`}
-										>
-											{iconMap[f.type]}
-											<span>{labelMap[f.type] || f.type}</span>
-											{f.scope === 'Sector' && f.sector && (
-												<span className="text-[10px] opacity-60 font-medium">
-													S{f.sector}
-												</span>
-											)}
-										</div>
-									);
-								})}
-							</div>
-						)}
-
-						{/* F1 Broadcast Layout: Tower | Canvas | Overlays */}
+						{/* Broadcast replay stage: the map fills the frame, everything else floats on it */}
 						<div
 							ref={replayShellRef}
-							className={
-								isReplayFullscreen ?
-									'h-full w-full bg-[#050505] p-3 sm:p-4'
-								:	''
-							}
+							className={isReplayFullscreen ? 'h-full w-full bg-[#050505]' : ''}
 						>
 							<div
-								className={`grid gap-0 rounded-2xl overflow-hidden shadow-2xl border border-white/6 ${
-									showTimingTower ?
-										'grid-cols-1 xl:grid-cols-[270px_minmax(0,1fr)]'
-									:	'grid-cols-1'
-								} ${isReplayFullscreen ? 'h-full' : ''}`}
+								className={`relative overflow-hidden bg-[#0a0a0a] ${
+									isReplayFullscreen ? 'h-full' : (
+										'rounded-xl border border-white/8 shadow-[0_30px_80px_rgba(0,0,0,0.6)]'
+									)
+								}`}
 							>
-								{/* ===== LEFT: F1-Style Driver Tower ===== */}
-								{showTimingTower && (
-									<div className="bg-[#0d0d0d] xl:border-r border-white/8 flex flex-col overflow-hidden">
-										{/* Tower Header */}
-										<div className="px-3 py-2.5 border-b border-white/8 bg-[#111] shrink-0">
-											<div className="flex items-center justify-between">
-												<h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-400">
-													Race Order
-												</h3>
-												<div className="flex items-center gap-1.5 bg-white/5 rounded-lg px-2 py-1 border border-white/6">
-													<span className="text-[9px] text-gray-500 uppercase tracking-wider font-medium">
-														{isPreRaceState ? 'Grid' : 'Lap'}
-													</span>
-													<span className="text-[12px] font-bold text-white tabular-nums">
-														{isPreRaceState ? 'Q' : lapNum}
-													</span>
-													{!isPreRaceState && (
-														<span className="text-[9px] text-gray-600">
-															/ {totalLaps}
-														</span>
-													)}
-												</div>
-											</div>
-										</div>
-
-										{/* Driver Rows */}
-										<div
-											className="flex-1 overflow-y-auto relative"
-											style={{
-												minHeight:
-													isReplayFullscreen ? 0 : (
-														Math.min(driverCount * ROW_H, 600)
-													),
-											}}
-										>
-											{Object.entries(sessionData.drivers).map(
-												([abbr, info]) => {
-													const pe = posMap[abbr];
-													const pos = pe?.position ?? driverCount;
-													const isLeader = pos === 1;
-													const isSel = abbr === selectedDriver;
-													const isBattleDriver = battleDrivers.has(abbr);
-													const isActive = pe?.active !== false;
-													const drvStatus = pe?.status || '';
-													const isDNF = drvStatus === 'DNF';
-													const isDNS = drvStatus === 'DNS';
-													const isDSQ = drvStatus === 'DSQ';
-													const isRetired = isDNF || isDNS || isDSQ;
-
-													const lastLap =
-														isPreRaceState ? null : (
-															getLastLapTime(
-																sessionData.lap_times,
-																abbr,
-																lapNum
-															)
-														);
-													const isFastestOverall =
-														!isPreRaceState && visibleFastestLap?.abbr === abbr;
-
-													const driverIdx =
-														currentBoard?.findIndex((e) => e.abbr === abbr) ??
-														-1;
-													const gap =
-														pe?.gapAhead ??
-														computeGapToAhead(
-															sessionData.lap_times,
-															currentBoard,
-															driverIdx,
-															lapNum
-														);
-
-													return (
-														<div
-															key={abbr}
-															className="absolute left-0 right-0 transition-[top] duration-500 ease-out cursor-pointer"
-															style={{
-																top: `${(pos - 1) * ROW_H}px`,
-																height: `${ROW_H}px`,
-															}}
-															onClick={() => handleDriverClick(abbr)}
-														>
-															<div
-																className={`flex items-center h-full mx-1 px-1.5 rounded-lg transition-all duration-200
-														${
-															isSel ? 'bg-white/10 ring-1 ring-white/20'
-															: isBattleDriver ?
-																'bg-red-500/8 ring-1 ring-red-400/20 hover:bg-red-500/12'
-															:	'hover:bg-white/5'
-														}
-														${
-															isDNS ? 'opacity-45'
-															: isRetired ? 'opacity-60'
-															: !isActive ? 'opacity-75'
-															: ''
-														}`}
-															>
-																{/* Position */}
-																<div
-																	className={`w-6 text-center shrink-0 text-[11px] font-black tabular-nums ${isLeader ? 'text-white' : 'text-gray-500'}`}
-																>
-																	{isDNS ?
-																		<span className="text-[7px] text-gray-600">
-																			DNS
-																		</span>
-																	: isDSQ ?
-																		<span className="text-[7px] text-red-500">
-																			DSQ
-																		</span>
-																	: isDNF ?
-																		<FaSkullCrossbones className="text-red-500/60 text-[8px] mx-auto" />
-																	:	pos}
-																</div>
-
-																{/* Team color bar */}
-																<div
-																	className="w-[3px] h-5 rounded-full shrink-0 mx-1"
-																	style={{
-																		backgroundColor:
-																			isRetired ? '#444' : info.color,
-																	}}
-																/>
-
-																{/* Driver info */}
-																<div className="flex-1 min-w-0">
-																	<div className="flex items-center gap-1">
-																		<span
-																			className={`text-[11px] font-bold leading-none ${
-																				isSel ? 'text-white'
-																				: isRetired ? 'text-gray-300'
-																				: 'text-gray-200'
-																			}`}
-																		>
-																			{abbr}
-																		</span>
-																		{showLeaderCrown && isLeader && (
-																			<FaCrown className="text-[9px] text-yellow-300 shrink-0" />
-																		)}
-																		{isBattleDriver && (
-																			<span
-																				className={`rounded-full px-1.5 py-0.5 text-[6px] font-bold uppercase tracking-[0.18em] ${
-																					(
-																						activeBattle?.intensity ===
-																						'intense'
-																					) ?
-																						'border border-red-400/25 bg-red-500/10 text-red-200'
-																					:	'border border-amber-400/25 bg-amber-500/10 text-amber-100'
-																				}`}
-																			>
-																				Battle P{activeBattle?.position}
-																			</span>
-																		)}
-																		{isFastestOverall && (
-																			<FaStopwatch
-																				className="text-[9px] text-purple-400 shrink-0"
-																				title="Fastest lap"
-																			/>
-																		)}
-																		{isDNF && (
-																			<span className="text-[6px] font-bold text-red-400/85">
-																				DNF
-																			</span>
-																		)}
-																		{isDNS && (
-																			<span className="text-[6px] font-bold text-gray-400">
-																				DNS
-																			</span>
-																		)}
-																	</div>
-																	{!isRetired &&
-																		lastLap != null &&
-																		lapNum > 0 && (
-																			<span
-																				className={`text-[10px] font-semibold font-mono leading-none mt-0.5 block tabular-nums ${
-																					isFastestOverall ? 'text-purple-400'
-																					: isBattleDriver ? 'text-red-100'
-																					: 'text-gray-300'
-																				}`}
-																			>
-																				{formatLapTime(lastLap)}
-																			</span>
-																		)}
-																</div>
-
-																{/* Interval */}
-																<div className="shrink-0 text-right">
-																	{isPreRaceState && !isRetired ?
-																		<span className="inline-flex min-w-[3.7rem] justify-center rounded-md border border-white/8 bg-white/4 px-2 py-1 text-[8px] font-bold text-gray-300/90 leading-none tracking-[0.2em]">
-																			GRID
-																		</span>
-																	: isLeader && !isRetired ?
-																		<span className="inline-flex min-w-[3.7rem] justify-center rounded-md border border-yellow-500/20 bg-yellow-500/10 px-2 py-1 text-[8px] font-bold text-yellow-300 leading-none tracking-[0.18em]">
-																			LEAD
-																		</span>
-																	: !isLeader && !isRetired && gap != null ?
-																		<span
-																			className={`inline-flex min-w-[3.9rem] justify-end rounded-md border px-2 py-1 text-[10px] font-semibold font-mono leading-none tabular-nums tracking-[0.06em] ${
-																				(
-																					isBattleDriver &&
-																					activeBattle?.intensity === 'intense'
-																				) ?
-																					'border-red-400/25 bg-red-500/12 text-red-50'
-																				: isBattleDriver ?
-																					'border-amber-400/25 bg-amber-500/10 text-amber-50'
-																				:	'border-white/8 bg-white/4 text-gray-100'
-																			}`}
-																		>
-																			{formatGapValue(gap)}
-																		</span>
-																	: isRetired && isDNF && info.laps_completed ?
-																		<span className="inline-flex min-w-[3.7rem] justify-center rounded-md border border-red-500/15 bg-red-500/8 px-2 py-1 text-[8px] font-mono text-red-300/75 leading-none">
-																			L{info.laps_completed}
-																		</span>
-																	:	null}
-																</div>
-
-																{isSel && (
-																	<div
-																		className="w-1 h-1 rounded-full ml-1 shrink-0"
-																		style={{
-																			backgroundColor: info.color,
-																			boxShadow: `0 0 6px ${info.color}`,
-																		}}
-																	/>
-																)}
-															</div>
-														</div>
-													);
-												}
-											)}
-										</div>
-
-										{/* Tower Footer: Selected driver detail */}
-										{selectedDriver && sessionData.drivers[selectedDriver] && (
-											<div className="px-3 py-2 border-t border-white/8 bg-[#111] shrink-0">
-												<div className="flex items-center gap-2">
-													<div
-														className="relative w-6 h-6 rounded-full overflow-hidden shrink-0 border"
-														style={{
-															borderColor:
-																sessionData.drivers[selectedDriver].color,
-														}}
-													>
-														<Image
-															src={`/images/drivers/${selectedDriver}.png`}
-															alt={selectedDriver}
-															fill
-															sizes="24px"
-															className="object-cover"
-															onError={(e) => {
-																e.target.style.display = 'none';
-															}}
-														/>
-													</div>
-													<div className="flex-1 min-w-0">
-														<span className="text-[10px] font-bold text-white">
-															{selectedDriver}
-														</span>
-														<span className="text-[8px] text-gray-500 ml-1">
-															{sessionData.drivers[selectedDriver].team}
-														</span>
-													</div>
-													<button
-														onClick={() => setSelectedDriver(null)}
-														className="text-gray-600 hover:text-white transition-colors"
-													>
-														<FaTimes className="text-[8px]" />
-													</button>
-												</div>
-												{(() => {
-													const bestLap = getBestLapTime(
-														sessionData.lap_times,
-														selectedDriver,
-														completedLaps
-													);
-													const lastLapSel = getLastLapTime(
-														sessionData.lap_times,
-														selectedDriver,
-														isPreRaceState ? 0 : lapNum
-													);
-													return bestLap || lastLapSel ?
-															<div className="flex items-center gap-3 mt-1 text-[8px] text-gray-400">
-																{lastLapSel != null && (
-																	<span>
-																		Last:{' '}
-																		<span className="text-gray-300 font-mono">
-																			{formatLapTime(lastLapSel)}
-																		</span>
-																	</span>
-																)}
-																{bestLap != null && (
-																	<span>
-																		Best:{' '}
-																		<span className="text-green-400 font-mono">
-																			{formatLapTime(bestLap)}
-																		</span>
-																	</span>
-																)}
-															</div>
-														:	null;
-												})()}
-											</div>
-										)}
-									</div>
-								)}
-
-								{/* ===== RIGHT: Canvas + Overlays ===== */}
-								<div className="relative bg-[#0a0a0a] overflow-hidden min-w-0">
-									{/* Canvas container */}
-									<div
-										style={
-											isReplayFullscreen ?
-												{ height: '100%' }
-											:	{ aspectRatio: '16 / 9' }
+								<div
+									ref={stageRef}
+									style={
+										isReplayFullscreen ?
+											{ height: '100%' }
+										:	{ height: 'clamp(560px, calc(100vh - 176px), 1000px)' }
+									}
+									className={`relative w-full ${!controlsVisible ? 'cursor-none' : ''}`}
+									onMouseMove={() => {
+										setControlsVisible(true);
+										clearTimeout(controlsTimerRef.current);
+										if (playRef.current) {
+											controlsTimerRef.current = setTimeout(
+												() => setControlsVisible(false),
+												3000
+											);
 										}
-										className={`w-full relative group ${isReplayFullscreen ? 'h-full min-h-[420px]' : ''} ${!controlsVisible ? 'cursor-none' : ''}`}
-										onMouseMove={() => {
-											setControlsVisible(true);
-											clearTimeout(controlsTimerRef.current);
-											if (playRef.current) {
-												controlsTimerRef.current = setTimeout(
-													() => setControlsVisible(false),
-													3000
-												);
-											}
+									}}
+									onMouseLeave={() => {
+										clearTimeout(controlsTimerRef.current);
+										if (playRef.current) setControlsVisible(false);
+									}}
+								>
+									<canvas
+										ref={canvasRef}
+										style={{ display: 'block', width: '100%', height: '100%' }}
+										onClick={handleCanvasClick}
+										onMouseMove={(e) => {
+											e.currentTarget.style.cursor =
+												hitTestCanvas(e) ? 'pointer' : '';
 										}}
-										onMouseLeave={() => {
-											clearTimeout(controlsTimerRef.current);
-											if (playRef.current) setControlsVisible(false);
-										}}
-									>
-										<canvas
-											ref={canvasRef}
-											style={{
-												display: 'block',
-												width: '100%',
-												height: '100%',
-											}}
-										/>
+										aria-label="Track map. Click a car or an incident marker to select the driver."
+									/>
 
-										<div className="absolute top-3 right-3 z-30 flex items-center gap-2">
-											<button
-												type="button"
-												onClick={() => setShowTimingTower((prev) => !prev)}
-												className={`inline-flex items-center rounded-lg border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] transition-all ${
-													showTimingTower ?
-														'border-cyan-400/25 bg-cyan-400/10 text-cyan-100'
-													:	'border-white/10 bg-black/45 text-gray-300 hover:text-white'
-												}`}
-											>
-												Tower
-											</button>
-											<button
-												type="button"
-												onClick={() => setShowRaceInsights((prev) => !prev)}
-												className={`inline-flex items-center rounded-lg border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] transition-all ${
-													showRaceInsights ?
-														'border-red-400/25 bg-red-400/10 text-red-100'
-													:	'border-white/10 bg-black/45 text-gray-300 hover:text-white'
-												}`}
-											>
-												Insights
-											</button>
-											<button
-												type="button"
-												onClick={() => setShowBattleHUD((prev) => !prev)}
-												className={`inline-flex items-center rounded-lg border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] transition-all ${
-													showBattleHUD ?
-														'border-amber-400/25 bg-amber-400/10 text-amber-100'
-													:	'border-white/10 bg-black/45 text-gray-300 hover:text-white'
-												}`}
-											>
-												Battle
-											</button>
-											<button
-												type="button"
-												onClick={toggleReplayFullscreen}
-												className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-black/55 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-gray-100 transition-all hover:border-white/20 hover:bg-black/70"
-											>
-												{isReplayFullscreen ?
-													<FaCompress className="text-[10px]" />
-												:	<FaExpand className="text-[10px]" />}
-												{isReplayFullscreen ? 'Exit' : 'Fullscreen'}
-											</button>
-										</div>
-
-										{activeBattle && showBattleHUD && (
-											<div
-												className={`absolute z-40 transition-shadow duration-300 ${isDraggingHUD ? 'scale-[1.02] shadow-2xl cursor-grabbing' : 'cursor-grab'}`}
-												style={{
-													left: `${battleHUDPos.x}%`,
-													top: `${battleHUDPos.y}%`,
-													transform: 'translateX(-50%)',
-													userSelect: 'none',
-												}}
-												onMouseDown={handleHUDMouseDown}
-											>
-												<div
-													className={`flex items-center gap-3 rounded-2xl px-3 py-2 shadow-2xl backdrop-blur-md relative group/hud ${
-														activeBattle.intensity === 'intense' ?
-															'border border-red-400/20 bg-black/82'
-														:	'border border-amber-400/20 bg-black/78'
-													}`}
-												>
-													{/* Close tool */}
-													<button
-														onClick={(e) => {
-															e.stopPropagation();
-															setShowBattleHUD(false);
-														}}
-														className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-red-500/80 text-white flex items-center justify-center opacity-0 group-hover/hud:opacity-100 transition-opacity z-50 hover:bg-red-500"
-													>
-														<FaTimes className="text-[7px]" />
-													</button>
-
-													<div className="relative h-12 w-12 overflow-hidden rounded-xl border border-white/10 bg-black/50 shrink-0">
-														<Image
-															src={
-																getTelemetryDriverImage(
-																	activeBattle.target,
-																	2026
-																) ||
-																`/images/drivers/${activeBattle.target}.png`
-															}
-															alt={activeBattle.target}
-															fill
-															sizes="48px"
-															className="object-cover object-top pointer-events-none"
-														/>
-													</div>
-													<div className="min-w-40 text-center">
-														<div
-															className={`text-[9px] font-bold uppercase tracking-[0.24em] ${
-																activeBattle.intensity === 'intense' ?
-																	'text-red-200/80'
-																:	'text-amber-200/80'
-															}`}
-														>
-															Battle for P{activeBattle.position}
-														</div>
-														<div className="mt-1 text-sm font-black text-white">
-															{activeBattle.target} vs {activeBattle.attacker}
-														</div>
-														<div
-															className={`mt-0.5 text-[10px] font-mono ${
-																activeBattle.intensity === 'intense' ?
-																	'text-red-100/85'
-																:	'text-amber-100/85'
-															}`}
-														>
-															Gap {formatGapValue(activeBattle.gap)}
-														</div>
-													</div>
-													<div className="relative h-12 w-12 overflow-hidden rounded-xl border border-white/10 bg-black/50 shrink-0">
-														<Image
-															src={
-																getTelemetryDriverImage(
-																	activeBattle.attacker,
-																	2026
-																) ||
-																`/images/drivers/${activeBattle.attacker}.png`
-															}
-															alt={activeBattle.attacker}
-															fill
-															sizes="48px"
-															className="object-cover object-top pointer-events-none"
-														/>
-													</div>
+									{/* Event title bar — top centre */}
+									<div className="pointer-events-none absolute left-1/2 top-3 z-20 hidden -translate-x-1/2 items-stretch overflow-hidden rounded-md border border-white/10 bg-black/75 shadow-xl backdrop-blur-md lg:flex">
+										<div className="w-1 bg-red-600" />
+										<div className="flex items-center gap-2.5 px-3 py-1.5">
+											<CountryFlag
+												country={sessionData.info.country}
+												size={20}
+											/>
+											<div>
+												<div className="text-[12px] font-black uppercase leading-none tracking-[0.14em] text-white">
+													{sessionData.info.event}
+												</div>
+												<div className="mt-1 text-[9px] font-semibold uppercase leading-none tracking-[0.2em] text-gray-500">
+													{sessionData.info.circuit}
+													<span className="mx-1.5 text-gray-700">/</span>
+													{sessionData.info.date}
 												</div>
 											</div>
-										)}
-
-										{/* Weather overlay — top left of canvas */}
+										</div>
 										{currentWeather && (
-											<div className="absolute top-3 left-3 z-20 flex items-center gap-2 bg-black/60 backdrop-blur-md rounded-lg px-2.5 py-1.5 border border-white/8 text-[9px]">
+											<div className="flex items-center gap-3 border-l border-white/10 px-3 text-[10px] font-bold uppercase tracking-wider">
 												{(
 													currentWeather.rainfall &&
 													parseFloat(currentWeather.rainfall) > 0
 												) ?
-													<FaCloudRain className="text-blue-400 text-[8px]" />
-												:	<FaSun className="text-yellow-400 text-[8px]" />}
+													<FaCloudRain className="text-[11px] text-sky-400" />
+												:	<FaSun className="text-[11px] text-yellow-400" />}
 												{currentWeather.air_temp != null && (
-													<span className="text-gray-200 font-medium">
-														{currentWeather.air_temp}°C
+													<span className="text-gray-500">
+														Air{' '}
+														<span className="text-white tabular-nums">
+															{currentWeather.air_temp}°
+														</span>
 													</span>
 												)}
 												{currentWeather.track_temp != null && (
 													<span className="text-gray-500">
-														Trk {currentWeather.track_temp}°C
+														Track{' '}
+														<span className="text-white tabular-nums">
+															{currentWeather.track_temp}°
+														</span>
 													</span>
 												)}
 												{currentWeather.humidity != null && (
-													<span className="text-gray-500 flex items-center gap-0.5">
-														<FaTint className="text-blue-400/60 text-[6px]" />
-														{currentWeather.humidity}%
+													<span className="flex items-center gap-1 text-gray-500">
+														<FaTint className="text-[8px] text-sky-400/70" />
+														<span className="text-white tabular-nums">
+															{currentWeather.humidity}%
+														</span>
 													</span>
 												)}
 												{currentWeather.wind_speed != null && (
-													<span className="text-gray-500 flex items-center gap-0.5">
-														<FaWind className="text-cyan-400/60 text-[6px]" />
-														{currentWeather.wind_speed}km/h
+													<span className="flex items-center gap-1 text-gray-500">
+														<FaWind className="text-[8px] text-cyan-400/70" />
+														<span className="text-white tabular-nums">
+															{currentWeather.wind_speed}
+														</span>
 													</span>
 												)}
-												{currentWeather.rainfall &&
-													parseFloat(currentWeather.rainfall) > 0 && (
-														<span className="text-blue-300 font-bold flex items-center gap-0.5">
-															<FaCloudRain className="text-[6px]" />
-															Rain
-														</span>
-													)}
 											</div>
 										)}
+										{(sessionData.info.position_source ===
+											'simulated_result_fallback' ||
+											dnfCount > 0) && (
+											<div className="flex items-center gap-1.5 border-l border-white/10 px-3 text-[9px] font-black uppercase tracking-[0.16em]">
+												{sessionData.info.position_source ===
+													'simulated_result_fallback' && (
+													<span
+														className="text-amber-300"
+														title="Positions and timing gaps use final classification because lap-by-lap data was unavailable."
+													>
+														Estimated
+													</span>
+												)}
+												{dnfCount > 0 && (
+													<span className="text-red-400">{dnfCount} DNF</span>
+												)}
+											</div>
+										)}
+									</div>
 
-										{/* Race Insights overlay — top right of canvas */}
-										{showRaceInsights && visibleInsights.length > 0 && (
-											<div
-												className={`absolute top-14 right-3 z-20 overflow-y-auto bg-black/70 backdrop-blur-md rounded-xl border border-white/8 shadow-2xl ${
-													isReplayFullscreen ?
-														'w-[24rem] max-h-[68%]'
-													:	'w-80 max-h-[56%]'
+									{/* Sector / track flags — under the title */}
+									{activeFlags.length > 0 && (
+										<div className="pointer-events-none absolute left-1/2 top-[3.9rem] z-20 flex -translate-x-1/2 flex-wrap justify-center gap-1.5">
+											{activeFlags.map((f, i) => {
+												const tone = {
+													Yellow: 'bg-yellow-300 text-black',
+													DoubleYellow: 'bg-amber-400 text-black',
+													Red: 'bg-red-600 text-white',
+													SC: 'bg-yellow-400 text-black',
+													VSC: 'bg-yellow-400 text-black',
+												};
+												const label = {
+													Yellow: 'YELLOW',
+													DoubleYellow: 'DOUBLE YELLOW',
+													Red: 'RED FLAG',
+													SC: 'SAFETY CAR',
+													VSC: 'VIRTUAL SAFETY CAR',
+												};
+												return (
+													<div
+														key={`${f.type}-${f.sector ?? 'track'}-${i}`}
+														className={`flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-[10px] font-black tracking-[0.16em] shadow-lg ${tone[f.type] || 'bg-white text-black'}`}
+													>
+														<FaFlag className="text-[8px]" />
+														{label[f.type] || f.type}
+														{f.scope === 'Sector' && f.sector && (
+															<span className="opacity-70">S{f.sector}</span>
+														)}
+													</div>
+												);
+											})}
+										</div>
+									)}
+
+									{/* View controls — top right */}
+									<div
+										className="absolute right-3 top-3 z-30 flex items-center overflow-hidden rounded-md border border-white/10 bg-black/70 text-[9px] font-black uppercase tracking-[0.18em] backdrop-blur-md"
+										onMouseDown={(e) => e.stopPropagation()}
+									>
+										{[
+											['Tower', showTimingTower, setShowTimingTower],
+											['Battle', showBattleHUD, setShowBattleHUD],
+											['Feed', showRaceInsights, setShowRaceInsights],
+										].map(([label, on, setOn]) => (
+											<button
+												key={label}
+												type="button"
+												onClick={() => setOn((prev) => !prev)}
+												aria-pressed={on}
+												className={`border-r border-white/10 px-2.5 py-1.5 transition-colors ${
+													on ? 'bg-white text-black' : 'text-gray-400 hover:text-white'
 												}`}
 											>
-												<div className="px-4 py-3 border-b border-white/10 flex items-center justify-between sticky top-0 bg-black/80 backdrop-blur-md z-10 rounded-t-xl">
-													<h4 className="text-[10px] font-bold uppercase tracking-[0.24em] text-gray-300 flex items-center gap-2">
-														Race Insights
-													</h4>
-													<span className="text-[9px] text-gray-500 font-mono">
-														{visibleInsights.length}
-													</span>
-												</div>
-												<div className="px-2 py-2">
-													{[...visibleInsights]
-														.reverse()
-														.slice(0, 20)
-														.map((evt, i) => {
-															const iconMap = {
-																flag: (
-																	<FaFlagCheckered className="text-[7px]" />
-																),
-																exchange: (
-																	<FaExchangeAlt className="text-[7px]" />
-																),
-																tachometer: (
-																	<FaTachometerAlt className="text-[7px]" />
-																),
-																wrench: <FaWrench className="text-[7px]" />,
-																exclamation: (
-																	<FaExclamationTriangle className="text-[7px]" />
-																),
-																times: <FaTimes className="text-[7px]" />,
-																skull: (
-																	<FaSkullCrossbones className="text-[7px]" />
-																),
-																checkered: (
-																	<FaFlagCheckered className="text-[7px]" />
-																),
-																trophy: <FaTrophy className="text-[7px]" />,
-															};
-															const typeColorMap = {
-																race_start: 'border-green-500/20',
-																overtake: 'border-blue-500/15',
-																fastest_lap: 'border-purple-500/20',
-																pit_stop: 'border-amber-500/15',
-																hazard: 'border-red-500/20',
-																retirement: 'border-red-500/15',
-																milestone: 'border-white/8',
-															};
-															return (
-																<div
-																	key={`${evt.type}-${evt.time_sec}-${i}`}
-																	className={`mb-1.5 rounded-lg border bg-white/4 px-3 py-2 transition-all ${typeColorMap[evt.type] || 'border-white/6'}`}
-																>
-																	<div className="flex items-start gap-2">
-																		<div
-																			className="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0"
-																			style={{
-																				backgroundColor:
-																					(evt.color || '#666') + '15',
-																				color: evt.color || '#999',
-																			}}
-																		>
-																			{iconMap[evt.icon] || (
-																				<FaFlag className="text-[7px]" />
-																			)}
-																		</div>
-																		<div className="flex-1 min-w-0">
-																			<div className="flex items-center gap-1.5">
-																				<span
-																					className="text-[10px] font-bold leading-none"
-																					style={{ color: evt.color || '#ccc' }}
-																				>
-																					{evt.title}
-																				</span>
-																				<span className="text-[8px] text-gray-500 font-mono">
-																					L{evt.lap}
-																				</span>
-																			</div>
-																			<p className="mt-1 text-[9px] text-gray-300 leading-snug">
-																				{evt.detail}
-																			</p>
-																		</div>
-																	</div>
-																</div>
-															);
-														})}
-												</div>
-											</div>
-										)}
-
-										{/* Playback Controls overlay — bottom of canvas */}
-										<div
-											className={`absolute bottom-0 left-0 right-0 z-20 bg-linear-to-t from-black/80 via-black/40 to-transparent pt-10 pb-3 px-4 transition-opacity duration-500 ${controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-											style={{ cursor: 'default' }}
+												{label}
+											</button>
+										))}
+										<button
+											type="button"
+											onClick={toggleReplayFullscreen}
+											className="px-2.5 py-1.5 text-gray-300 transition-colors hover:text-white"
+											aria-label={isReplayFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+											title={isReplayFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
 										>
-											{/* Timeline */}
-											<div className="flex items-center gap-2 mb-2">
-												<span className="text-[10px] font-mono text-gray-400 w-12 text-right shrink-0 tabular-nums">
-													{formatTime(displayTime)}
-												</span>
-												<div className="relative flex-1">
-													<input
-														type="range"
-														min={0}
-														max={maxTime}
-														step={0.5}
-														value={displayTime}
-														onChange={handleSeek}
-														className="w-full h-1 rounded-full appearance-none cursor-pointer bg-white/10
-														[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-red-500 [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:shadow-red-500/40
-														[&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-red-500 [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white"
-														style={{
-															background: `linear-gradient(to right, #dc2626 0%, #dc2626 ${maxTime > 0 ? (displayTime / maxTime) * 100 : 0}%, rgba(255,255,255,0.1) ${maxTime > 0 ? (displayTime / maxTime) * 100 : 0}%, rgba(255,255,255,0.1) 100%)`,
-														}}
-													/>
-												</div>
-												<span className="text-[10px] font-mono text-gray-600 w-12 shrink-0 tabular-nums">
-													{formatTime(maxTime)}
+											{isReplayFullscreen ?
+												<FaCompress className="text-[10px]" />
+											:	<FaExpand className="text-[10px]" />}
+										</button>
+									</div>
+
+									{/* Timing tower — floating, drag it by its header */}
+									{showTimingTower && (
+										<div
+											className={`absolute z-40 flex ${isDraggingHUD ? 'cursor-grabbing' : 'cursor-grab'}`}
+											style={{
+												left: `${battleHUDPos.x}%`,
+												top: `${battleHUDPos.y}%`,
+												maxHeight: `calc(${100 - battleHUDPos.y}% - 96px)`,
+												userSelect: 'none',
+											}}
+											onMouseDown={handleHUDMouseDown}
+										>
+											<TimingTower
+												lap={Math.max(1, lapNum)}
+												totalLaps={totalLaps}
+												isPreRace={isPreRaceState}
+												board={currentBoard}
+												drivers={sessionData.drivers}
+												flags={activeFlags}
+												gapMode={gapMode}
+												onGapModeChange={setGapMode}
+												trains={battleTrains}
+												activeBattle={activeBattle}
+												trainIndex={activeBattleIndex}
+												showBattle={showBattleHUD}
+												compoundFor={(abbr) => compoundAt(compoundByLap, abbr, lapNum)}
+												trendFor={(ahead, behind) =>
+													intervalTrend(battleState.history, ahead, behind, battleSecond)
+												}
+												drsFor={(interval) => hasDrs(interval, lapNum, battleNeutralised)}
+												overtakeFor={overtakeChance}
+												horizonLaps={
+													overtakeData?.horizon_laps || overtakeMeta?.horizon_laps
+												}
+												isInPit={isInPit}
+												isStopped={(abbr) => stoppedNow.has(abbr)}
+												fastestAbbr={isPreRaceState ? null : visibleFastestLap?.abbr}
+												selectedDriver={selectedDriver}
+												onSelectDriver={handleDriverClick}
+												onPrevBattle={() => cycleBattle(-1)}
+												onNextBattle={() => cycleBattle(1)}
+												onClose={() => setShowTimingTower(false)}
+											/>
+										</div>
+									)}
+
+									{/* Race feed — top right, under the controls */}
+									{showRaceInsights && visibleInsights.length > 0 && (
+										<div
+											className={`absolute right-3 top-12 z-20 flex flex-col overflow-hidden rounded-md border border-white/10 bg-black/75 shadow-xl backdrop-blur-md ${
+												isReplayFullscreen ? 'w-80' : 'w-72'
+											}`}
+											style={{ maxHeight: 'min(46%, 380px)' }}
+										>
+											<div className="flex shrink-0 items-center justify-between border-b border-white/10 px-3 py-2">
+												<h4 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.22em] text-white">
+													<span className="h-3 w-1 bg-red-600" />
+													Race Feed
+												</h4>
+												<span className="text-[9px] font-bold tabular-nums text-gray-500">
+													{visibleInsights.length}
 												</span>
 											</div>
-
-											{/* Transport + Lap + Speed */}
-											<div className="flex items-center justify-between">
-												{/* Transport controls */}
-												<div className="flex items-center gap-0.5">
-													<button
-														onClick={handleRestart}
-														className="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-all"
-														title="Restart"
-													>
-														<FaRedo className="text-[9px]" />
-													</button>
-													<button
-														onClick={() => {
-															timeRef.current = Math.max(
-																0,
-																timeRef.current - 5
-															);
-															setDisplayTime(timeRef.current);
-														}}
-														className="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-all"
-														title="Rewind 5s (←)"
-													>
-														<FaFastBackward className="text-[8px]" />
-													</button>
-													<button
-														onClick={togglePlay}
-														className="w-10 h-10 flex items-center justify-center bg-red-600 hover:bg-red-500 active:scale-95 rounded-full transition-all shadow-lg shadow-red-600/30 mx-1"
-														title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
-													>
-														{isPlaying ?
-															<FaPause className="text-xs text-white" />
-														:	<FaPlay className="text-xs text-white ml-0.5" />}
-													</button>
-													<button
-														onClick={() => {
-															timeRef.current = Math.min(
-																timeRef.current + 5,
-																dataRef.current?.info?.duration_sec ?? Infinity
-															);
-															setDisplayTime(timeRef.current);
-														}}
-														className="w-7 h-7 flex items-center justify-center rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-all"
-														title="Forward 5s (→)"
-													>
-														<FaFastForward className="text-[8px]" />
-													</button>
-												</div>
-
-												{/* Lap navigation */}
-												<div className="flex items-center gap-1 bg-white/5 rounded-lg px-2 py-1 border border-white/8">
-													<button
-														onClick={() => jumpToLap(lapNum - 1)}
-														disabled={lapNum <= 1}
-														className="w-5 h-5 flex items-center justify-center rounded text-gray-500 hover:text-white transition-all disabled:opacity-20"
-													>
-														<FaStepBackward className="text-[8px]" />
-													</button>
-													<div className="flex items-center gap-1 px-1">
-														<span className="text-[8px] text-gray-600 uppercase tracking-wider font-medium">
-															Lap
-														</span>
-														<input
-															type="number"
-															min={1}
-															max={totalLaps}
-															value={lapInput || lapNum}
-															onChange={(e) => setLapInput(e.target.value)}
-															onBlur={() => {
-																const v = parseInt(lapInput);
-																if (v >= 1 && v <= totalLaps) jumpToLap(v);
-																setLapInput('');
-															}}
-															onKeyDown={(e) => {
-																if (e.key === 'Enter') {
-																	const v = parseInt(lapInput);
-																	if (v >= 1 && v <= totalLaps) jumpToLap(v);
-																	setLapInput('');
-																	e.target.blur();
-																}
-															}}
-															className="w-8 bg-transparent text-center text-white font-bold text-[11px] focus:outline-none focus:bg-white/6 rounded [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-														/>
-														<span className="text-gray-600 text-[11px] font-medium">
-															/ {totalLaps}
-														</span>
-													</div>
-													<button
-														onClick={() => jumpToLap(lapNum + 1)}
-														disabled={lapNum >= totalLaps}
-														className="w-5 h-5 flex items-center justify-center rounded text-gray-500 hover:text-white transition-all disabled:opacity-20"
-													>
-														<FaStepForward className="text-[8px]" />
-													</button>
-												</div>
-
-												{/* Speed selector */}
-												<div className="flex items-center bg-white/5 rounded-lg border border-white/8 overflow-hidden">
-													{SPEEDS.map((s) => (
+											<div className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:thin]">
+												{[...visibleInsights]
+													.reverse()
+													.slice(0, 10)
+													.map((evt, i) => (
 														<button
-															key={s}
-															onClick={() => setSpeed(s)}
-															className={`px-2 py-1 text-[10px] font-bold transition-all ${speed === s ? 'bg-red-600 text-white' : 'text-gray-500 hover:text-white hover:bg-white/10'}`}
+															type="button"
+															key={`${evt.type}-${evt.time_sec}-${i}`}
+															onClick={() => evt.abbr && setSelectedDriver(evt.abbr)}
+															disabled={!evt.abbr}
+															className={`flex w-full gap-2.5 border-b border-white/5 px-3 py-2 text-left transition-colors enabled:hover:bg-white/6 ${
+																evt.abbr && evt.abbr === selectedDriver ? 'bg-white/10'
+																: i === 0 ? 'bg-white/4'
+																: ''
+															}`}
 														>
-															{s}×
+															<span
+																className="mt-0.5 w-[3px] shrink-0 self-stretch rounded-full"
+																style={{ backgroundColor: evt.color || '#666' }}
+															/>
+															<div className="min-w-0 flex-1">
+																<div className="flex items-center justify-between gap-2">
+																	<span className="truncate text-[10px] font-black uppercase tracking-wider text-white">
+																		{evt.title}
+																	</span>
+																	<span className="shrink-0 text-[9px] font-bold tabular-nums text-gray-500">
+																		LAP {evt.lap}
+																	</span>
+																</div>
+																<p className="mt-0.5 text-[10px] leading-snug text-gray-400">
+																	{evt.detail}
+																</p>
+															</div>
 														</button>
 													))}
-												</div>
+											</div>
+										</div>
+									)}
+
+									{/* Playback bar — bottom */}
+									<div
+										className={`absolute inset-x-0 bottom-0 z-30 bg-linear-to-t from-black via-black/80 to-transparent px-4 pb-3 pt-10 transition-opacity duration-500 ${controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+										style={{ cursor: 'default' }}
+										onMouseDown={(e) => e.stopPropagation()}
+									>
+										<div className="flex items-center gap-3">
+											<span className="w-14 shrink-0 text-right font-mono text-[10px] tabular-nums text-gray-300">
+												{formatTime(displayTime)}
+											</span>
+											<input
+												type="range"
+												min={0}
+												max={maxTime}
+												step={0.5}
+												value={displayTime}
+												onChange={handleSeek}
+												aria-label="Replay position"
+												className="h-1 flex-1 cursor-pointer appearance-none rounded-full bg-white/10
+												[&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_0_0_3px_rgba(220,38,38,0.9)]
+												[&::-moz-range-thumb]:h-3 [&::-moz-range-thumb]:w-3 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white"
+												style={{
+													background: `linear-gradient(to right, #dc2626 0%, #dc2626 ${maxTime > 0 ? (displayTime / maxTime) * 100 : 0}%, rgba(255,255,255,0.12) ${maxTime > 0 ? (displayTime / maxTime) * 100 : 0}%, rgba(255,255,255,0.12) 100%)`,
+												}}
+											/>
+											<span className="w-14 shrink-0 font-mono text-[10px] tabular-nums text-gray-600">
+												{formatTime(maxTime)}
+											</span>
+										</div>
+
+										<div className="mt-2 flex items-center justify-between gap-3">
+											{/* Transport */}
+											<div className="flex items-center gap-0.5">
+												<button
+													onClick={handleRestart}
+													className="flex h-8 w-8 items-center justify-center rounded text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
+													title="Restart"
+													aria-label="Restart"
+												>
+													<FaRedo className="text-[10px]" />
+												</button>
+												<button
+													onClick={() => {
+														timeRef.current = Math.max(0, timeRef.current - 5);
+														setDisplayTime(timeRef.current);
+													}}
+													className="flex h-8 w-8 items-center justify-center rounded text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
+													title="Back 5s (←)"
+													aria-label="Back 5 seconds"
+												>
+													<FaFastBackward className="text-[10px]" />
+												</button>
+												<button
+													onClick={togglePlay}
+													className="mx-1 flex h-9 w-9 items-center justify-center rounded-full bg-white text-black transition-transform hover:scale-105 active:scale-95"
+													title={isPlaying ? 'Pause (Space)' : 'Play (Space)'}
+													aria-label={isPlaying ? 'Pause' : 'Play'}
+												>
+													{isPlaying ?
+														<FaPause className="text-xs" />
+													:	<FaPlay className="ml-0.5 text-xs" />}
+												</button>
+												<button
+													onClick={() => {
+														timeRef.current = Math.min(
+															timeRef.current + 5,
+															dataRef.current?.info?.duration_sec ?? Infinity
+														);
+														setDisplayTime(timeRef.current);
+													}}
+													className="flex h-8 w-8 items-center justify-center rounded text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
+													title="Forward 5s (→)"
+													aria-label="Forward 5 seconds"
+												>
+													<FaFastForward className="text-[10px]" />
+												</button>
 											</div>
 
-											{/* Keyboard hints */}
-											<div className="flex items-center justify-center gap-4 mt-1.5 text-[8px] text-gray-600/50 select-none">
-												<span>
-													<kbd className="px-1 py-0.5 rounded bg-white/5 text-gray-600 font-mono text-[7px]">
-														Space
-													</kbd>{' '}
-													Play
+											{/* Lap navigation */}
+											<div className="flex items-center gap-1 rounded border border-white/10 bg-black/60 px-1.5 py-1">
+												<button
+													onClick={() => jumpToLap(lapNum - 1)}
+													disabled={lapNum <= 1}
+													className="flex h-5 w-5 items-center justify-center rounded text-gray-400 transition-colors hover:text-white disabled:opacity-20"
+													aria-label="Previous lap"
+												>
+													<FaStepBackward className="text-[8px]" />
+												</button>
+												<span className="text-[9px] font-black uppercase tracking-[0.18em] text-gray-500">
+													Lap
 												</span>
-												<span>
-													<kbd className="px-1 py-0.5 rounded bg-white/5 text-gray-600 font-mono text-[7px]">
-														← →
-													</kbd>{' '}
-													±5s
+												<input
+													type="number"
+													min={1}
+													max={totalLaps}
+													value={lapInput || lapNum}
+													onChange={(e) => setLapInput(e.target.value)}
+													onBlur={() => {
+														const v = parseInt(lapInput);
+														if (v >= 1 && v <= totalLaps) jumpToLap(v);
+														setLapInput('');
+													}}
+													onKeyDown={(e) => {
+														if (e.key === 'Enter') {
+															const v = parseInt(lapInput);
+															if (v >= 1 && v <= totalLaps) jumpToLap(v);
+															setLapInput('');
+															e.target.blur();
+														}
+													}}
+													aria-label="Jump to lap"
+													className="w-8 rounded bg-transparent text-center text-[12px] font-black text-white focus:bg-white/10 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+												/>
+												<span className="text-[11px] font-bold text-gray-600">
+													/ {totalLaps}
 												</span>
-												<span>
-													<kbd className="px-1 py-0.5 rounded bg-white/5 text-gray-600 font-mono text-[7px]">
-														Esc
-													</kbd>{' '}
-													Deselect
-												</span>
+												<button
+													onClick={() => jumpToLap(lapNum + 1)}
+													disabled={lapNum >= totalLaps}
+													className="flex h-5 w-5 items-center justify-center rounded text-gray-400 transition-colors hover:text-white disabled:opacity-20"
+													aria-label="Next lap"
+												>
+													<FaStepForward className="text-[8px]" />
+												</button>
+											</div>
+
+											{/* Speed */}
+											<div className="flex items-center overflow-hidden rounded border border-white/10 bg-black/60">
+												{SPEEDS.map((s) => (
+													<button
+														key={s}
+														onClick={() => setSpeed(s)}
+														className={`px-2 py-1 text-[10px] font-black tabular-nums transition-colors ${speed === s ? 'bg-white text-black' : 'text-gray-500 hover:bg-white/10 hover:text-white'}`}
+													>
+														{s}×
+													</button>
+												))}
 											</div>
 										</div>
 									</div>
@@ -3571,38 +3475,42 @@ export default function TrackPage() {
 						</div>
 
 						<div className="mt-5 grid grid-cols-1 xl:grid-cols-[1.2fr_0.8fr] gap-5">
-							<div className="bg-white/3 backdrop-blur-xl rounded-2xl border border-white/6 p-5">
+							<div className="relative overflow-hidden rounded-xl border border-white/8 bg-[#0c0c0e]/95 p-5 before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-red-600">
 								<div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
 									<div>
 										<div className="flex items-center gap-2">
-											<div className="w-9 h-9 rounded-xl bg-blue-500/12 border border-blue-500/20 flex items-center justify-center">
-												<FaExchangeAlt className="text-blue-300 text-sm" />
+											<div className="w-9 h-9 rounded-md bg-red-600/15 border border-red-500/25 flex items-center justify-center">
+												<FaExchangeAlt className="text-red-400 text-sm" />
 											</div>
 											<div>
-												<h3 className="text-sm font-bold text-white">
+												<h3 className="text-[13px] font-black uppercase tracking-[0.14em] text-white">
 													Overtake Simulator
 												</h3>
 												<p className="text-[11px] text-gray-500 mt-0.5">
-													Simulate the next move between any two drivers on the
-													grid using the deployed model metadata.
+													Estimate the next overtake chance between two active
+													drivers from the current replay state.
 												</p>
 											</div>
 										</div>
 										<div className="flex flex-wrap gap-2 mt-3">
-											<span className="px-2 py-1 rounded-lg bg-white/5 border border-white/8 text-[10px] font-medium text-gray-300">
+											<span className="px-2 py-1 rounded-sm bg-white/5 border border-white/8 uppercase tracking-wider text-[10px] font-medium text-gray-300">
 												Model {overtakeMeta?.best_model_name || '—'}
 											</span>
-											<span className="px-2 py-1 rounded-lg bg-white/5 border border-white/8 text-[10px] font-medium text-gray-300">
+											<span className="px-2 py-1 rounded-sm bg-white/5 border border-white/8 uppercase tracking-wider text-[10px] font-medium text-gray-300">
 												Horizon{' '}
 												{overtakeData?.horizon_laps ||
 													overtakeMeta?.horizon_laps ||
 													'—'}{' '}
 												laps
 											</span>
-											<span className="px-2 py-1 rounded-lg bg-white/5 border border-white/8 text-[10px] font-medium text-gray-300">
-												Mode {overtakeData?.source_mode || '—'}
+											<span className="px-2 py-1 rounded-sm bg-white/5 border border-white/8 uppercase tracking-wider text-[10px] font-medium text-gray-300">
+												Mode{' '}
+												{overtakeData?.source_mode ===
+												'estimated_result_fallback' ?
+													'Estimated replay'
+												:	(overtakeData?.source_mode || '—')}
 											</span>
-											<span className="px-2 py-1 rounded-lg bg-white/5 border border-white/8 text-[10px] font-medium text-gray-300">
+											<span className="px-2 py-1 rounded-sm bg-white/5 border border-white/8 uppercase tracking-wider text-[10px] font-medium text-gray-300">
 												Features{' '}
 												{(overtakeMeta?.numeric_features?.length || 0) +
 													(overtakeMeta?.categorical_features?.length || 0)}
@@ -3611,7 +3519,7 @@ export default function TrackPage() {
 									</div>
 									{overtakeMeta?.test_metrics && (
 										<div className="grid grid-cols-2 gap-2 min-w-[220px]">
-											<div className="rounded-xl bg-black/30 border border-white/8 px-3 py-2">
+											<div className="rounded-md bg-black/40 border border-white/8 px-3 py-2">
 												<div className="text-[9px] uppercase tracking-[0.18em] text-gray-600">
 													ROC AUC
 												</div>
@@ -3620,7 +3528,7 @@ export default function TrackPage() {
 														'—'}
 												</div>
 											</div>
-											<div className="rounded-xl bg-black/30 border border-white/8 px-3 py-2">
+											<div className="rounded-md bg-black/40 border border-white/8 px-3 py-2">
 												<div className="text-[9px] uppercase tracking-[0.18em] text-gray-600">
 													PR AUC
 												</div>
@@ -3654,12 +3562,12 @@ export default function TrackPage() {
 									</div>
 								</div>
 
-								<div className="mt-4 rounded-2xl border border-white/8 bg-black/30 p-4 min-h-[180px] relative overflow-hidden">
+								<div className="mt-4 rounded-md border border-white/8 bg-black/40 p-4 min-h-[180px] relative overflow-hidden">
 									{/* Industrial approach: Subtle loading overlay instead of replacing content with text */}
 									{overtakeLoading && (
 										<div className="absolute inset-x-0 top-0 h-1 z-30 overflow-hidden">
-											<div className="h-full w-full bg-blue-500/10">
-												<div className="h-full w-1/3 bg-blue-500/40 animate-shimmer" />
+											<div className="h-full w-full bg-red-500/10">
+												<div className="h-full w-1/3 bg-red-500/50 animate-shimmer" />
 											</div>
 										</div>
 									)}
@@ -3685,18 +3593,18 @@ export default function TrackPage() {
 														between.
 													</p>
 												</div>
-												<div className="rounded-2xl bg-blue-500/12 border border-blue-500/20 px-4 py-3 min-w-[180px]">
-													<div className="text-[10px] uppercase tracking-[0.2em] text-blue-200/70">
+												<div className="rounded-md bg-white px-4 py-3 text-black min-w-[180px]">
+													<div className="text-[10px] font-black uppercase tracking-[0.2em] text-black/60">
 														Chance In Horizon
 													</div>
-													<div className="text-3xl font-black text-blue-300 mt-1">
+													<div className="text-3xl font-black text-black mt-1 tabular-nums">
 														{formatProbability(selectedOvertakePair.p_overtake)}
 													</div>
 												</div>
 											</div>
 
 											<div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-4">
-												<div className="rounded-xl bg-white/4 border border-white/8 px-3 py-2">
+												<div className="rounded-md bg-white/4 border border-white/8 px-3 py-2">
 													<div className="text-[9px] uppercase tracking-[0.18em] text-gray-600">
 														Striking Distance
 													</div>
@@ -3706,7 +3614,7 @@ export default function TrackPage() {
 														)}
 													</div>
 												</div>
-												<div className="rounded-xl bg-white/4 border border-white/8 px-3 py-2">
+												<div className="rounded-md bg-white/4 border border-white/8 px-3 py-2">
 													<div className="text-[9px] uppercase tracking-[0.18em] text-gray-600">
 														Cars Between
 													</div>
@@ -3714,7 +3622,7 @@ export default function TrackPage() {
 														{selectedOvertakePair.cars_between}
 													</div>
 												</div>
-												<div className="rounded-xl bg-white/4 border border-white/8 px-3 py-2">
+												<div className="rounded-md bg-white/4 border border-white/8 px-3 py-2">
 													<div className="text-[9px] uppercase tracking-[0.18em] text-gray-600">
 														Lap Time Delta
 													</div>
@@ -3727,7 +3635,7 @@ export default function TrackPage() {
 														)}
 													</div>
 												</div>
-												<div className="rounded-xl bg-white/4 border border-white/8 px-3 py-2">
+												<div className="rounded-md bg-white/4 border border-white/8 px-3 py-2">
 													<div className="text-[9px] uppercase tracking-[0.18em] text-gray-600">
 														Track Context
 													</div>
@@ -3738,13 +3646,13 @@ export default function TrackPage() {
 											</div>
 
 											<div className="flex flex-wrap gap-2 mt-4">
-												<span className="px-2 py-1 rounded-lg bg-white/5 border border-white/8 text-[10px] text-gray-300">
+												<span className="px-2 py-1 rounded-sm bg-white/5 border border-white/8 uppercase tracking-wider text-[10px] text-gray-300">
 													Attacker tyre {selectedOvertakePair.attacker_compound}
 												</span>
-												<span className="px-2 py-1 rounded-lg bg-white/5 border border-white/8 text-[10px] text-gray-300">
+												<span className="px-2 py-1 rounded-sm bg-white/5 border border-white/8 uppercase tracking-wider text-[10px] text-gray-300">
 													Target tyre {selectedOvertakePair.target_compound}
 												</span>
-												<span className="px-2 py-1 rounded-lg bg-white/5 border border-white/8 text-[10px] text-gray-300">
+												<span className="px-2 py-1 rounded-sm bg-white/5 border border-white/8 uppercase tracking-wider text-[10px] text-gray-300">
 													DRS proxy{' '}
 													{selectedOvertakePair.drs_window_proxy ?
 														'Open'
@@ -3777,19 +3685,20 @@ export default function TrackPage() {
 								</div>
 							</div>
 
-							<div className="bg-white/3 backdrop-blur-xl rounded-2xl border border-white/6 p-5">
+							<div className="relative overflow-hidden rounded-xl border border-white/8 bg-[#0c0c0e]/95 p-5 before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-red-600">
 								<div className="flex items-center justify-between">
 									<div>
-										<h3 className="text-sm font-bold text-white">
+										<h3 className="text-[13px] font-black uppercase tracking-[0.14em] text-white">
 											Live Best Opportunities
 										</h3>
 										<p className="text-[11px] text-gray-500 mt-0.5">
-											Top attacker-target pairs at {formatTime(playbackSecond)}{' '}
-											on lap {lapNum}.
+											Cars within {OPPORTUNITY_GAP.toFixed(1)}s of the car ahead,
+											lap {lapNum}. Chance of a pass in the next{' '}
+											{overtakeData?.horizon_laps || 3} laps.
 										</p>
 									</div>
 									<div className="text-[10px] text-gray-500 font-mono">
-										{topOvertakePairs.length} pairs
+										{topOvertakePairs.length} battles
 									</div>
 								</div>
 
@@ -3803,21 +3712,23 @@ export default function TrackPage() {
 													setOvertakeAttacker(pair.attacker_driver);
 													setOvertakeTarget(pair.target_driver);
 												}}
-												className={`w-full text-left rounded-xl border px-3 py-3 transition-all ${
+												className={`w-full text-left rounded-md border-l-2 border px-3 py-2.5 transition-all ${
 													(
 														selectedOvertakePair?.attacker_driver ===
 															pair.attacker_driver &&
 														selectedOvertakePair?.target_driver ===
 															pair.target_driver
 													) ?
-														'bg-blue-500/10 border-blue-500/25'
-													:	'bg-black/25 border-white/8 hover:border-white/15 hover:bg-white/5'
+														'bg-white/[0.07] border-white/15 border-l-red-500'
+													:	'bg-black/30 border-white/6 border-l-white/15 hover:bg-white/5'
 												}`}
 											>
 												<div className="flex items-center justify-between gap-3">
 													<div>
 														<div className="text-sm font-bold text-white">
-															{pair.attacker_driver} {'->'} {pair.target_driver}
+															{pair.attacker_driver}{' '}
+														<span className="text-red-500">›</span>{' '}
+														{pair.target_driver}
 														</div>
 														<div className="text-[11px] text-gray-500 mt-1">
 															P{pair.attacker_pos} attacking P{pair.target_pos}{' '}
@@ -3825,7 +3736,7 @@ export default function TrackPage() {
 														</div>
 													</div>
 													<div className="text-right">
-														<div className="text-lg font-black text-blue-300">
+														<div className="text-lg font-black text-white tabular-nums">
 															{formatProbability(pair.p_overtake)}
 														</div>
 														<div className="text-[10px] text-gray-600">
@@ -3835,11 +3746,11 @@ export default function TrackPage() {
 												</div>
 											</button>
 										))
-									:	<div className="rounded-xl border border-white/8 bg-black/20 px-4 py-8 text-center">
+									:	<div className="rounded-md border border-white/8 bg-black/30 px-4 py-8 text-center">
 											<p className="text-sm text-gray-400">
 												{overtakeError ||
 													overtakeData?.message ||
-													'No live overtake pairs are available for this replay state yet.'}
+													'No cars are close enough to fight for position right now.'}
 											</p>
 										</div>
 									}

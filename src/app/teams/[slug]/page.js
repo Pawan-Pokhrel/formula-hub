@@ -809,7 +809,7 @@ export default async function TeamDetailPage({ params }) {
 									</span>
 								</div>
 							:	<>
-									<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2` border border-white/5">
+									<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
 										<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
 											Best Finish
 										</span>

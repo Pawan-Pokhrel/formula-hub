@@ -43,12 +43,15 @@ const authApi = {
 		return data;
 	},
 
-	uploadAvatar: async (file) => {
+	// Requires a signed-in user. Pass `token` when calling right after
+	// verification, before it has been read back from storage.
+	uploadAvatar: async (file, token = null) => {
 		const formData = new FormData();
 		formData.append('file', file);
 		const { data } = await api.post('/users/me/avatar', formData, {
 			headers: {
 				'Content-Type': 'multipart/form-data',
+				...(token ? { Authorization: `Bearer ${token}` } : {}),
 			},
 		});
 		return data;
