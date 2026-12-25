@@ -19,7 +19,7 @@ const PLACES = 6;
 /** How long a line about what just happened stays, in seconds of the race. */
 const NEWS_FOR = 24;
 
-function Map({ race, clock, cars }) {
+export function Map({ race, clock, cars }) {
 	const { calm } = useMotion();
 	const box = useRef(null);
 	const back = useRef(null);
@@ -52,7 +52,7 @@ function Map({ race, clock, cars }) {
 	);
 }
 
-function Order({ race, second, cars }) {
+export function Order({ race, second, cars }) {
 	const rows = race.board(second)?.slice(0, PLACES) ?? [];
 	return (
 		<ol aria-label="Order now" className="grid gap-1.5 max-lg:grid-cols-2">

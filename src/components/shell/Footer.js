@@ -1,5 +1,5 @@
 import Link from '@/components/common/IntentLink';
-import { LEGAL_LINKS, MAIN_LINKS } from '@/lib/nav';
+import { LEGAL_LINKS, MAIN_LINKS, YOUR_CALL } from '@/lib/nav';
 import MotionSwitch from './MotionSwitch';
 import RaceLinks from './RaceLinks';
 
@@ -35,7 +35,7 @@ export default function Footer() {
 						<p className="mt-3 max-w-xs text-[15px] text-text-2">Replay a race, find the fight, and see what the pit wall could have done.</p>
 						<MotionSwitch className="mt-6" />
 					</div>
-					<Links title="Explore" links={MAIN_LINKS} />
+					<Links title="Explore" links={[...MAIN_LINKS, YOUR_CALL]} />
 					<Links title="Open a race" />
 					<Links title="About" links={LEGAL_LINKS} />
 				</div>

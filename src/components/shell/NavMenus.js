@@ -3,13 +3,13 @@ import DriverFace from '@/components/common/DriverFace';
 import Circuit from '@/components/ui/Circuit';
 import { teamVars } from '@/lib/color';
 import { CURRENT_DRIVERS } from '@/lib/drivers';
-import { raceHref } from '@/lib/nav';
+import { YOUR_CALL, raceHref } from '@/lib/nav';
 import { FAMOUS } from '@/lib/races/famous';
 import { byTeamOrder } from '@/lib/teamOrder';
 import { useRaceLinks } from '@/lib/useLastRace';
 import { getCarImage, getTeamColor, getTeamLogoPath, getTeams } from '@/lib/teams';
 import Image from 'next/image';
-import { FaArrowRight, FaChartLine, FaRegCalendar, FaRegClock, FaRoute, FaTools } from 'react-icons/fa';
+import { FaArrowRight, FaChartLine, FaHeadset, FaRegCalendar, FaRegClock, FaRoute, FaTools } from 'react-icons/fa';
 
 const VIEW_ICONS = { replay: FaRoute, laps: FaRegClock, strategy: FaTools, forecast: FaChartLine };
 
@@ -142,9 +142,14 @@ export function RacesMenu({ onPick, calendar }) {
 					</li>
 				))}
 			</ul>
-			<All href={calendar} onPick={onPick}>
-				<FaRegCalendar aria-hidden /> All races and seasons
-			</All>
+			<div className="flex flex-wrap gap-x-3">
+				<All href={calendar} onPick={onPick}>
+					<FaRegCalendar aria-hidden /> All races and seasons
+				</All>
+				<All href={YOUR_CALL.href} onPick={onPick}>
+					<FaHeadset aria-hidden /> {YOUR_CALL.label}
+				</All>
+			</div>
 		</>
 	);
 }

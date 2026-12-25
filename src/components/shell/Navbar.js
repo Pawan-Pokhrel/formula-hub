@@ -3,7 +3,7 @@
 import CachedAvatarImage from '@/components/common/CachedAvatarImage';
 import Link from '@/components/common/IntentLink';
 import Button from '@/components/ui/Button';
-import { LEGAL_LINKS, MAIN_LINKS, isCurrent } from '@/lib/nav';
+import { LEGAL_LINKS, MAIN_LINKS, YOUR_CALL, isCurrent } from '@/lib/nav';
 import { useRaceLinks } from '@/lib/useLastRace';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePathname } from 'next/navigation';
@@ -216,7 +216,7 @@ function PhoneMenu({ path, open, onClose, isAuthenticated, logout, season }) {
 			<div className="h-[calc(100dvh-68px)] overflow-y-auto px-4 py-5 sm:px-6">
 				<SeasonLine season={season} className="mb-4 px-4" />
 				<ul className="grid gap-1">
-					{MAIN_LINKS.map((item) => <Row key={item.href} item={item} />)}
+					{[...MAIN_LINKS, YOUR_CALL].map((item) => <Row key={item.href} item={item} />)}
 				</ul>
 				<h2 className="mt-6 mb-2 px-4 text-sm font-semibold text-text-2">{raceLinks.race.name} {raceLinks.race.year}</h2>
 				<ul className="grid grid-cols-2 gap-1">

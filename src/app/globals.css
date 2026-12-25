@@ -104,6 +104,11 @@ select:disabled {
 :focus:not(:focus-visible) {
 	outline: none;
 }
+/* A title that gets the focus so that it is read out first. It does nothing, so no ring. */
+:is(h1, h2)[tabindex='-1']:focus-visible {
+	outline: none;
+	box-shadow: none;
+}
 
 * {
 	scrollbar-width: thin;

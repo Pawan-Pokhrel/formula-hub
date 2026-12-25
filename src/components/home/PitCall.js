@@ -3,7 +3,6 @@
 import Button from '@/components/ui/Button';
 import Circuit from '@/components/ui/Circuit';
 import { teamVars } from '@/lib/color';
-import { raceHref } from '@/lib/nav';
 import { getTeamColor } from '@/lib/teams';
 import { useState } from 'react';
 import { FaArrowRight } from 'react-icons/fa';
@@ -15,7 +14,6 @@ const BOARD = [
 	{ name: 'VER', place: 1, gap: 'Leads', tyres: '17 laps old', color: VER },
 	{ name: 'HAM', place: 2, gap: '+0.9', tyres: '13 laps old', color: HAM },
 ];
-const WALL = raceHref(2021, 4, 'strategy', { lap: 41, drivers: 'HAM' });
 const ANSWERS = {
 	box: { title: 'Mercedes did too, one lap later.', text: 'Hamilton came out third, 23 seconds behind Verstappen with 23 laps left. He passed him on lap 60 and won.' },
 	stay: { title: 'Mercedes called him in on the next lap.', text: 'He came out third, 23 seconds behind Verstappen with 23 laps left. He passed him on lap 60 and won.' },
@@ -43,10 +41,10 @@ export default function PitCall() {
 								<p className="text-xl font-bold">{answer.title}</p>
 								<p className="mt-1.5 text-base text-white/90">{answer.text}</p>
 								<div className="mt-5 flex flex-wrap gap-2.5">
-									<Button look="red" href={WALL}>
-										Try other laps <FaArrowRight aria-hidden className="text-xs" />
+									<Button look="red" href={`/your-call/spain-2021?call=${call}`}>
+										How your call would have gone <FaArrowRight aria-hidden className="text-xs" />
 									</Button>
-									<Button onClick={() => setCall(null)}>Ask me again</Button>
+									<Button href="/your-call/abu-dhabi-2021">Abu Dhabi 2021, lap 53</Button>
 								</div>
 							</div>
 						:	<div className="flex flex-wrap gap-3">

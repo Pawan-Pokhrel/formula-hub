@@ -1,5 +1,6 @@
 import { CURRENT_DRIVERS } from '@/lib/drivers';
 import { raceHref } from '@/lib/nav';
+import { WALL_IDS } from '@/lib/race/yourCalls';
 import { MINUTES, readApi } from '@/lib/server/data';
 import { absolute } from '@/lib/site';
 import { CURRENT_SEASON, getTeams } from '@/lib/teams';
@@ -8,7 +9,7 @@ export const revalidate = 86400;
 
 const FIRST_SEASON = 1950;
 const FIRST_RACES = 2018;
-const PAGES = ['/', '/races', '/standings', '/drivers', '/teams', '/compare', '/models', '/privacy', '/terms', '/sources'];
+const PAGES = ['/', '/races', '/standings', '/drivers', '/teams', '/compare', '/models', ...WALL_IDS.map((id) => `/your-call/${id}`), '/privacy', '/terms', '/sources'];
 const VIEWS = ['replay', 'laps', 'strategy', 'forecast'];
 
 const years = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => to - i);

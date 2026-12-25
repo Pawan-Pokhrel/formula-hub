@@ -1,4 +1,3 @@
-/** Every place in the menu, once. The desktop menu, the phone menu and the footer read this. */
 /** The pages of one race; raceHref(year, round, id) makes the address. */
 export const RACE_VIEWS = [
 	{ id: 'replay', label: 'Replay', note: 'Watch the race on the map' },
@@ -7,6 +6,7 @@ export const RACE_VIEWS = [
 	{ id: 'forecast', label: 'Forecast', note: 'The next lap, predicted' },
 ];
 
+/** Every place in the menu, once. The desktop menu, the phone menu and the footer read this. */
 export const MAIN_LINKS = [
 	{ href: '/races', label: 'Races', menu: 'races' },
 	{ href: '/standings', label: 'Standings' },
@@ -14,6 +14,9 @@ export const MAIN_LINKS = [
 	{ href: '/teams', label: 'Teams', menu: 'teams' },
 	{ href: '/compare', label: 'Compare' },
 ];
+
+/** Smaller places: in the Races menu, the phone menu and the footer. */
+export const YOUR_CALL = { href: '/your-call/spain-2021', label: 'You make the call' };
 
 export const LEGAL_LINKS = [
 	{ href: '/models', label: 'How good the models are' },
