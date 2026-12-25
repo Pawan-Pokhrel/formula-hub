@@ -255,7 +255,8 @@
 	}
 }
 
-/* Arrivals, once per visit: see components/ui/Arrivals.js. Text is there from the start. */
+/* Arrivals, once per visit: see components/ui/Arrivals.js. Text is there from the start. The
+   card a page opens with has data-arrive="go" from the server, so it doesn't wait for scripts. */
 [data-motion='full'] [data-arrivals='first'] [data-arrive='wait'] {
 	& :is(.surface-car, .surface-reflection) {
 		translate: -115% 0;
@@ -268,7 +269,7 @@
 		opacity: 0;
 	}
 }
-[data-motion='full'] [data-arrive='go'] {
+[data-motion='full'] [data-arrivals='first'] [data-arrive='go'] {
 	& :is(.surface-car, .surface-reflection) {
 		animation: car-arrives 1250ms var(--delay, 0s) backwards cubic-bezier(0.12, 0.86, 0.22, 1);
 	}

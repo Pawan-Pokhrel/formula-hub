@@ -28,7 +28,7 @@ function Side({ row, year, isTeam, right, career }) {
 		<TeamSurface
 			color={row.color}
 			kind="plate"
-			data-arrive="wait"
+			data-arrive="go"
 			className={`versus-side ${isTeam ? 'h-[200px]' : 'h-[330px]'} !rounded-none md:h-[440px] min-[1800px]:h-[520px] ${right ? 'versus-right' : 'versus-left'}`}
 			bodyClass="@container !border-0"
 			ghost={isTeam && row.position ? row.position : badgeOf(row, isTeam)}

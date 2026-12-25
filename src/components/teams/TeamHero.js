@@ -11,7 +11,7 @@ export default function TeamHero({ team, label }) {
 		<Morph name={`team-${team.slug}`} part="plate">
 			<TeamSurface
 				color={team.color}
-				data-arrive="wait"
+				data-arrive="go"
 				className="!rounded-3xl"
 				bodyClass="@container px-4 py-7 md:px-10 md:py-10"
 				ghost={team.position}

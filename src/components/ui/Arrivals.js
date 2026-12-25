@@ -7,7 +7,8 @@ const arrived = new Set();
 
 /**
  * Lets the cards inside roll or step in as they are first seen: each card needs
- * data-arrive="wait" from `arrive`. Once per page and visit, so never again on Back.
+ * data-arrive="wait", or "go" for the one the page opens with, which starts without us.
+ * Once per page and visit, so never again on Back.
  */
 export default function Arrivals({ children, className, as: Box = 'div', ...props }) {
 	const ref = useRef(null);
@@ -16,7 +17,7 @@ export default function Arrivals({ children, className, as: Box = 'div', ...prop
 
 	useEffect(() => {
 		if (seenBefore) return undefined;
-		const cards = ref.current.querySelectorAll('[data-arrive]');
+		const cards = ref.current.querySelectorAll('[data-arrive=wait]');
 		arrived.add(path);
 		const watcher = new IntersectionObserver(
 			(entries) => {

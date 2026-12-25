@@ -1,101 +1,106 @@
 {
 	"(all pictures)": {
-		"total": 2281,
-		"largest": 93
+		"total": 2133,
+		"largest": 66
 	},
 	"/": {
-		"js": 188,
-		"css": 32,
-		"fonts": 39
-	},
-	"/compare": {
-		"js": 319,
-		"css": 32,
+		"js": 215,
+		"css": 26,
 		"fonts": 39
 	},
 	"/drivers": {
-		"js": 184,
-		"css": 32,
+		"js": 192,
+		"css": 26,
 		"fonts": 39
 	},
 	"/drivers/[slug]": {
-		"js": 183,
-		"css": 32,
+		"js": 186,
+		"css": 26,
 		"fonts": 39
 	},
 	"/kit": {
 		"js": 179,
-		"css": 32,
+		"css": 26,
 		"fonts": 39
 	},
 	"/login": {
-		"js": 206,
-		"css": 32,
+		"js": 189,
+		"css": 26,
 		"fonts": 39
 	},
-	"/predict": {
-		"js": 191,
-		"css": 32,
+	"/models": {
+		"js": 185,
+		"css": 26,
 		"fonts": 39
 	},
 	"/privacy": {
 		"js": 179,
-		"css": 32,
+		"css": 26,
 		"fonts": 39
 	},
 	"/profile": {
-		"js": 193,
-		"css": 32,
+		"js": 207,
+		"css": 26,
 		"fonts": 39
 	},
-	"/races": {
-		"js": 184,
-		"css": 32,
+	"/races/[year]/[round]": {
+		"js": 193,
+		"css": 26,
+		"fonts": 39
+	},
+	"/races/[year]/[round]/forecast": {
+		"js": 231,
+		"css": 26,
+		"fonts": 39
+	},
+	"/races/[year]/[round]/laps": {
+		"js": 215,
+		"css": 26,
+		"fonts": 39
+	},
+	"/races/[year]/[round]/replay": {
+		"js": 238,
+		"css": 26,
+		"fonts": 39
+	},
+	"/races/[year]/[round]/strategy": {
+		"js": 238,
+		"css": 26,
 		"fonts": 39
 	},
 	"/register": {
-		"js": 215,
-		"css": 32,
+		"js": 189,
+		"css": 26,
 		"fonts": 39
 	},
 	"/sources": {
 		"js": 179,
-		"css": 32,
-		"fonts": 39
-	},
-	"/standings": {
-		"js": 184,
-		"css": 32,
-		"fonts": 39
-	},
-	"/strategy": {
-		"js": 309,
-		"css": 32,
+		"css": 26,
 		"fonts": 39
 	},
 	"/teams": {
-		"js": 183,
-		"css": 32,
+		"js": 180,
+		"css": 26,
 		"fonts": 39
 	},
 	"/teams/[slug]": {
-		"js": 183,
-		"css": 32,
-		"fonts": 39
-	},
-	"/telemetry": {
-		"js": 194,
-		"css": 32,
+		"js": 187,
+		"css": 26,
 		"fonts": 39
 	},
 	"/terms": {
 		"js": 179,
-		"css": 32,
+		"css": 26,
 		"fonts": 39
 	},
-	"/track": {
-		"js": 212,
-		"css": 32,
+	"/your-call": {
+		"js": 179,
+		"css": 26,
+		"fonts": 39
+	},
+	"/your-call/[id]": {
+		"js": 198,
+		"css": 26,
 		"fonts": 39
 	}
 }
