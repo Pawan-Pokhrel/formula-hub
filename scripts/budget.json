@@ -1,0 +1,96 @@
+{
+	"(all pictures)": {
+		"total": 2995,
+		"largest": 93
+	},
+	"/": {
+		"js": 206,
+		"css": 29,
+		"fonts": 82
+	},
+	"/compare": {
+		"js": 337,
+		"css": 29,
+		"fonts": 82
+	},
+	"/dashboard": {
+		"js": 270,
+		"css": 29,
+		"fonts": 82
+	},
+	"/drivers": {
+		"js": 202,
+		"css": 29,
+		"fonts": 82
+	},
+	"/drivers/[slug]": {
+		"js": 202,
+		"css": 30,
+		"fonts": 82
+	},
+	"/login": {
+		"js": 223,
+		"css": 29,
+		"fonts": 82
+	},
+	"/predict": {
+		"js": 210,
+		"css": 29,
+		"fonts": 82
+	},
+	"/privacy": {
+		"js": 197,
+		"css": 29,
+		"fonts": 82
+	},
+	"/profile": {
+		"js": 212,
+		"css": 29,
+		"fonts": 82
+	},
+	"/register": {
+		"js": 232,
+		"css": 29,
+		"fonts": 82
+	},
+	"/schedule": {
+		"js": 206,
+		"css": 29,
+		"fonts": 82
+	},
+	"/standings": {
+		"js": 202,
+		"css": 29,
+		"fonts": 82
+	},
+	"/strategy": {
+		"js": 327,
+		"css": 29,
+		"fonts": 82
+	},
+	"/teams": {
+		"js": 202,
+		"css": 29,
+		"fonts": 82
+	},
+	"/teams/[slug]": {
+		"js": 202,
+		"css": 30,
+		"fonts": 82
+	},
+	"/telemetry": {
+		"js": 212,
+		"css": 29,
+		"fonts": 82
+	},
+	"/terms": {
+		"js": 197,
+		"css": 29,
+		"fonts": 82
+	},
+	"/track": {
+		"js": 230,
+		"css": 29,
+		"fonts": 82
+	}
+}
