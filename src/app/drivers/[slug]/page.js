@@ -1,4 +1,4 @@
-import CenterSnapRollerClient from '@/components/navigation/CenterSnapRollerClient';
+import Roller from '@/components/ui/Roller';
 import { getCareers } from '@/lib/api/driverCareerApi';
 import Image from 'next/image';
 import Link from '@/components/common/IntentLink';
@@ -219,9 +219,8 @@ export default async function DriverDetailPage({ params }) {
 		}));
 
 	return (
-		<div className="min-h-screen bg-black text-white pt-24 px-6 md:px-12 lg:px-20 bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center">
-			<div className="fixed inset-0 bg-black/90 z-0" />
-			<div className="relative z-10 max-w-[1300px] mx-auto pb-12 animate-fade-in">
+		<div className="min-h-screen text-white pt-24 px-6 md:px-12 lg:px-20">
+			<div className="relative z-10 max-w-[1300px] mx-auto pb-12">
 				<Link
 					href="/drivers"
 					className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white transition-colors mb-5"
@@ -231,10 +230,10 @@ export default async function DriverDetailPage({ params }) {
 				</Link>
 
 				<div className="mb-4">
-					<CenterSnapRollerClient
+					<Roller
 						items={driverRollerItems}
 						activeId={driver.slug}
-						ariaLabel="Driver page roller"
+						label="Driver page roller"
 					/>
 				</div>
 

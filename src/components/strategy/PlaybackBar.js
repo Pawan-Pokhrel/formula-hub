@@ -63,7 +63,7 @@ export default function PlaybackBar({
 					</button>
 					<button
 						onClick={onPlay}
-						className={`w-10 h-10 flex items-center justify-center rounded-xl transition-all ${
+						className={`w-10 h-10 flex items-center justify-center rounded-xl transition-ui ${
 							playing ?
 								'bg-red-600 text-white shadow-lg shadow-red-600/30'
 							:	'bg-black/45 text-white hover:bg-black/60 border border-white/15'
@@ -111,12 +111,12 @@ export default function PlaybackBar({
 						))}
 
 						<div
-							className="absolute top-0 left-0 h-full rounded-full bg-linear-to-r from-red-600 to-red-500 transition-all duration-200"
+							className="absolute top-0 left-0 h-full rounded-full bg-linear-to-r from-red-600 to-red-500 transition-ui duration-200"
 							style={{ width: `${progress}%` }}
 						/>
 
 						<div
-							className="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-red-500 shadow-lg shadow-red-500/30 transition-all duration-200"
+							className="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white border-2 border-red-500 shadow-lg shadow-red-500/30 transition-ui duration-200"
 							style={{ left: `calc(${progress}% - 7px)` }}
 						/>
 					</div>
@@ -130,7 +130,7 @@ export default function PlaybackBar({
 							<button
 								key={speed}
 								onClick={() => onLapDurationChange(seconds)}
-								className={`px-2 py-1 rounded-md text-[10px] sm:text-xs font-mono transition-all ${
+								className={`px-2 py-1 rounded-md text-[10px] sm:text-xs font-mono transition-ui ${
 									Math.abs(lapDurationSec - seconds) < 0.1 ?
 										'bg-red-600/30 text-red-400 border border-red-500/30'
 									:	'bg-black/35 text-gray-400 hover:text-white border border-white/10'

@@ -18,7 +18,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Cropper from 'react-easy-crop';
 import { useForm } from 'react-hook-form';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import { FcGoogle } from 'react-icons/fc';
 import {
 	FiArrowLeft,
@@ -143,7 +143,7 @@ function VerificationCodeInput({ value, onChange, disabled }) {
 						h-14 w-11 sm:h-16 sm:w-13
 						rounded-xl border text-center text-xl sm:text-2xl font-bold
 						bg-white/5 text-white outline-none
-						transition-all duration-200
+						transition-ui duration-200
 						focus:border-red-500 focus:ring-2 focus:ring-red-500/25 focus:bg-white/8
 						${value[i]?.trim() ? 'border-red-500/50 bg-red-900/8' : 'border-white/20'}
 						${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-text'}
@@ -530,7 +530,7 @@ export default function RegisterPage() {
 			<div className="relative flex min-h-screen items-center justify-center px-4 py-8 overflow-hidden">
 				{/* Full-screen background image */}
 				<Image
-					src="/images/FormulaHub-BG.avif"
+					src="/images/stage-car.avif"
 					alt="FormulaHub Background"
 					fill
 					sizes="100vw"
@@ -717,7 +717,7 @@ export default function RegisterPage() {
 											</label>
 
 											<label
-												className={`relative flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed transition-all p-1.5 ${
+												className={`relative flex min-h-[52px] w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed transition-ui p-1.5 ${
 													isAvatarUploading ?
 														'border-red-500/50 bg-red-900/10 opacity-70'
 													:	'border-white/30 bg-black/35 hover:border-red-500/50 hover:bg-white/5'

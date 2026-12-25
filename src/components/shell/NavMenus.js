@@ -1,0 +1,127 @@
+import Link from '@/components/common/IntentLink';
+import DriverFace from '@/components/common/DriverFace';
+import { teamVars } from '@/lib/color';
+import { CURRENT_DRIVERS } from '@/lib/drivers';
+import { RACE_VIEWS } from '@/lib/nav';
+import { byTeamOrder } from '@/lib/teamOrder';
+import { getCarImage, getTeamLogoPath, getTeams } from '@/lib/teams';
+import Image from 'next/image';
+import { FaArrowRight, FaChartLine, FaRegCalendar, FaRegClock, FaRoute, FaTools } from 'react-icons/fa';
+
+const VIEW_ICONS = { replay: FaRoute, laps: FaRegClock, strategy: FaTools, forecast: FaChartLine };
+
+const TILE =
+	'group relative flex items-center overflow-hidden rounded-xl border border-white/15 text-white transition-[border-color,filter] hover:border-white/60 hover:brightness-115 focus-visible:brightness-115';
+const TILE_PAINT = {
+	background: 'linear-gradient(115deg, rgb(var(--t) / 0.98), rgb(var(--c) / 0.85) 60%, rgb(var(--c) / 0.62)), #000',
+};
+
+function All({ href, onPick, children }) {
+	return (
+		<Link
+			href={href}
+			onClick={onPick}
+			className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-white/85 hover:bg-white/10 hover:text-white"
+		>
+			{children} <FaArrowRight aria-hidden className="text-xs text-red-400" />
+		</Link>
+	);
+}
+
+export function DriversMenu({ teamOrder, onPick }) {
+	const byTeam = byTeamOrder(teamOrder);
+	const drivers = [...CURRENT_DRIVERS].sort((a, b) => byTeam(a.teamId, b.teamId) || a.number - b.number);
+	return (
+		<>
+			<ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+				{drivers.map((driver) => {
+					const [first, ...rest] = driver.fullName.split(' ');
+					return (
+						<li key={driver.slug}>
+							<Link
+								href={`/drivers/${driver.slug}`}
+								onClick={onPick}
+								className={`${TILE} h-14 gap-3 pr-3 pl-2`}
+								style={{ ...teamVars(driver.teamColor), ...TILE_PAINT }}
+							>
+								<span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-white/25 bg-black/25">
+									<DriverFace code={driver.code} />
+								</span>
+								<span className="min-w-0 truncate text-sm [text-shadow:0_1px_6px_rgb(0_0_0/0.45)]">
+									{first} <span className="font-bold uppercase">{rest.join(' ')}</span>
+								</span>
+							</Link>
+						</li>
+					);
+				})}
+			</ul>
+			<All href="/drivers" onPick={onPick}>All drivers</All>
+		</>
+	);
+}
+
+export function TeamsMenu({ teamOrder, onPick }) {
+	const byTeam = byTeamOrder(teamOrder);
+	const teams = getTeams().sort((a, b) => byTeam(a.id, b.id));
+	return (
+		<>
+			<ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+				{teams.map((team) => (
+					<li key={team.id}>
+						<Link
+							href={`/teams/${team.slug}`}
+							onClick={onPick}
+							className={`${TILE} h-[92px] items-start justify-between p-3`}
+							style={{ ...teamVars(team.color), ...TILE_PAINT }}
+						>
+							<span className="text-[15px] font-bold [text-shadow:0_1px_6px_rgb(0_0_0/0.45)]">{team.name}</span>
+							{getTeamLogoPath(team.id) && (
+								<span className="relative h-7 w-7 shrink-0 rounded-full bg-black/30">
+									<Image src={getTeamLogoPath(team.id)} alt="" fill sizes="28px" className="object-contain p-1" />
+								</span>
+							)}
+							{getCarImage(team.id) && (
+								<span className="absolute inset-x-3 bottom-1.5 h-11 transition-[translate] duration-500 motion-safe:group-hover:translate-x-2">
+									<Image src={getCarImage(team.id)} alt="" fill sizes="220px" className="object-contain object-left-bottom" />
+								</span>
+							)}
+						</Link>
+					</li>
+				))}
+			</ul>
+			<All href="/teams" onPick={onPick}>All teams</All>
+		</>
+	);
+}
+
+export function RacesMenu({ onPick, calendar }) {
+	return (
+		<>
+			<ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+				{RACE_VIEWS.map((view) => {
+					const Icon = VIEW_ICONS[view.id];
+					return (
+						<li key={view.id}>
+							<Link
+								href={view.href}
+								onClick={onPick}
+								className="group panel flex h-full items-start gap-3 rounded-xl p-4 transition-colors hover:border-white/40"
+							>
+								<span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-red text-white shadow-[0_0_18px_rgba(225,6,0,0.35)]">
+									<Icon aria-hidden />
+								</span>
+								<span>
+									<span className="block text-[15px] font-bold">{view.label}</span>
+									<span className="mt-0.5 block text-[13px] text-text-2">{view.note}</span>
+								</span>
+							</Link>
+						</li>
+					);
+				})}
+			</ul>
+			<All href={calendar} onPick={onPick}>
+				<FaRegCalendar aria-hidden /> Calendar and results
+			</All>
+		</>
+	);
+}

@@ -341,8 +341,7 @@ export default function StrategyPageClient() {
 	const totalLaps = raceData?.circuit_info?.total_laps || 0;
 
 	return (
-		<div className="min-h-screen bg-black text-white pt-20 bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center">
-			<div className="fixed inset-0 bg-black/88 z-0" />
+		<div className="min-h-screen text-white pt-20">
 
 			<div className="relative z-10">
 				<div className="relative z-50">
@@ -435,7 +434,7 @@ export default function StrategyPageClient() {
 									<div className="bg-black/45 backdrop-blur-xl rounded-2xl border border-white/20 p-5 mt-4 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
 										<div className="flex items-center justify-between mb-2">
 											<h3 className="text-white font-bold text-sm tracking-wider uppercase flex items-center gap-2">
-												<span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+												<span className="w-2 h-2 rounded-full bg-blue-500"></span>
 												Live Degradation Telemetry
 											</h3>
 										</div>

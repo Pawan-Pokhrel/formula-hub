@@ -3,38 +3,32 @@
  * laps) come from the server, which keeps them in app/f1/circuits.py.
  */
 
-/** Circuits we have a drawing of, by id. The others show none instead of another circuit's. */
-const DRAWN = new Set([
-	'albert_park',
-	'americas',
-	'bahrain',
-	'baku',
-	'catalunya',
-	'hungaroring',
-	'interlagos',
-	'jeddah',
-	'losail',
-	'madring',
-	'marina_bay',
-	'miami',
-	'monaco',
-	'monza',
-	'red_bull_ring',
-	'rodriguez',
-	'shanghai',
-	'silverstone',
-	'spa',
-	'suzuka',
-	'vegas',
-	'villeneuve',
-	'yas_marina',
-	'zandvoort',
-]);
+/** Outlines drawn from our own replays: scripts/circuit_outlines.py in the backend. */
+const OUTLINES = new Set(
+	`albert_park americas bahrain baku catalunya hungaroring imola interlagos istanbul jeddah
+	losail marina_bay miami monaco monza portimao red_bull_ring ricard rodriguez silverstone
+	sochi spa suzuka villeneuve yas_marina zandvoort`.split(/\s+/)
+);
 
-/** Takes anything the server sends about a race: a race, an event, or a race replay. */
+/** Circuits we have no replay of. Theirs is a picture, not a line. */
+const PICTURES = new Set(['madring', 'shanghai', 'vegas']);
+
+const idOf = (race) =>
+	typeof race === 'string' ? race : (race?.circuit?.circuit_id ?? race?.circuit_id);
+
+/**
+ * Takes a circuit id, or anything the server sends about a race. Null when we have neither,
+ * instead of showing another circuit.
+ */
+export function getCircuitOutline(race) {
+	const id = idOf(race);
+	return OUTLINES.has(id) ? `/images/circuits/${id}.svg` : null;
+}
+
 export function getCircuitDrawing(race) {
-	const id = race?.circuit?.circuit_id ?? race?.circuit_id;
-	return DRAWN.has(id) ? `/images/circuits/${id}.avif` : null;
+	const id = idOf(race);
+	if (PICTURES.has(id)) return `/images/circuits/${id}.avif`;
+	return getCircuitOutline(id);
 }
 
 /** Country, as the server spells it, to the name of our flag file. */

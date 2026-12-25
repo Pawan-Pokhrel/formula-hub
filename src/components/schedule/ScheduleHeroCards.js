@@ -182,7 +182,7 @@ export default function ScheduleHeroCards({ nextRace, lastRace }) {
 								alt={`${nextRace?.race_name || 'Race'} background track`}
 								fill
 								sizes="(max-width: 768px) 100vw, 480px"
-								className="object-contain object-right opacity-35 brightness-90 scale-100 transition-all duration-300 group-hover:opacity-100 group-hover:brightness-125 group-hover:scale-105"
+								className="object-contain object-right opacity-35 brightness-90 scale-100 transition-ui duration-300 group-hover:opacity-100 group-hover:brightness-125 group-hover:scale-105"
 								onError={(e) => {
 									e.currentTarget.style.display = 'none';
 								}}

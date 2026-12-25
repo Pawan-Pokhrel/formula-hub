@@ -97,7 +97,7 @@ function GapCell({ entry, gapMode, isLeader, inPit, stopped, isPreRace, lapsDown
 	}
 	if (stopped && !entry.finished) {
 		return (
-			<span className="animate-pulse rounded-sm bg-amber-400 px-1 text-[10px] font-black tracking-wider text-black">
+			<span className="rounded-sm bg-amber-400 px-1 text-[10px] font-black tracking-wider text-black">
 				STOP
 			</span>
 		);

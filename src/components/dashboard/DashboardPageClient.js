@@ -60,7 +60,7 @@ import Link from '@/components/common/IntentLink';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import {
 	FaArrowRight,
 	FaBroadcastTower,
@@ -708,17 +708,17 @@ export default function DashboardPage() {
 				<div className="dashboard-carbon-grid fixed inset-0 z-0" />
 				<div className="dashboard-race-aurora fixed inset-0 z-0" />
 				<div className="dashboard-scanlines fixed inset-0 z-0" />
-				<div className="relative z-10 mx-auto w-full max-w-[1760px] space-y-4 animate-fade-in pt-8">
-					<div className="h-12 w-80 animate-pulse rounded-2xl bg-white/8" />
+				<div className="relative z-10 mx-auto w-full max-w-[1760px] space-y-4 pt-8">
+					<div className="h-12 w-80 rounded-2xl bg-white/8" />
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
 						{Array.from({ length: 4 }).map((_, i) => (
 							<div
 								key={i}
-								className="h-32 animate-pulse rounded-2xl border border-white/10 bg-white/5"
+								className="h-32 rounded-2xl border border-white/10 bg-white/5"
 							/>
 						))}
 					</div>
-					<div className="h-96 animate-pulse rounded-2xl border border-white/10 bg-white/5" />
+					<div className="h-96 rounded-2xl border border-white/10 bg-white/5" />
 				</div>
 			</div>
 		);
@@ -741,7 +741,7 @@ export default function DashboardPage() {
 				<div className="dashboard-carbon-grid fixed inset-0 z-0" />
 				<div className="dashboard-race-aurora fixed inset-0 z-0" />
 				<div className="dashboard-scanlines fixed inset-0 z-0" />
-				<div className="relative z-10 mx-auto w-full max-w-[1400px] space-y-6 pb-12 animate-fade-in">
+				<div className="relative z-10 mx-auto w-full max-w-[1400px] space-y-6 pb-12">
 					<div className="relative overflow-hidden rounded-2xl border border-white/12 bg-black/60 p-7 backdrop-blur-xl md:p-10">
 						<div
 							className="pointer-events-none absolute inset-0 opacity-30"
@@ -814,7 +814,7 @@ export default function DashboardPage() {
 							<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
 								{headlineDriver && (
 									<div
-										className="relative overflow-hidden rounded-xl border border-white/14 p-4 transition-all hover:border-white/25"
+										className="relative overflow-hidden rounded-xl border border-white/14 p-4 transition-ui hover:border-white/25"
 										style={{
 											background: `linear-gradient(120deg,${getTeamColor(headlineDriver?.team_name)}CC 0%,${getTeamColor(headlineDriver?.team_name)}66 55%,rgba(8,8,10,0.90) 100%)`,
 										}}
@@ -840,7 +840,7 @@ export default function DashboardPage() {
 								)}
 								{headlineTeam && (
 									<div
-										className="relative overflow-hidden rounded-xl border border-white/14 p-4 transition-all hover:border-white/25"
+										className="relative overflow-hidden rounded-xl border border-white/14 p-4 transition-ui hover:border-white/25"
 										style={{
 											background: `linear-gradient(120deg,${getTeamColor(headlineTeam?.team_name)}CC 0%,${getTeamColor(headlineTeam?.team_name)}66 55%,rgba(8,8,10,0.90) 100%)`,
 										}}
@@ -881,7 +881,7 @@ export default function DashboardPage() {
 			<div className="dashboard-carbon-grid fixed inset-0 z-0" />
 			<div className="dashboard-race-aurora fixed inset-0 z-0" />
 			<div className="dashboard-scanlines fixed inset-0 z-0" />
-			<div className="relative z-10 mx-auto w-full max-w-[1700px] space-y-4 pb-12 animate-fade-in">
+			<div className="relative z-10 mx-auto w-full max-w-[1700px] space-y-4 pb-12">
 				<div className="flex flex-col gap-2 pt-6 md:flex-row md:items-end md:justify-between">
 					<div>
 						<p className="text-[11px] font-bold uppercase tracking-[0.28em] text-red-400/80">
@@ -897,7 +897,7 @@ export default function DashboardPage() {
 					<div className="flex flex-wrap items-center gap-2">
 						<Link
 							href={compareHref}
-							className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-black/60 px-4 py-2 text-xs font-semibold text-white backdrop-blur-xl transition-all hover:border-white/30 hover:bg-white/10"
+							className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-black/60 px-4 py-2 text-xs font-semibold text-white backdrop-blur-xl transition-ui hover:border-white/30 hover:bg-white/10"
 						>
 							<FaExchangeAlt className="text-red-300" />
 							{driverStandings.length > 1 ?
@@ -932,7 +932,7 @@ export default function DashboardPage() {
 										key={aspect.id}
 										type="button"
 										onClick={() => handleAspectSelect(aspect.id)}
-										className={`inline-flex w-full items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left text-xs font-bold uppercase tracking-[0.14em] transition-all duration-200 ${
+										className={`inline-flex w-full items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left text-xs font-bold uppercase tracking-[0.14em] transition-ui duration-200 ${
 											active ?
 												'border-red-400/45 bg-red-500/20 text-red-100 shadow-[0_0_14px_rgba(239,68,68,0.18)]'
 											:	'border-white/10 bg-transparent text-gray-300 hover:border-red-400/35 hover:text-red-100'
@@ -994,7 +994,7 @@ export default function DashboardPage() {
 								key={aspect.id}
 								type="button"
 								onClick={() => handleAspectSelect(aspect.id)}
-								className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] transition-all duration-200 ${
+								className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] transition-ui duration-200 ${
 									active ?
 										'border-red-400/45 bg-red-500/20 text-red-100 shadow-[0_0_14px_rgba(239,68,68,0.18)]'
 									:	'border-white/10 bg-transparent text-gray-400 hover:border-red-400/35 hover:text-red-100'
@@ -1121,7 +1121,7 @@ export default function DashboardPage() {
 											return (
 												<div
 													key={code}
-													className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0A0A0C] transition-all duration-300 hover:border-white/25 hover:shadow-xl hover:-translate-y-1"
+													className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0A0A0C] transition-ui duration-300 hover:border-white/25 hover:shadow-xl hover:-translate-y-1"
 												>
 													{/* Top section: Team Color Gradient & Driver Info */}
 													<div
@@ -1277,7 +1277,7 @@ export default function DashboardPage() {
 											return (
 												<div
 													key={teamName}
-													className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0A0A0C] transition-all duration-300 hover:border-white/25 hover:shadow-xl hover:-translate-y-1"
+													className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0A0A0C] transition-ui duration-300 hover:border-white/25 hover:shadow-xl hover:-translate-y-1"
 												>
 													{/* Top section */}
 													<div
@@ -1417,7 +1417,7 @@ export default function DashboardPage() {
 										historyItemsToRender.length === 0 ||
 										historyActionLoading
 									}
-									className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-red-500/25 bg-red-500/12 px-3 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-red-100 transition-all hover:bg-red-500/22 disabled:cursor-not-allowed disabled:opacity-45"
+									className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-red-500/25 bg-red-500/12 px-3 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-red-100 transition-ui hover:bg-red-500/22 disabled:cursor-not-allowed disabled:opacity-45"
 								>
 									<FaTrashAlt className="text-[10px]" />
 									Clear History
@@ -1426,14 +1426,14 @@ export default function DashboardPage() {
 									<button
 										type="button"
 										onClick={() => setActivityView('cards')}
-										className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-[0.12em] transition-all ${activityView === 'cards' ? 'bg-white/12 text-white' : 'text-white/45 hover:text-white/75'}`}
+										className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-[0.12em] transition-ui ${activityView === 'cards' ? 'bg-white/12 text-white' : 'text-white/45 hover:text-white/75'}`}
 									>
 										<FaThLarge className="text-[11px]" />
 									</button>
 									<button
 										type="button"
 										onClick={() => setActivityView('list')}
-										className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-[0.12em] transition-all ${activityView === 'list' ? 'bg-white/12 text-white' : 'text-white/45 hover:text-white/75'}`}
+										className={`inline-flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-[0.12em] transition-ui ${activityView === 'list' ? 'bg-white/12 text-white' : 'text-white/45 hover:text-white/75'}`}
 									>
 										<FaList className="text-[11px]" />
 									</button>
@@ -1448,7 +1448,7 @@ export default function DashboardPage() {
 								{Array.from({ length: 3 }).map((_, i) => (
 									<div
 										key={i}
-										className={`animate-pulse rounded-3xl border border-white/10 bg-white/5 ${activityView === 'list' ? 'h-20' : 'h-64'}`}
+										className={`rounded-3xl border border-white/10 bg-white/5 ${activityView === 'list' ? 'h-20' : 'h-64'}`}
 									/>
 								))}
 							</div>
@@ -1582,7 +1582,7 @@ export default function DashboardPage() {
 														openHistoryEntry(item.reference_url || '#');
 													}
 												}}
-												className="group relative flex cursor-pointer items-center gap-4 overflow-hidden rounded-2xl border border-white/10 bg-[#0A0A0C] px-4 py-3 transition-all duration-300 hover:border-white/25 hover:shadow-lg"
+												className="group relative flex cursor-pointer items-center gap-4 overflow-hidden rounded-2xl border border-white/10 bg-[#0A0A0C] px-4 py-3 transition-ui duration-300 hover:border-white/25 hover:shadow-lg"
 											>
 												<div
 													className="absolute left-0 top-0 bottom-0 w-1"
@@ -1639,7 +1639,7 @@ export default function DashboardPage() {
 														event.stopPropagation();
 														openHistoryDialog('single', item);
 													}}
-													className="shrink-0 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-2 text-[10px] font-bold uppercase tracking-wider text-red-200 transition-all hover:bg-red-500/20 cursor-pointer"
+													className="shrink-0 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-2 text-[10px] font-bold uppercase tracking-wider text-red-200 transition-ui hover:bg-red-500/20 cursor-pointer"
 												>
 													<FaTrashAlt className="text-[10px]" />
 												</button>
@@ -1661,7 +1661,7 @@ export default function DashboardPage() {
 													openHistoryEntry(item.reference_url || '#');
 												}
 											}}
-											className="group relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0A0A0C] transition-all duration-300 hover:border-white/25 hover:shadow-xl hover:-translate-y-1"
+											className="group relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0A0A0C] transition-ui duration-300 hover:border-white/25 hover:shadow-xl hover:-translate-y-1"
 										>
 											{/* Accent bar */}
 											<div
@@ -1703,7 +1703,7 @@ export default function DashboardPage() {
 															event.stopPropagation();
 															openHistoryDialog('single', item);
 														}}
-														className="rounded-lg border border-red-500/25 bg-red-500/10 p-2 text-red-200 transition-all hover:bg-red-500/20 cursor-pointer"
+														className="rounded-lg border border-red-500/25 bg-red-500/10 p-2 text-red-200 transition-ui hover:bg-red-500/20 cursor-pointer"
 													>
 														<FaTrashAlt className="text-[10px]" />
 													</button>
@@ -1740,7 +1740,7 @@ export default function DashboardPage() {
 																	alt="Left comparison"
 																	fill
 																	sizes="200px"
-																	className="object-contain object-bottom scale-105 translate-y-2 opacity-45 group-hover:opacity-85 group-hover:scale-115 transition-all duration-500"
+																	className="object-contain object-bottom scale-105 translate-y-2 opacity-45 group-hover:opacity-85 group-hover:scale-115 transition-ui duration-500"
 																/>
 															)}
 														</div>
@@ -1751,7 +1751,7 @@ export default function DashboardPage() {
 																	alt="Right comparison"
 																	fill
 																	sizes="200px"
-																	className="object-contain object-bottom scale-105 translate-y-2 opacity-45 group-hover:opacity-85 group-hover:scale-115 transition-all duration-500"
+																	className="object-contain object-bottom scale-105 translate-y-2 opacity-45 group-hover:opacity-85 group-hover:scale-115 transition-ui duration-500"
 																/>
 															)}
 														</div>
@@ -1773,7 +1773,7 @@ export default function DashboardPage() {
 																alt={trackRace?.event || item.activity_type}
 																fill
 																sizes="400px"
-																className="object-contain object-bottom scale-110 translate-y-2 opacity-45 group-hover:opacity-85 group-hover:scale-125 transition-all duration-500"
+																className="object-contain object-bottom scale-110 translate-y-2 opacity-45 group-hover:opacity-85 group-hover:scale-125 transition-ui duration-500"
 															/>
 														)}
 													</>
@@ -1783,7 +1783,7 @@ export default function DashboardPage() {
 														alt={item.activity_type}
 														fill
 														sizes="400px"
-														className="object-contain object-bottom scale-110 translate-y-2 opacity-40 group-hover:opacity-80 group-hover:scale-125 transition-all duration-500"
+														className="object-contain object-bottom scale-110 translate-y-2 opacity-40 group-hover:opacity-80 group-hover:scale-125 transition-ui duration-500"
 													/>
 												:	null}
 											</div>

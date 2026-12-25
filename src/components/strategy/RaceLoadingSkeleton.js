@@ -1,10 +1,10 @@
 function Skeleton({ className = '' }) {
-	return <div className={`rounded-xl bg-white/6 animate-pulse ${className}`} />;
+	return <div className={`rounded-xl bg-white/6 ${className}`} />;
 }
 
 export default function RaceLoadingSkeleton() {
 	return (
-		<div className="px-4 md:px-8 lg:px-12 pb-12 pt-2 animate-fade-in">
+		<div className="px-4 md:px-8 lg:px-12 pb-12 pt-2">
 			<div className="max-w-[1600px] mx-auto space-y-4">
 				<Skeleton className="h-20 rounded-2xl border border-white/10" />
 

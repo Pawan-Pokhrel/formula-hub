@@ -27,7 +27,7 @@ test('every head shot has a face, and a driver without one asks for nothing', ()
 });
 
 test('every original has been converted: run "npm run images" if this fails', () => {
-	for (const kind of ['cars', 'circuits', 'drivers', 'teams', 'tyre']) {
+	for (const kind of ['cars', 'drivers', 'teams', 'tyre']) {
 		assert.deepEqual(names(`public/images/${kind}`), names(`assets/images/${kind}`));
 	}
 });

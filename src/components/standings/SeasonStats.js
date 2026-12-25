@@ -49,7 +49,7 @@ export default function SeasonStats({ kind, name, color, year }) {
 
 	if (!answer) {
 		return (
-			<div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 animate-pulse">
+			<div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
 				{Array.from({ length: 8 }, (_, index) => (
 					<div
 						key={index}

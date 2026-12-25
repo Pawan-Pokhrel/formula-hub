@@ -51,7 +51,6 @@ const authApi = {
 		const { data } = await api.post('/users/me/avatar', formData, {
 			timeout: SLOW_TIMEOUT_MS,
 			headers: {
-				'Content-Type': 'multipart/form-data',
 				...(token ? { Authorization: `Bearer ${token}` } : {}),
 			},
 		});

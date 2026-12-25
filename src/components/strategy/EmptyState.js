@@ -2,7 +2,7 @@ import { FaBrain, FaClock, FaFlag, FaWrench } from 'react-icons/fa';
 
 export default function EmptyState() {
 	return (
-		<div className="col-span-full flex flex-col items-center justify-center py-24 animate-fade-in">
+		<div className="col-span-full flex flex-col items-center justify-center py-24">
 			<div className="relative mb-6">
 				<div className="w-20 h-20 rounded-full bg-linear-to-br from-red-600/20 to-red-900/20 flex items-center justify-center border border-red-500/20">
 					<FaFlag className="text-3xl text-red-500/50" />

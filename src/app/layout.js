@@ -1,97 +1,49 @@
-import { Geist, Geist_Mono, Poppins } from 'next/font/google';
-import { Toaster } from 'react-hot-toast';
-import ClientLayout from '../components/ClientLayout';
-import { AuthProvider } from '../providers/AuthProvider';
-import GoogleAuthWrapper from '../providers/GoogleAuthWrapper';
+import AppFrame from '@/components/shell/AppFrame';
+import Footer from '@/components/shell/Footer';
+import MotionPrompt from '@/components/shell/MotionPrompt';
+import Navbar from '@/components/shell/Navbar';
+import Toaster from '@/components/ui/Toaster';
+import { MOTION_SCRIPT } from '@/lib/motion/script';
+import { getShellData } from '@/lib/server/season';
+import { AuthProvider } from '@/providers/AuthProvider';
+import { Geist_Mono, Poppins, Sora, Yellowtail } from 'next/font/google';
 import './globals.css';
 
-const geistSans = Geist({
-	variable: '--font-geist-sans',
-	subsets: ['latin'],
-});
-
-const geistMono = Geist_Mono({
-	variable: '--font-geist-mono',
-	subsets: ['latin'],
-});
-
-const poppins = Poppins({
-	weight: ['400', '500', '600', '700'],
-	subsets: ['latin'],
-	variable: '--font-poppins',
-});
+const poppins = Poppins({ weight: ['400', '500', '600', '700', '800'], subsets: ['latin'], variable: '--font-poppins' });
+// Used by a few pages only, so the others don't wait for them.
+const sora = Sora({ weight: '800', subsets: ['latin'], variable: '--font-sora', preload: false });
+// The closest web font to Brush Script, which only some computers have.
+const script = Yellowtail({ weight: '400', subsets: ['latin'], variable: '--font-script-face', preload: false });
+const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono', preload: false });
 
 export const metadata = {
-	title: 'FormulaHub — F1 Analytics & Strategy',
+	metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+	title: { default: 'FormulaHub: replay a race and see where it was decided', template: '%s | FormulaHub' },
 	description:
-		'Your premium F1 command center. Live standings, race predictions, pit strategy simulations, and track analytics.',
+		'Watch full race replays with a timing tower, battles and overtake odds, test pit strategy, and compare drivers and teams since 1950.',
 };
 
-export default function RootLayout({ children }) {
+export const viewport = { themeColor: '#000000', colorScheme: 'dark' };
+
+export default async function RootLayout({ children }) {
+	const { teamOrder, season } = await getShellData();
 	return (
-		<html lang="en">
-			<body
-				className={`${geistSans.variable} ${geistMono.variable} ${poppins.variable} ${poppins.className} antialiased`}
-			>
-				<GoogleAuthWrapper>
+		<html lang="en-GB" data-motion="full" suppressHydrationWarning className={`${poppins.variable} ${sora.variable} ${script.variable} ${mono.variable}`}>
+			<head>
+				<script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
+			</head>
+			<body className="font-sans antialiased">
+				<a href="#content" className="skip-link">
+					Skip to content
+				</a>
+				<div aria-hidden className="stage-car" />
 				<AuthProvider>
-					<ClientLayout>
-						<Toaster
-							position="top-right"
-							gutter={10}
-							containerStyle={{
-								top: 20,
-								right: 20,
-						zIndex: 99999,
-							}}
-							toastOptions={{
-							duration: 3500,
-							style: {
-								maxWidth: '420px',
-								padding: '14px 20px',
-								borderRadius: '14px',
-								fontSize: '0.84rem',
-								fontWeight: 500,
-								fontFamily: 'var(--font-poppins), Poppins, sans-serif',
-								letterSpacing: '0.01em',
-								lineHeight: 1.45,
-								color: '#f5f5f5',
-								background:
-									'linear-gradient(135deg, rgba(38, 40, 50, 0.96) 0%, rgba(28, 28, 36, 0.97) 100%)',
-								backdropFilter: 'blur(20px) saturate(180%)',
-								WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-								border: '1px solid rgba(255, 255, 255, 0.13)',
-								boxShadow:
-									'0 8px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 20px rgba(255, 255, 255, 0.03)',
-							},
-							success: {
-								iconTheme: {
-									primary: '#34d399',
-									secondary: '#0f1117',
-								},
-								style: {
-									borderLeft: '3px solid rgba(52, 211, 153, 0.7)',
-									boxShadow:
-										'0 8px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(52, 211, 153, 0.1), 0 0 24px rgba(52, 211, 153, 0.06)',
-								},
-							},
-							error: {
-								iconTheme: {
-									primary: '#f87171',
-									secondary: '#0f1117',
-								},
-								style: {
-									borderLeft: '3px solid rgba(248, 113, 113, 0.7)',
-									boxShadow:
-										'0 8px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(248, 113, 113, 0.1), 0 0 24px rgba(248, 113, 113, 0.06)',
-								},
-							},
-						}}
-						/>
+					<AppFrame nav={<Navbar teamOrder={teamOrder} season={season} />} footer={<Footer />}>
 						{children}
-					</ClientLayout>
+					</AppFrame>
+					<MotionPrompt />
 				</AuthProvider>
-				</GoogleAuthWrapper>
+				<Toaster />
 			</body>
 		</html>
 	);

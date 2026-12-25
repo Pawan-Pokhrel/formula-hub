@@ -98,7 +98,7 @@ export default function DashboardCard({
 							alt={mediaAlt || title}
 							fill
 							sizes="(max-width: 768px) 100vw, 480px"
-							className={`object-cover opacity-32 brightness-90 saturate-110 transition-all duration-700 group-hover:scale-[1.035] group-hover:opacity-50 group-hover:brightness-110 ${mediaClassName || ''}`}
+							className={`object-cover opacity-32 brightness-90 saturate-110 transition-ui duration-700 group-hover:scale-[1.035] group-hover:opacity-50 group-hover:brightness-110 ${mediaClassName || ''}`}
 						/>
 						<div className="absolute inset-0 bg-linear-to-br from-black/68 via-transparent to-black/78" />
 					</div>

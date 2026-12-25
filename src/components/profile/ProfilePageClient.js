@@ -19,7 +19,7 @@ import { toggleFavorite, useFavoriteSaver } from '@/lib/favorites/useFavoriteSav
 import { useAuth } from '@/providers/AuthProvider';
 import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import { FaCheckCircle, FaChevronDown } from 'react-icons/fa';
 import {
   FiCamera,
@@ -165,7 +165,7 @@ function VerificationCodeInput({ value, onChange, disabled = false, label }) {
 								inputRefs.current[index - 1]?.focus();
 							}
 						}}
-						className="h-14 w-12 rounded-xl border border-white/15 bg-linear-to-b from-white/8 to-black/50 text-center text-xl font-black text-white outline-none transition-all duration-200 focus:border-red-500/70 focus:shadow-[0_0_16px_rgba(239,68,68,0.25)] focus:scale-105 disabled:opacity-40 placeholder-white/15"
+						className="h-14 w-12 rounded-xl border border-white/15 bg-linear-to-b from-white/8 to-black/50 text-center text-xl font-black text-white outline-none transition-ui duration-200 focus:border-red-500/70 focus:shadow-[0_0_16px_rgba(239,68,68,0.25)] focus:scale-105 disabled:opacity-40 placeholder-white/15"
 					/>
 				))}
 			</div>
@@ -212,7 +212,7 @@ function EmailVerificationModal({
 				<button
 					type="button"
 					onClick={onClose}
-					className="absolute top-5 right-5 h-7 w-7 flex items-center justify-center rounded-full text-white/30 hover:text-white/70 hover:bg-white/5 transition-all cursor-pointer z-10"
+					className="absolute top-5 right-5 h-7 w-7 flex items-center justify-center rounded-full text-white/30 hover:text-white/70 hover:bg-white/5 transition-ui cursor-pointer z-10"
 				>
 					<FiX size={15} />
 				</button>
@@ -241,7 +241,7 @@ function EmailVerificationModal({
 						{/* Step 1 */}
 						<div className="flex flex-col items-center gap-1.5">
 							<div
-								className={`h-10 w-10 rounded-full flex items-center justify-center text-xs font-black transition-all duration-500 ${
+								className={`h-10 w-10 rounded-full flex items-center justify-center text-xs font-black transition-ui duration-500 ${
 									emailChangeForm.oldVerified ?
 										'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
 									: step === 1 ?
@@ -271,14 +271,14 @@ function EmailVerificationModal({
 						<div className="relative w-16 h-px mx-3 mb-5">
 							<div className="absolute inset-0 bg-white/8 rounded" />
 							<div
-								className={`absolute inset-y-0 left-0 rounded transition-all duration-700 ease-out ${emailChangeForm.oldVerified ? 'w-full bg-emerald-500/50' : 'w-0'}`}
+								className={`absolute inset-y-0 left-0 rounded transition-ui duration-700 ease-out ${emailChangeForm.oldVerified ? 'w-full bg-emerald-500/50' : 'w-0'}`}
 							/>
 						</div>
 
 						{/* Step 2 */}
 						<div className="flex flex-col items-center gap-1.5">
 							<div
-								className={`h-10 w-10 rounded-full flex items-center justify-center text-xs font-black transition-all duration-500 ${
+								className={`h-10 w-10 rounded-full flex items-center justify-center text-xs font-black transition-ui duration-500 ${
 									emailChangeForm.newVerified ?
 										'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
 									: step === 2 ?
@@ -361,7 +361,7 @@ function EmailVerificationModal({
 								disabled={
 									emailChangeLoading || emailChangeForm.oldCode.length < 6
 								}
-								className="mt-7 w-full flex items-center justify-center gap-2 rounded-2xl bg-white text-black px-6 py-3.5 text-[11px] font-bold uppercase tracking-[0.15em] transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/90 hover:shadow-[0_0_30px_rgba(255,255,255,0.08)] cursor-pointer"
+								className="mt-7 w-full flex items-center justify-center gap-2 rounded-2xl bg-white text-black px-6 py-3.5 text-[11px] font-bold uppercase tracking-[0.15em] transition-ui duration-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/90 hover:shadow-[0_0_30px_rgba(255,255,255,0.08)] cursor-pointer"
 							>
 								{emailChangeLoading ?
 									<>
@@ -400,7 +400,7 @@ function EmailVerificationModal({
 									disabled={
 										emailChangeLoading || emailChangeForm.newCode.length < 6
 									}
-									className="mt-7 w-full flex items-center justify-center gap-2 rounded-2xl bg-white text-black px-6 py-3.5 text-[11px] font-bold uppercase tracking-[0.15em] transition-all duration-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/90 hover:shadow-[0_0_30px_rgba(255,255,255,0.08)] cursor-pointer"
+									className="mt-7 w-full flex items-center justify-center gap-2 rounded-2xl bg-white text-black px-6 py-3.5 text-[11px] font-bold uppercase tracking-[0.15em] transition-ui duration-300 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-white/90 hover:shadow-[0_0_30px_rgba(255,255,255,0.08)] cursor-pointer"
 								>
 									{emailChangeLoading ?
 										<>
@@ -1038,8 +1038,6 @@ export default function ProfilePage() {
 	return (
 		<div className="min-h-screen bg-[#09090b] text-gray-200">
 			{/* Core background texture */}
-			<div className="fixed inset-0 z-0 bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center opacity-30 mix-blend-luminosity" />
-			<div className="fixed inset-0 z-0 bg-black/60 backdrop-blur-[2px]" />
 			<div
 				className="pointer-events-none fixed inset-0 z-0 opacity-10"
 				style={{
@@ -1051,7 +1049,7 @@ export default function ProfilePage() {
 
 			<div className="relative z-10 mx-auto max-w-[1440] px-6 pt-28 pb-16 md:px-14 lg:px-24">
 				{/* Header */}
-				<div className="mb-10 animate-fade-in backdrop-blur-xl bg-white/3 px-8 py-6 rounded-2xl border border-white/10 shadow-2xl ">
+				<div className="mb-10 backdrop-blur-xl bg-white/3 px-8 py-6 rounded-2xl border border-white/10 shadow-2xl ">
 					<div className="flex items-center gap-4 mb-2">
 						<div className="h-0.5 w-8 bg-red-600" />
 						<p className="text-[10px] font-bold uppercase tracking-[0.3em] text-gray-400">
@@ -1067,7 +1065,7 @@ export default function ProfilePage() {
 					</p>
 				</div>
 
-				<div className="flex flex-col gap-8 animate-fade-in-up w-full max-w-[1440px] mx-auto relative z-20">
+				<div className="flex flex-col gap-8-up w-full max-w-[1440px] mx-auto relative z-20">
 					{/* ─── ROW 1: Favorites ─── */}
 					<div className="flex flex-col gap-6 w-full relative z-50">
 						<div className="relative rounded-3xl border border-white/10 bg-white/3 p-8 backdrop-blur-xl shadow-2xl overflow-visible">
@@ -1084,7 +1082,7 @@ export default function ProfilePage() {
 								</div>
 								{savingFavorites && (
 									<div className="flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-xl border border-white/10">
-										<div className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />
+										<div className="h-1.5 w-1.5 rounded-full bg-red-500" />
 										<span className="text-[10px] font-bold uppercase tracking-wider text-red-500">
 											Syncing
 										</span>
@@ -1226,7 +1224,7 @@ export default function ProfilePage() {
 								<div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
 									<div className="flex items-center gap-4">
 										<div className="group relative">
-											<div className="relative h-20 w-20 overflow-hidden rounded-full border-2 border-white/15 bg-black/50 ring-2 ring-red-600/20 ring-offset-2 ring-offset-[#09090b] transition-all duration-300 group-hover:ring-red-600/40">
+											<div className="relative h-20 w-20 overflow-hidden rounded-full border-2 border-white/15 bg-black/50 ring-2 ring-red-600/20 ring-offset-2 ring-offset-[#09090b] transition-ui duration-300 group-hover:ring-red-600/40">
 												{profileForm.avatarUrl ?
 													<CachedAvatarImage
 														src={profileForm.avatarUrl}
@@ -1318,7 +1316,7 @@ export default function ProfilePage() {
 											}))
 										}
 										placeholder="e.g. Alex Morgan"
-										className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-all duration-300 focus:bg-white/8 focus:border-red-600/60 focus:shadow-[0_0_12px_rgba(220,38,38,0.1)]"
+										className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-ui duration-300 focus:bg-white/8 focus:border-red-600/60 focus:shadow-[0_0_12px_rgba(220,38,38,0.1)]"
 									/>
 								</div>
 								<div className="flex flex-col gap-2">
@@ -1335,7 +1333,7 @@ export default function ProfilePage() {
 											}))
 										}
 										placeholder="e.g. LH44"
-										className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-all duration-300 focus:bg-white/8 focus:border-red-600/60 focus:shadow-[0_0_12px_rgba(220,38,38,0.1)]"
+										className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-ui duration-300 focus:bg-white/8 focus:border-red-600/60 focus:shadow-[0_0_12px_rgba(220,38,38,0.1)]"
 									/>
 								</div>
 								<div className="flex flex-col gap-2">
@@ -1352,7 +1350,7 @@ export default function ProfilePage() {
 											}))
 										}
 										placeholder="+1 234 567 890"
-										className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-all duration-300 focus:bg-white/8 focus:border-red-600/60 focus:shadow-[0_0_12px_rgba(220,38,38,0.1)]"
+										className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-ui duration-300 focus:bg-white/8 focus:border-red-600/60 focus:shadow-[0_0_12px_rgba(220,38,38,0.1)]"
 									/>
 								</div>
 								<div className="flex flex-col gap-2">
@@ -1372,7 +1370,7 @@ export default function ProfilePage() {
 									type="button"
 									onClick={saveProfile}
 									disabled={profileSaving || profileAvatarUploading}
-									className="group flex items-center justify-center gap-2 rounded-xl bg-red-600 hover:bg-red-700 text-white px-8 py-3 text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:opacity-40 min-w-[200px] shadow-[0_0_20px_rgba(220,38,38,0.2)] hover:shadow-[0_0_30px_rgba(220,38,38,0.4)] cursor-pointer"
+									className="group flex items-center justify-center gap-2 rounded-xl bg-red-600 hover:bg-red-700 text-white px-8 py-3 text-xs font-bold uppercase tracking-widest transition-ui duration-300 disabled:opacity-40 min-w-[200px] shadow-[0_0_20px_rgba(220,38,38,0.2)] hover:shadow-[0_0_30px_rgba(220,38,38,0.4)] cursor-pointer"
 								>
 									{profileAvatarUploading ?
 										<>
@@ -1432,7 +1430,7 @@ export default function ProfilePage() {
 												}
 												placeholder="e.g. future.champion@example.com"
 												disabled={emailChangeForm.requested}
-												className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-all duration-300 focus:bg-white/8 focus:border-red-600/60 disabled:opacity-50 disabled:cursor-not-allowed"
+												className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-ui duration-300 focus:bg-white/8 focus:border-red-600/60 disabled:opacity-50 disabled:cursor-not-allowed"
 											/>
 										</div>
 										<div className="flex items-end">
@@ -1442,7 +1440,7 @@ export default function ProfilePage() {
 												disabled={
 													emailChangeLoading || emailChangeForm.requested
 												}
-												className="rounded-xl border border-white/15 bg-transparent hover:bg-white/8 text-white px-6 py-3 text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:opacity-40 min-w-40 flex justify-center items-center gap-2 hover:border-white/25 cursor-pointer"
+												className="rounded-xl border border-white/15 bg-transparent hover:bg-white/8 text-white px-6 py-3 text-xs font-bold uppercase tracking-widest transition-ui duration-300 disabled:opacity-40 min-w-40 flex justify-center items-center gap-2 hover:border-white/25 cursor-pointer"
 											>
 												{emailChangeLoading ?
 													<>
@@ -1464,7 +1462,7 @@ export default function ProfilePage() {
 											<button
 												type="button"
 												onClick={() => setEmailModalOpen(true)}
-												className="rounded-xl border border-red-500/25 bg-red-600/10 hover:bg-red-600/20 text-red-400 px-6 py-3 text-xs font-bold uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer"
+												className="rounded-xl border border-red-500/25 bg-red-600/10 hover:bg-red-600/20 text-red-400 px-6 py-3 text-xs font-bold uppercase tracking-widest transition-ui duration-300 flex items-center justify-center gap-2 cursor-pointer"
 											>
 												<FiMail size={13} />
 												Enter Verification Codes
@@ -1515,7 +1513,7 @@ export default function ProfilePage() {
 												}))
 											}
 											placeholder="••••••••"
-											className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-all duration-300 focus:bg-white/8 focus:border-red-600/60"
+											className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-ui duration-300 focus:bg-white/8 focus:border-red-600/60"
 										/>
 									</div>
 									<div className="flex flex-col gap-2">
@@ -1532,7 +1530,7 @@ export default function ProfilePage() {
 												}))
 											}
 											placeholder="••••••••"
-											className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-all duration-300 focus:bg-white/8 focus:border-red-600/60"
+											className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-ui duration-300 focus:bg-white/8 focus:border-red-600/60"
 										/>
 									</div>
 									<div className="flex flex-col gap-2">
@@ -1549,7 +1547,7 @@ export default function ProfilePage() {
 												}))
 											}
 											placeholder="••••••••"
-											className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-all duration-300 focus:bg-white/8 focus:border-red-600/60"
+											className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-600 outline-none transition-ui duration-300 focus:bg-white/8 focus:border-red-600/60"
 										/>
 									</div>
 									<div className="md:col-span-3 mt-4 pt-6 border-t border-white/8 flex justify-end">
@@ -1557,7 +1555,7 @@ export default function ProfilePage() {
 											type="button"
 											onClick={changePassword}
 											disabled={passwordSaving}
-											className="group bg-white text-black hover:bg-gray-200 px-8 py-3 text-xs font-bold uppercase tracking-widest transition-all duration-300 disabled:opacity-40 min-w-[200px] flex justify-center items-center gap-2 rounded-xl hover:shadow-[0_0_20px_rgba(255,255,255,0.15)] cursor-pointer"
+											className="group bg-white text-black hover:bg-gray-200 px-8 py-3 text-xs font-bold uppercase tracking-widest transition-ui duration-300 disabled:opacity-40 min-w-[200px] flex justify-center items-center gap-2 rounded-xl hover:shadow-[0_0_20px_rgba(255,255,255,0.15)] cursor-pointer"
 										>
 											{passwordSaving ?
 												<>

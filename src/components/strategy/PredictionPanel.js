@@ -158,10 +158,10 @@ export default function PredictionPanel({
 	const heuristicSection =
 		heuristic ?
 			<div
-				className="relative overflow-hidden rounded-xl border border-blue-500/40 bg-linear-to-b from-blue-600/20 to-blue-900/20 p-4 transition-all duration-500 drop-shadow-lg"
+				className="relative overflow-hidden rounded-xl border border-blue-500/40 bg-linear-to-b from-blue-600/20 to-blue-900/20 p-4 transition-ui duration-500 drop-shadow-lg"
 				title="Real-time race telemetry heuristic strategy calculation"
 			>
-				<div className="absolute inset-0 bg-blue-500/10 animate-pulse opacity-30 pointer-events-none" />
+				<div className="absolute inset-0 bg-blue-500/10 opacity-30 pointer-events-none" />
 				<div className="relative flex flex-col gap-2">
 					<div className="flex items-center justify-between">
 						<p className="text-[11px] font-bold uppercase tracking-[0.2em] text-blue-300">
@@ -273,11 +273,11 @@ export default function PredictionPanel({
 						</div>
 						{heuristicSection}
 					</div>
-				:	<div className="animate-fade-in space-y-4">
+				:	<div className=" space-y-4">
 						{heuristicSection}
 
 						<div
-							className={`rounded-xl border border-white/5 bg-white/5 p-4 transition-all duration-500`}
+							className={`rounded-xl border border-white/5 bg-white/5 p-4 transition-ui duration-500`}
 							title="Secondary Machine Learning prediction base"
 						>
 							<div className="relative flex items-center justify-between">
@@ -305,7 +305,7 @@ export default function PredictionPanel({
 						</div>
 
 						{vscPrimeWindow && (
-							<div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-yellow-500/10 border border-yellow-500/30 animate-pulse">
+							<div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
 								<span className="text-xl">\uD83D\uDEA8</span>
 								<span className="text-xs font-bold text-yellow-400 uppercase tracking-wider">
 									VSC Prime Pit Opportunity detected by race context model.
@@ -331,7 +331,7 @@ export default function PredictionPanel({
 								</p>
 								<div className="flex items-center gap-2 mt-1">
 									<div
-										className={`h-2 w-2 rounded-full ${dirtyAirAlert ? 'bg-red-500 animate-pulse' : 'bg-green-500'}`}
+										className={`h-2 w-2 rounded-full ${dirtyAirAlert ? 'bg-red-500' : 'bg-green-500'}`}
 									/>
 									<p className="text-sm font-black tracking-wide text-white">
 										{dirtyAirAlert ? 'DIRTY AIR AHEAD' : 'TRAFFIC CLEAR'}
@@ -370,7 +370,7 @@ export default function PredictionPanel({
 						)}
 
 						<div
-							className="flex items-center justify-between bg-white/3 rounded-xl p-4 border border-white/5 transition-all duration-500 hover:bg-white/5"
+							className="flex items-center justify-between bg-white/3 rounded-xl p-4 border border-white/5 transition-ui duration-500 hover:bg-white/5"
 							title="The mathematically optimal tyre compound to switch to"
 						>
 							<div>
@@ -419,7 +419,7 @@ export default function PredictionPanel({
 											</span>
 											<div className="flex-1 bg-white/5 rounded-full h-2">
 												<div
-													className="h-full rounded-full transition-all duration-500"
+													className="h-full rounded-full transition-ui duration-500"
 													style={{
 														width: `${(prob * 100).toFixed(0)}%`,
 														backgroundColor: COMPOUND_COLORS[comp] || '#666',

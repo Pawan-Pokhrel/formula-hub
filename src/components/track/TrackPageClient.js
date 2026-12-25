@@ -571,7 +571,7 @@ function DriverPicker({
 			<button
 				type="button"
 				onClick={onToggle}
-				className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-black/35 px-3 py-2.5 text-left text-white transition-all hover:border-white/20"
+				className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-black/35 px-3 py-2.5 text-left text-white transition-ui hover:border-white/20"
 			>
 				{selectedOption ?
 					<>
@@ -629,7 +629,7 @@ function DriverPicker({
 								key={`${label}-${option.abbr}`}
 								type="button"
 								onClick={() => onSelect(option.abbr)}
-								className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-all ${
+								className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-ui ${
 									isSelected ?
 										'bg-red-500/12 ring-1 ring-red-500/20'
 									:	'hover:bg-white/6'
@@ -2473,8 +2473,7 @@ export default function TrackPage() {
 
 	/* ============================= RENDER ============================= */
 	return (
-		<div className="min-h-screen bg-black text-white pt-24 px-6 md:px-16 lg:px-20 bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center">
-			<div className="fixed inset-0 bg-linear-to-b from-black/90 via-black/80 to-black/90 z-0" />
+		<div className="min-h-screen text-white pt-24 px-6 md:px-16 lg:px-20">
 
 			<div className="relative z-10 max-w-[1600px] mx-auto pb-12">
 				{/* ────── Header ────── */}
@@ -2483,7 +2482,7 @@ export default function TrackPage() {
 						isVisualizing ? 'mb-3 px-4 py-2' : 'mb-10 px-6 py-4'
 					}`}
 				>
-					<div className="flex items-center gap-4 animate-fade-in">
+					<div className="flex items-center gap-4">
 						<div>
 							<h1
 								className={`font-bold uppercase tracking-wider leading-none ${isVisualizing ? 'text-xl' : 'text-3xl'}`}
@@ -2537,7 +2536,7 @@ export default function TrackPage() {
 				{/* ────── Content ────── */}
 				{!selectedYear ?
 					/* ── No year selected ── */
-					<div className="flex flex-col items-center justify-center h-[60vh] text-center animate-fade-in">
+					<div className="flex flex-col items-center justify-center h-[60vh] text-center">
 						<div className="w-20 h-20 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-6">
 							<FaCalendarAlt className="text-3xl text-gray-400" />
 						</div>
@@ -2551,7 +2550,7 @@ export default function TrackPage() {
 					</div>
 				: !isVisualizing ?
 					/* ── Race list for selected year ── */
-					<div className="animate-fade-in">
+					<div className="">
 						<div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 							<div>
 								<h2 className="flex items-center gap-3 text-xl font-black uppercase tracking-[0.12em] text-white">
@@ -2592,7 +2591,7 @@ export default function TrackPage() {
 								{Array.from({ length: 12 }).map((_, i) => (
 									<div
 										key={i}
-										className="flex h-[148px] animate-pulse flex-col justify-between rounded-xl border border-white/8 bg-[#0e0e10] p-5"
+										className="flex h-[148px] flex-col justify-between rounded-xl border border-white/8 bg-[#0e0e10] p-5"
 									>
 										<div className="flex items-start justify-between">
 											<div className="h-4 w-16 rounded bg-white/10" />
@@ -2655,7 +2654,7 @@ export default function TrackPage() {
 												}
 											}}
 											style={{ animationDelay: `${raceIdx * 25}ms` }}
-											className={`animate-fade-in group relative h-[148px] overflow-hidden rounded-xl border bg-[#0e0e10] text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/70 ${
+											className={` group relative h-[148px] overflow-hidden rounded-xl border bg-[#0e0e10] text-left transition-ui duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/70 ${
 												isPast ?
 													`cursor-pointer border-white/10 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-black/50 ${
 														hasData ? 'hover:border-emerald-400/50' : (
@@ -2673,7 +2672,7 @@ export default function TrackPage() {
 														alt=""
 														fill
 														sizes="300px"
-														className={`object-cover object-center transition-all duration-500 ${
+														className={`object-cover object-center transition-ui duration-500 ${
 															isPast ?
 																'opacity-[0.16] group-hover:scale-105 group-hover:opacity-35'
 															:	'opacity-[0.08] grayscale'
@@ -2763,7 +2762,7 @@ export default function TrackPage() {
 					</div>
 				: genStatus || !sessionData ?
 					/* ── Loading / generating state: same frame as the replay stage ── */
-					<div className="animate-fade-in">
+					<div className="">
 						<div
 							className="relative flex items-center justify-center overflow-hidden rounded-xl border border-white/8 bg-[#0a0a0a]"
 							style={{ height: 'clamp(520px, calc(100vh - 176px), 1000px)' }}
@@ -2824,7 +2823,7 @@ export default function TrackPage() {
 										</p>
 										<button
 											onClick={() => selectRace(selectedRace)}
-											className="rounded-md bg-red-600 px-5 py-2 text-xs font-semibold text-white shadow-lg shadow-red-600/20 transition-all hover:bg-red-500 active:scale-95"
+											className="rounded-md bg-red-600 px-5 py-2 text-xs font-semibold text-white shadow-lg shadow-red-600/20 transition-ui hover:bg-red-500 active:scale-95"
 										>
 											Try again
 										</button>
@@ -2848,7 +2847,7 @@ export default function TrackPage() {
 					</div>
 				: sessionData ?
 					/* ── Full visualization ── */
-					<div className="animate-fade-in">
+					<div className="">
 						{/* Event title for small screens (the stage shows it on large ones) */}
 						<div className="mb-3 flex items-center gap-3 lg:hidden">
 							<CountryFlag country={sessionData.info.country} size={22} />
@@ -3572,7 +3571,7 @@ export default function TrackPage() {
 													setOvertakeAttacker(pair.attacker_driver);
 													setOvertakeTarget(pair.target_driver);
 												}}
-												className={`w-full text-left rounded-md border-l-2 border px-3 py-2.5 transition-all ${
+												className={`w-full text-left rounded-md border-l-2 border px-3 py-2.5 transition-ui ${
 													(
 														selectedOvertakePair?.attacker_driver ===
 															pair.attacker_driver &&

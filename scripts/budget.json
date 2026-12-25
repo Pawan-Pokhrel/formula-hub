@@ -1,96 +1,106 @@
 {
 	"(all pictures)": {
-		"total": 2995,
+		"total": 2281,
 		"largest": 93
 	},
 	"/": {
-		"js": 206,
-		"css": 29,
-		"fonts": 82
+		"js": 188,
+		"css": 32,
+		"fonts": 39
 	},
 	"/compare": {
-		"js": 337,
-		"css": 29,
-		"fonts": 82
+		"js": 319,
+		"css": 32,
+		"fonts": 39
 	},
 	"/dashboard": {
-		"js": 270,
-		"css": 29,
-		"fonts": 82
+		"js": 252,
+		"css": 32,
+		"fonts": 39
 	},
 	"/drivers": {
-		"js": 202,
-		"css": 29,
-		"fonts": 82
+		"js": 184,
+		"css": 32,
+		"fonts": 39
 	},
 	"/drivers/[slug]": {
-		"js": 202,
-		"css": 30,
-		"fonts": 82
+		"js": 183,
+		"css": 32,
+		"fonts": 39
+	},
+	"/kit": {
+		"js": 179,
+		"css": 32,
+		"fonts": 39
 	},
 	"/login": {
-		"js": 223,
-		"css": 29,
-		"fonts": 82
+		"js": 206,
+		"css": 32,
+		"fonts": 39
 	},
 	"/predict": {
-		"js": 210,
-		"css": 29,
-		"fonts": 82
+		"js": 191,
+		"css": 32,
+		"fonts": 39
 	},
 	"/privacy": {
-		"js": 197,
-		"css": 29,
-		"fonts": 82
+		"js": 179,
+		"css": 32,
+		"fonts": 39
 	},
 	"/profile": {
-		"js": 212,
-		"css": 29,
-		"fonts": 82
+		"js": 193,
+		"css": 32,
+		"fonts": 39
 	},
 	"/register": {
-		"js": 232,
-		"css": 29,
-		"fonts": 82
+		"js": 215,
+		"css": 32,
+		"fonts": 39
 	},
 	"/schedule": {
-		"js": 206,
-		"css": 29,
-		"fonts": 82
+		"js": 188,
+		"css": 32,
+		"fonts": 39
+	},
+	"/sources": {
+		"js": 179,
+		"css": 32,
+		"fonts": 39
 	},
 	"/standings": {
-		"js": 202,
-		"css": 29,
-		"fonts": 82
+		"js": 184,
+		"css": 32,
+		"fonts": 39
 	},
 	"/strategy": {
-		"js": 327,
-		"css": 29,
-		"fonts": 82
+		"js": 309,
+		"css": 32,
+		"fonts": 39
 	},
 	"/teams": {
-		"js": 202,
-		"css": 29,
-		"fonts": 82
+		"js": 183,
+		"css": 32,
+		"fonts": 39
 	},
 	"/teams/[slug]": {
-		"js": 202,
-		"css": 30,
-		"fonts": 82
+		"js": 183,
+		"css": 32,
+		"fonts": 39
 	},
 	"/telemetry": {
-		"js": 212,
-		"css": 29,
-		"fonts": 82
+		"js": 194,
+		"css": 32,
+		"fonts": 39
 	},
 	"/terms": {
-		"js": 197,
-		"css": 29,
-		"fonts": 82
+		"js": 179,
+		"css": 32,
+		"fonts": 39
 	},
 	"/track": {
-		"js": 230,
-		"css": 29,
-		"fonts": 82
+		"js": 212,
+		"css": 32,
+		"fonts": 39
 	}
 }

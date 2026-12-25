@@ -1,3 +1,4 @@
+import { SHOW_PHOTOS } from './images.js';
 import { CURRENT_SEASON, getTeam, getTeamColor, getTeamName } from './teams.js';
 
 /**
@@ -330,7 +331,7 @@ const HEAD_SHOTS = new Set(
 
 function headShot(folder, code) {
 	const wanted = String(code || '').toUpperCase();
-	return HEAD_SHOTS.has(wanted) ? `/images/${folder}/${wanted}.avif` : null;
+	return SHOW_PHOTOS && HEAD_SHOTS.has(wanted) ? `/images/${folder}/${wanted}.avif` : null;
 }
 
 /** Head shot, by three-letter code. Null when we have no photo of that driver. */
@@ -347,7 +348,7 @@ export function getDriverFace(code) {
 export function getDriverCardImage(code) {
 	const wanted = String(code || '').toUpperCase();
 	const driver = getDrivers(2026).find((candidate) => candidate.code === wanted);
-	if (!driver) return null;
+	if (!driver || !SHOW_PHOTOS) return null;
 	const words = driver.slug.split('-');
 	const name = driver.image ?? words[0].slice(0, 3) + words.at(-1).slice(0, 3);
 	return `/images/drivers/2026${getTeam(driver.teamId, 2026).car}${name}01right.avif`;

@@ -1,6 +1,6 @@
 import { updateMyFavorites } from '@/lib/api/preferencesApi';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 
 const SAVE_DELAY_MS = 700;
 

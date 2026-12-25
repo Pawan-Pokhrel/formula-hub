@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
-import { getCircuitDrawing, getCountryCode } from '../src/lib/circuits.js';
+import { getCircuitDrawing, getCircuitOutline, getCountryCode } from '../src/lib/circuits.js';
 
 test('every drawing file is used, and every listed drawing exists', () => {
 	for (const file of readdirSync('public/images/circuits')) {
-		const id = file.replace('.avif', '');
+		const [id, kind] = file.split('.');
 		assert.equal(getCircuitDrawing({ circuit_id: id }), `/images/circuits/${file}`);
+		assert.equal(getCircuitOutline(id), kind === 'svg' ? `/images/circuits/${file}` : null);
 	}
 	assert.equal(getCircuitDrawing({ circuit: { circuit_id: 'madring' } }), '/images/circuits/madring.avif');
 });

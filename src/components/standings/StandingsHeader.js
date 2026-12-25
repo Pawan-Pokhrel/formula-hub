@@ -37,7 +37,7 @@ export default function StandingsHeader({
 				<div className="flex rounded-xl border border-white/20 bg-black/60 p-1 backdrop-blur-2xl">
 					<button
 						onClick={() => onTabChange('drivers')}
-						className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold uppercase tracking-[0.14em] transition-all sm:flex-none sm:px-5 ${
+						className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold uppercase tracking-[0.14em] transition-ui sm:flex-none sm:px-5 ${
 							activeTab === 'drivers' ?
 								'bg-red-600 text-white shadow-lg shadow-red-600/20'
 							:	'text-gray-400 hover:text-white hover:bg-white/5'
@@ -47,7 +47,7 @@ export default function StandingsHeader({
 					</button>
 					<button
 						onClick={() => onTabChange('constructors')}
-						className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold uppercase tracking-[0.14em] transition-all sm:flex-none sm:px-5 ${
+						className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold uppercase tracking-[0.14em] transition-ui sm:flex-none sm:px-5 ${
 							activeTab === 'constructors' ?
 								'bg-red-600 text-white shadow-lg shadow-red-600/20'
 							:	'text-gray-400 hover:text-white hover:bg-white/5'

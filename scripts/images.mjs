@@ -24,10 +24,14 @@ const JOBS = [
 	{ from: 'drivers', to: 'drivers', resize: { width: 600 }, avif: photo },
 	// Head shots are the files named by a three-letter code.
 	{ from: 'drivers', to: 'faces', only: /^[A-Z]{3}\.png$/, resize: { width: 96, height: 96, fit: 'cover', position: 'top' }, avif: photo },
-	{ from: 'circuits', to: 'circuits', resize: { width: 1252 }, avif: line },
+	// The other circuits are lines drawn from our replays: scripts/circuit_outlines.py, backend.
+	{ from: 'circuits', to: 'circuits', keep: true, only: /^(madring|shanghai|vegas)\.png$/, resize: { width: 1252 }, avif: line },
 	{ from: 'teams', to: 'teams', resize: { width: 480, height: 320, fit: 'inside' }, avif: line },
 	{ from: 'tyre', to: 'tyre', resize: { width: 96 }, avif: line },
-	{ from: '.', to: '.', only: /^FormulaHub-BG\.png$/, resize: { width: 1920 }, avif: { quality: 50, effort: 4 } },
+	// The car behind the pages, without the badges that were on it. Darkened here, so the page
+	// needs no extra layer over it; the brighter one is for the front page.
+	{ from: '.', to: '.', only: /^stage-car\.png$/, name: 'stage', dim: 0.17, resize: { width: 1600 }, avif: { quality: 50, effort: 6 } },
+	{ from: '.', to: '.', only: /^stage-car\.png$/, resize: { width: 1920 }, avif: { quality: 52, effort: 6 } },
 ];
 
 // Our flag file names, and the ISO code each is drawn from (country-flag-icons, MIT).
@@ -43,17 +47,18 @@ async function fresh(folder) {
 	await mkdir(folder, { recursive: true });
 }
 
-async function convert({ from, to, only, resize, avif }) {
+async function convert({ from, to, only, keep = to === '.', resize, avif, name: rename, dim = 1 }) {
 	const names = (await readdir(join(FROM, from))).filter((n) => (only ?? /\.png$/).test(n));
-	if (to !== '.') await fresh(join(TO, to));
+	if (!keep) await fresh(join(TO, to));
 	let before = 0;
 	let after = 0;
 	const one = async (name) => {
 		const source = join(FROM, from, name);
 		const { size } = await sharp(source)
 			.resize({ ...resize, withoutEnlargement: true })
+			.linear(dim, 0)
 			.avif(avif)
-			.toFile(join(TO, to, `${parse(name).name}.avif`));
+			.toFile(join(TO, to, `${rename ?? parse(name).name}.avif`));
 		before += (await stat(source)).size;
 		after += size;
 	};

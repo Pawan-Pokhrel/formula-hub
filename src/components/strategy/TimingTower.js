@@ -37,7 +37,7 @@ export default function TimingTower({
 						<div
 							key={driver.abbr}
 							onClick={() => onSelectDriver(driver.abbr)}
-							className={`grid grid-cols-[40px_76px_1fr_90px_80px_70px_80px_60px] gap-2 px-4 py-2 cursor-pointer transition-all border-l-2 ${
+							className={`grid grid-cols-[40px_76px_1fr_90px_80px_70px_80px_60px] gap-2 px-4 py-2 cursor-pointer transition-ui border-l-2 ${
 								isSelected ?
 									'bg-white/12 border-l-red-500'
 								:	'hover:bg-white/7 border-l-transparent'

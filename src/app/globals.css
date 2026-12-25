@@ -1,121 +1,91 @@
 @import 'tailwindcss';
+@import './motion.css';
+@import './surface.css';
 
-@keyframes drift {
-	0%,
-	100% {
-		transform: translate(0, 0) scale(1);
-	}
-	33% {
-		transform: translate(30px, -40px) scale(1.05);
-	}
-	66% {
-		transform: translate(-20px, 20px) scale(0.97);
-	}
+/* The switch in the menu decides about motion, not the setting in Windows. */
+@custom-variant calm (&:where([data-motion=calm], [data-motion=calm] *));
+@custom-variant motion-reduce (&:where([data-motion=calm], [data-motion=calm] *));
+@custom-variant motion-safe (&:where([data-motion=full], [data-motion=full] *));
+
+/* Only tokens inside @theme become classes: bg-red, text-gold, font-script and so on. */
+@theme {
+	--color-stage: #000;
+	--color-stage-2: #0b0b0d;
+	--color-panel: rgb(255 255 255 / 0.05);
+	--color-line: rgb(255 255 255 / 0.12);
+	--color-text-2: rgb(255 255 255 / 0.7);
+	--color-red: #e10600;
+	--color-gold: #ffe27a;
+
+	/* Timing and flags keep their Formula 1 meaning. Always with a letter or a word. */
+	--color-best: #c77dff;
+	--color-personal: #39e07a;
+	--color-tyre-soft: #ff3b3b;
+	--color-tyre-medium: #ffd12e;
+	--color-tyre-hard: #f0f0f0;
+	--color-tyre-inter: #43d25b;
+	--color-tyre-wet: #3f9bff;
+	--color-flag-yellow: #ffd400;
+	--color-flag-sc: #ff9f1a;
+	--color-flag-red: #ff2b2b;
+	--color-flag-green: #35d873;
+
+	--font-sans: var(--font-poppins), system-ui, sans-serif;
+	--font-mono: var(--font-geist-mono), ui-monospace, monospace;
+	--font-hero: var(--font-sora), var(--font-poppins), system-ui, sans-serif;
+	--font-script: var(--font-script-face), 'Segoe Script', 'Brush Script MT', cursive;
+	--font-weight-black: 800;
+
+	--ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--ease-exit: cubic-bezier(0.4, 0, 1, 1);
+	--ease-line: cubic-bezier(0.33, 0, 0.2, 1);
+	--default-transition-duration: 140ms;
+
+	--animate-finish-in: rise-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-@keyframes finish-in {
-	from {
-		opacity: 0;
-		translate: 0 14px;
-	}
-}
-
-@keyframes shimmer {
-	from {
-		background-position: -200% center;
-	}
-	to {
-		background-position: 200% center;
-	}
-}
-
-.animate-drift {
-	animation: drift 18s ease-in-out infinite;
-}
-
-.text-shimmer {
-	background: linear-gradient(
-		90deg,
-		#ffffff 0%,
-		#ffffff 40%,
-		#dc2626 50%,
-		#ffffff 60%,
-		#ffffff 100%
-	);
-	background-size: 200% auto;
-	-webkit-background-clip: text;
-	background-clip: text;
-	color: transparent;
-	animation: shimmer 6s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.animate-drift,
-	.text-shimmer {
-		animation: none;
-	}
-}
-
-@keyframes dashboard-carbon-shift {
-	0% {
-		background-position:
-			0 0,
-			0 0,
-			0 0;
-	}
-	100% {
-		background-position:
-			44px 44px,
-			-36px 28px,
-			0 0;
-	}
-}
-
-@keyframes dashboard-card-ambient {
-	0%,
-	100% {
-		opacity: 0.36;
-		transform: translate3d(0, 0, 0) scale(1);
-	}
-	50% {
-		opacity: 0.62;
-		transform: translate3d(0, -2%, 0) scale(1.03);
-	}
-}
-
-:root {
-	--background: #ffffff;
-	--foreground: #171717;
-	--animate-fade-in: fade-in 0.5s ease-out both;
-	--animate-slide-across: slide-across 3s linear infinite;
-	--animate-shimmer: shimmer 2.5s ease-in-out infinite;
-	--animate-finish-in: finish-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
-	--animate-dashboard-gradient-drift: dashboard-gradient-drift 18s ease-in-out
-		infinite;
-	--color-background: var(--background);
-	--color-foreground: var(--foreground);
-	--font-sans: var(--font-geist-sans);
-	--font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-	:root {
-		--background: #0a0a0a;
-		--foreground: #ededed;
-	}
+html {
+	background: #000;
+	color-scheme: dark;
+	scrollbar-gutter: stable;
+	scroll-padding-top: 96px;
 }
 
 body {
-	background: var(--background);
-	color: var(--foreground);
-	font-family: Arial, Helvetica, sans-serif;
+	min-height: 100dvh;
+	background: #000;
+	color: #fff;
+}
+
+/* The car under every page: one fixed layer, already darkened, so it costs one small picture
+   and nothing while scrolling. */
+.stage-car {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	background: #000 url('/images/stage.avif') center / cover no-repeat;
+}
+
+/* Colours, not sizes or shadows: those are slow to draw or move things around. */
+@utility transition-ui {
+	transition-property: color, background-color, border-color, fill, stroke, opacity, translate, scale, rotate, filter;
+	transition-duration: 140ms;
+	transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@utility press {
+	&:active:not(:disabled) {
+		translate: 0 1px;
+		filter: brightness(0.88);
+	}
 }
 
 a,
 button,
 [role='button'],
-input[type='submit'],
-input[type='button'] {
+summary,
+label[for],
+select {
 	cursor: pointer;
 }
 
@@ -125,36 +95,36 @@ select:disabled {
 	cursor: not-allowed;
 }
 
-/* ── Custom scrollbar (global) ── */
+/* One focus ring for the whole site, readable on black and on every team colour. */
+:focus-visible {
+	outline: 2px solid #fff;
+	outline-offset: 2px;
+	box-shadow: 0 0 0 5px rgb(0 0 0 / 0.75);
+}
+:focus:not(:focus-visible) {
+	outline: none;
+}
+
 * {
 	scrollbar-width: thin;
-	scrollbar-color: #ffffff1a transparent;
+	scrollbar-color: rgb(255 255 255 / 0.25) transparent;
 }
 
-*::-webkit-scrollbar {
-	width: 6px;
-	height: 6px;
+/* Slides in when the first Tab of a visit lands on it. */
+.skip-link {
+	position: fixed;
+	top: 12px;
+	left: 12px;
+	z-index: 10000;
+	translate: 0 -80px;
+	border-radius: 999px;
+	background: #fff;
+	color: #000;
+	padding: 12px 20px;
+	font-weight: 600;
 }
-
-*::-webkit-scrollbar-track {
-	background: transparent;
-}
-
-*::-webkit-scrollbar-thumb {
-	background: #ffffff1a;
-	border-radius: 3px;
-}
-
-*::-webkit-scrollbar-thumb:hover {
-	background: #ffffff33;
-}
-
-*::-webkit-scrollbar-corner {
-	background: transparent;
-}
-
-*::-webkit-scrollbar-button {
-	display: none;
+.skip-link:focus {
+	translate: 0 0;
 }
 
 .dashboard-race-control-bg {
@@ -184,7 +154,6 @@ select:disabled {
 		100% 100%;
 	mix-blend-mode: screen;
 	opacity: 0.12;
-	animation: dashboard-carbon-shift 54s linear infinite;
 }
 
 .dashboard-race-aurora {
@@ -212,7 +181,6 @@ select:disabled {
 			rgba(255, 255, 255, 0.018)
 		);
 	filter: saturate(1.02);
-	animation: dashboard-gradient-drift 26s ease-in-out infinite;
 }
 
 .dashboard-scanlines {

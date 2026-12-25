@@ -213,9 +213,8 @@ export default function TeamsPage() {
 	}, [constructors]);
 
 	return (
-		<div className="min-h-screen bg-black bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
-			<div className="fixed inset-0 bg-black/90 z-0" />
-			<div className="relative z-10 max-w-[1800px] mx-auto pb-12 animate-fade-in">
+		<div className="min-h-screen px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
+			<div className="relative z-10 max-w-[1800px] mx-auto pb-12">
 				<div className="mb-8 md:mb-10">
 					<h1
 						className="text-[1.9rem] font-semibold leading-[0.96] tracking-[-0.015em] text-white sm:text-[2.3rem] md:text-[3.05rem]"
@@ -241,7 +240,7 @@ export default function TeamsPage() {
 							return (
 								<div
 									key={`teams-loading-${id}`}
-									className="relative min-h-[290px] rounded-2xl overflow-hidden animate-pulse"
+									className="relative min-h-[290px] rounded-2xl overflow-hidden"
 									style={{
 										background: `linear-gradient(120deg, ${hexToRgba(darkenHexColor(color, 0.54), 0.3)} 0%, ${hexToRgba(color, 0.24)} 55%, rgba(6,6,8,0.72) 100%)`,
 									}}

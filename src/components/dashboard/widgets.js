@@ -357,7 +357,7 @@ export function NextRaceWidget({
 										<div className="absolute inset-0 flex items-end justify-between p-5">
 											<div>
 												<div className="flex items-center gap-2">
-													<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" />
+													<span className="h-1.5 w-1.5 rounded-full bg-red-500" />
 													<p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-red-400">
 														{weekendStatus.label}
 													</p>
@@ -1002,7 +1002,7 @@ export function UpcomingSessionsWidget({
 									alt={`${race.event || race.race_name} track`}
 									fill
 									sizes="(max-width: 768px) 100vw, 480px"
-									className="object-cover opacity-0 brightness-110 transition-all duration-300 group-hover:opacity-20"
+									className="object-cover opacity-0 brightness-110 transition-ui duration-300 group-hover:opacity-20"
 									onError={(e) => {
 										e.currentTarget.style.display = 'none';
 									}}
@@ -1046,7 +1046,7 @@ export function UpcomingSessionsWidget({
 											alt={`${race.event || race.race_name} track`}
 											fill
 											sizes="96px"
-											className="object-cover opacity-90 transition-all duration-300 group-hover:scale-105 group-hover:brightness-125"
+											className="object-cover opacity-90 transition-ui duration-300 group-hover:scale-105 group-hover:brightness-125"
 											onError={(e) => {
 												e.currentTarget.style.display = 'none';
 											}}
@@ -1496,7 +1496,7 @@ export function F1NewsWidget({ newsItems }) {
 								href={item.link}
 								target="_blank"
 								rel="noreferrer"
-								className="group/news flex min-h-[390px] flex-col overflow-hidden rounded-2xl border border-white/12 bg-black/35 transition-all duration-300 hover:border-red-400/30 hover:bg-black/45 hover:shadow-[0_18px_40px_rgba(239,68,68,0.12)]"
+								className="group/news flex min-h-[390px] flex-col overflow-hidden rounded-2xl border border-white/12 bg-black/35 transition-ui duration-300 hover:border-red-400/30 hover:bg-black/45 hover:shadow-[0_18px_40px_rgba(239,68,68,0.12)]"
 							>
 								<div className="relative h-56 overflow-hidden border-b border-white/10 md:h-60">
 									<div
@@ -1671,7 +1671,7 @@ export function GeneratedRacesWidget({
 							>
 								<Link
 									href={trackHref}
-									className="group/race-card animate-fade-in text-left rounded-xl border transition-all duration-300 relative overflow-hidden h-[130px] bg-black/90 backdrop-blur-3xl backdrop-brightness-90 bg-linear-to-r from-white/4 to-white/2 border-white/10 hover:border-green-500/40 hover:shadow-lg hover:shadow-green-500/5 cursor-pointer block"
+									className="group/race-card text-left rounded-xl border transition-ui duration-300 relative overflow-hidden h-[130px] bg-black/90 backdrop-blur-3xl backdrop-brightness-90 bg-linear-to-r from-white/4 to-white/2 border-white/10 hover:border-green-500/40 hover:shadow-lg hover:shadow-green-500/5 cursor-pointer block"
 								>
 									{flagCode && (
 										<div className="absolute inset-y-0 right-0 w-[60%] pointer-events-none overflow-hidden rounded-r-xl">
@@ -1680,7 +1680,7 @@ export function GeneratedRacesWidget({
 												alt={race.country || race.circuit?.country || 'Flag'}
 												fill
 												sizes="300px"
-												className="object-cover object-center opacity-[0.12] group-hover/race-card:opacity-[0.45] transition-all duration-500 scale-105 group-hover/race-card:scale-110 brightness-75 group-hover/race-card:brightness-110"
+												className="object-cover object-center opacity-[0.12] group-hover/race-card:opacity-[0.45] transition-ui duration-500 scale-105 group-hover/race-card:scale-110 brightness-75 group-hover/race-card:brightness-110"
 												onError={(event) => {
 													event.currentTarget.style.display = 'none';
 												}}
@@ -1689,7 +1689,7 @@ export function GeneratedRacesWidget({
 										</div>
 									)}
 
-									<div className="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-xl transition-all duration-300 bg-green-500/50 group-hover/race-card:bg-green-400" />
+									<div className="absolute left-0 top-0 bottom-0 w-[3px] rounded-l-xl transition-ui duration-300 bg-green-500/50 group-hover/race-card:bg-green-400" />
 
 									<div className="relative z-10 p-4 pl-5 h-full flex flex-col justify-between">
 										<div>
@@ -1730,7 +1730,7 @@ export function GeneratedRacesWidget({
 												<button
 													type="button"
 													onClick={(event) => handleSaveClick(event, race)}
-													className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[9px] transition-all ${
+													className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[9px] transition-ui ${
 														isFavorite ?
 															'border-yellow-500/30 bg-yellow-500/12 text-yellow-300'
 														:	'border-white/10 bg-black/35 text-gray-400 hover:text-white'
@@ -1742,7 +1742,7 @@ export function GeneratedRacesWidget({
 												<button
 													type="button"
 													onClick={(event) => handlePodiumToggle(event, race)}
-													className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[9px] transition-all ${
+													className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[9px] transition-ui ${
 														isExpanded ?
 															'border-red-400/35 bg-red-500/15 text-red-200'
 														:	'border-white/10 bg-black/35 text-gray-300 hover:text-white'

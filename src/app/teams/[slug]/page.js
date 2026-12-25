@@ -1,4 +1,4 @@
-import CenterSnapRollerClient from '@/components/navigation/CenterSnapRollerClient';
+import Roller from '@/components/ui/Roller';
 import { getCareers } from '@/lib/api/driverCareerApi';
 import Image from 'next/image';
 import Link from '@/components/common/IntentLink';
@@ -307,9 +307,8 @@ export default async function TeamDetailPage({ params }) {
 		}));
 
 	return (
-		<div className="min-h-screen bg-black text-white pt-24 px-6 md:px-12 lg:px-20 bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center">
-			<div className="fixed inset-0 bg-black/90 z-0" />
-			<div className="relative z-10 max-w-[1400px] mx-auto pb-12 animate-fade-in">
+		<div className="min-h-screen text-white pt-24 px-6 md:px-12 lg:px-20">
+			<div className="relative z-10 max-w-[1400px] mx-auto pb-12">
 				<Link
 					href="/teams"
 					className="inline-flex items-center gap-2 text-sm text-gray-300 hover:text-white transition-colors mb-5"
@@ -318,10 +317,10 @@ export default async function TeamDetailPage({ params }) {
 				</Link>
 
 				<div className="mb-4">
-					<CenterSnapRollerClient
+					<Roller
 						items={teamRollerItems}
 						activeId={teamId}
-						ariaLabel="Team page roller"
+						label="Team page roller"
 					/>
 				</div>
 
@@ -456,7 +455,7 @@ export default async function TeamDetailPage({ params }) {
 								<Link
 									key={driver.slug}
 									href={`/drivers/${driver.slug}`}
-									className="group relative h-68 rounded-2xl border border-white/14 overflow-hidden p-3.5 cursor-pointer hover:border-white/28 transition-all duration-300"
+									className="group relative h-68 rounded-2xl border border-white/14 overflow-hidden p-3.5 cursor-pointer hover:border-white/28 transition-ui duration-300"
 									style={{
 										background: `linear-gradient(112deg, ${hexToRgba(teamColor, 0.9)} 0%, ${hexToRgba(midTeamTone, 0.92)} 52%, rgba(7,7,9,0.95) 100%)`,
 									}}

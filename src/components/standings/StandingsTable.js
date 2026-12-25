@@ -33,7 +33,7 @@ export default function StandingsTable({ activeTab, rows }) {
 	const hasRows = rows.length > 0;
 
 	return (
-		<div className="bg-linear-to-br from-black/55 via-neutral-900/55 to-red-950/25 backdrop-blur-2xl rounded-2xl overflow-hidden border border-white/20 shadow-2xl animate-fade-in">
+		<div className="bg-linear-to-br from-black/55 via-neutral-900/55 to-red-950/25 backdrop-blur-2xl rounded-2xl overflow-hidden border border-white/20 shadow-2xl">
 			<div className="overflow-x-auto">
 				<table className="w-full text-left">
 					<thead className="bg-black/70 text-gray-300 uppercase text-[11px] tracking-[0.14em]">

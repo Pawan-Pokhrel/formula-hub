@@ -3,6 +3,8 @@
  * The server keeps the same ids and colours in app/f1/teams.py.
  */
 
+import { SHOW_PHOTOS } from './images.js';
+
 export const CURRENT_SEASON = 2026;
 
 export const NO_TEAM_COLOR = '#6B7280';
@@ -73,13 +75,13 @@ export function getTeamColor(name, year = CURRENT_SEASON, fallback = NO_TEAM_COL
 
 export function getTeamLogoPath(name) {
 	const team = getTeam(name);
-	return team?.car ? `/images/teams/${team.code}.avif` : null;
+	return SHOW_PHOTOS && team?.car ? `/images/teams/${team.code}.avif` : null;
 }
 
 /** All car pictures are of the 2026 cars. */
 export function getCarImage(name) {
 	const team = getTeam(name);
-	return team?.car ? `/images/cars/2026${team.car}carright.avif` : null;
+	return SHOW_PHOTOS && team?.car ? `/images/cars/2026${team.car}carright.avif` : null;
 }
 
 /** The teams of one season, by name. For championship order see teamOrder.js. */

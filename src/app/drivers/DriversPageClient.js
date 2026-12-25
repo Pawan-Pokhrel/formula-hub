@@ -234,9 +234,8 @@ export default function DriversPage() {
 	}, [query, team, teamOrder, driverPointsBySlug]);
 
 	return (
-		<div className="min-h-screen bg-black bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
-			<div className="fixed inset-0 bg-black/90 z-0" />
-			<div className="relative z-10 max-w-[1800px] mx-auto pb-12 animate-fade-in">
+		<div className="min-h-screen px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
+			<div className="relative z-10 max-w-[1800px] mx-auto pb-12">
 				<div className="mb-6 flex flex-col gap-3 md:mb-8 md:flex-row md:items-end md:justify-between">
 					<div>
 						<h1 className="inline-flex items-center gap-3 text-2xl font-black uppercase tracking-wide sm:text-3xl md:text-4xl">
@@ -347,7 +346,7 @@ export default function DriversPage() {
 								<Link
 									key={driver.slug}
 									href={`/drivers/${driver.slug}`}
-									className="group relative min-h-[360px] overflow-hidden rounded-xl border border-white/15 p-4 transition-all duration-300 hover:border-white/30 sm:h-72 sm:p-3.5"
+									className="group relative min-h-[360px] overflow-hidden rounded-xl border border-white/15 p-4 transition-ui duration-300 hover:border-white/30 sm:h-72 sm:p-3.5"
 									style={{
 										background: `linear-gradient(120deg, ${driver.teamColor}CC 0%, ${driver.teamColor}B8 58%, rgba(8,8,10,0.92) 100%)`,
 									}}
@@ -420,7 +419,7 @@ export default function DriversPage() {
 									</div>
 
 									<div
-										className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center justify-center h-7 w-7 rounded-full border border-white/20 bg-black/30 opacity-0 translate-x-2 transition-all duration-300 group-hover:opacity-100 group-hover:translate-x-0"
+										className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center justify-center h-7 w-7 rounded-full border border-white/20 bg-black/30 opacity-0 translate-x-2 transition-ui duration-300 group-hover:opacity-100 group-hover:translate-x-0"
 										style={{ color: driver.teamColor }}
 									>
 										<FaArrowRight className="text-xs" />

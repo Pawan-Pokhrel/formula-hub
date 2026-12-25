@@ -62,7 +62,7 @@ export default function StrategyHeader({
 
 					<button
 						onClick={onToggleConfig}
-						className="shrink-0 flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 border border-white/15 hover:bg-white/15 transition-all text-sm"
+						className="shrink-0 flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 border border-white/15 hover:bg-white/15 transition-ui text-sm"
 					>
 						<FaCog className="text-gray-300" />
 						{showConfig ? 'Hide Setup' : 'Race Setup'}

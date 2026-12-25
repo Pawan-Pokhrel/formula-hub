@@ -1,0 +1,188 @@
+/* Durations, curves and the named movements. Rules: docs/upgrade/DESIGN.md section 5. */
+:root {
+	--d-tap: 90ms;
+	--d-fast: 140ms;
+	--d-base: 220ms;
+	--d-move: 340ms;
+	--d-scene: 900ms;
+	--e-out: cubic-bezier(0.16, 1, 0.3, 1);
+	--e-exit: cubic-bezier(0.4, 0, 1, 1);
+	--e-line: cubic-bezier(0.33, 0, 0.2, 1);
+	/* Springs as ready-made curves. Move 510 ms, tab 530 ms, flick 490 ms. */
+	--spring-move: linear(0, 0.0373, 0.1231, 0.2294, 0.3399, 0.4451, 0.5403, 0.6235, 0.6946, 0.7542, 0.8035, 0.8437, 0.8764, 0.9026, 0.9236, 0.9402, 0.9534, 0.9637, 0.9719, 0.9782, 0.9832, 0.987, 0.99, 0.9923, 0.9941, 0.9955, 0.9965, 0.9974, 1);
+	--spring-tab: linear(0, 0.0788, 0.2638, 0.4893, 0.7075, 0.8891, 1.0208, 1.1016, 1.1381, 1.141, 1.1223, 1.0924, 1.0599, 1.0305, 1.0073, 0.9915, 0.9826, 0.9796, 0.9806, 0.9841, 0.9887, 0.9932, 0.9971, 1, 1.0019, 1.0027, 1.0029, 1.0026, 1);
+	--spring-flick: linear(0, 0.0352, 0.1205, 0.2319, 0.3526, 0.4712, 0.5808, 0.6775, 0.7597, 0.8274, 0.8815, 0.9234, 0.955, 0.9779, 0.9938, 1.0043, 1.0106, 1.0139, 1.0151, 1.0149, 1.0138, 1.0121, 1.0103, 1.0085, 1.0068, 1.0053, 1.004, 1.0029, 1);
+}
+
+@keyframes rise-in {
+	from {
+		opacity: 0;
+		translate: 0 14px;
+	}
+}
+@keyframes toast-in {
+	from {
+		opacity: 0;
+		translate: 28px 0;
+	}
+}
+@keyframes appear {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes flag-flash {
+	0%,
+	49% {
+		opacity: 1;
+	}
+	50%,
+	100% {
+		opacity: 0.35;
+	}
+}
+
+.toast-in {
+	animation: toast-in var(--d-move) var(--e-out);
+}
+.menu-in {
+	animation: rise-in var(--d-base) var(--e-out);
+}
+
+/* Calm keeps a short fade and drops all travel. */
+[data-motion='calm'] :is(.toast-in, .menu-in, .animate-finish-in) {
+	animation: appear 120ms linear;
+}
+
+/* Selecting text during a view transition crashes the tab in Chromium. */
+:root:active-view-transition {
+	user-select: none;
+}
+::view-transition {
+	pointer-events: none;
+}
+[data-motion='calm']::view-transition-group(*),
+[data-motion='calm']::view-transition-old(*),
+[data-motion='calm']::view-transition-new(*) {
+	animation-duration: 1ms;
+}
+
+/* Signature 4, the circuit line. The path is one unit long, so a dash is a share of a lap. */
+.circuit {
+	fill: none;
+	stroke: currentColor;
+	overflow: visible;
+}
+.circuit-under {
+	opacity: 0.28;
+}
+.circuit-dot {
+	stroke: #fff;
+	stroke-dasharray: 0.0001 1;
+	opacity: 0;
+}
+[data-motion='full'] .circuit-line {
+	stroke-dasharray: 1 1;
+	animation: circuit-line var(--d-scene) 200ms both var(--e-line);
+}
+[data-motion='full'] .circuit-dot {
+	animation: circuit-dot var(--d-scene) 200ms var(--e-line);
+}
+@keyframes circuit-line {
+	from {
+		stroke-dashoffset: 1;
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+@keyframes circuit-dot {
+	from {
+		stroke-dashoffset: 0;
+		opacity: 1;
+	}
+	96% {
+		opacity: 1;
+	}
+	to {
+		stroke-dashoffset: -1;
+		opacity: 0;
+	}
+}
+
+/* Signature 1, plates trade places. */
+[data-motion='full'] .tower:not([data-still]) .tower-row {
+	transition: translate 510ms var(--spring-move);
+}
+.tower-row[data-move='up'] .tower-place {
+	animation: place-up 900ms ease-out;
+}
+.tower-row[data-move='down'] .tower-place {
+	animation: place-down 900ms ease-out;
+}
+@keyframes place-up {
+	0%,
+	40% {
+		background-color: #1fae5b;
+		color: #fff;
+	}
+}
+@keyframes place-down {
+	0%,
+	40% {
+		background-color: #c4281f;
+		color: #fff;
+	}
+}
+
+/* Signature 2, slot change. */
+.slot-in {
+	display: inline-block;
+	animation: slot-in var(--d-fast) var(--e-out);
+}
+@keyframes slot-in {
+	from {
+		translate: 0 0.7em;
+		opacity: 0;
+	}
+}
+
+/* Signature 7, a new tyre goes on. */
+[data-motion='full'] .tyre-ring {
+	animation: tyre-on var(--d-move) var(--spring-tab);
+}
+@keyframes tyre-on {
+	from {
+		translate: 10px 0;
+		opacity: 0;
+	}
+}
+
+/* Signature 8, the flag: 2 Hz for three cycles, then solid. */
+[data-motion='full'] .flag-panel {
+	animation: flag-flash 500ms steps(1) 3;
+}
+
+.dialog::backdrop {
+	background: rgb(0 0 0 / 0.75);
+}
+.dialog[open] {
+	animation: rise-in var(--d-base) var(--e-out);
+}
+[data-motion='calm'] .dialog[open] {
+	animation: appear 120ms linear;
+}
+
+.phone-menu::backdrop {
+	background: #08080a;
+}
+.phone-menu[open] {
+	animation: rise-in var(--d-base) var(--e-out);
+}
+[data-motion='calm'] .phone-menu[open] {
+	animation: appear 120ms linear;
+}
+/* The page behind an open dialog stays where it is. */
+html:has(dialog[open]) {
+	overflow: hidden;
+}

@@ -378,8 +378,7 @@ export default function PredictPageClient() {
 	/* ─── Loading / Error States ─── */
 	if (metaLoading) {
 		return (
-			<div className="relative min-h-screen overflow-hidden bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
-				<div className="fixed inset-0 z-0 bg-black/90" />
+			<div className="relative min-h-screen overflow-hidden px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
 				<div className="relative z-10 flex items-center justify-center pt-32">
 					<div className="flex flex-col items-center gap-4">
 						<div className="h-8 w-8 animate-spin rounded-full border-2 border-white/20 border-t-red-500" />
@@ -392,8 +391,7 @@ export default function PredictPageClient() {
 
 	if (metaError) {
 		return (
-			<div className="relative min-h-screen overflow-hidden bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
-				<div className="fixed inset-0 z-0 bg-black/90" />
+			<div className="relative min-h-screen overflow-hidden px-4 pt-24 text-white sm:px-5 md:px-8 xl:px-12">
 				<div className="relative z-10 flex items-center justify-center pt-32">
 					<div className="rounded-2xl border border-red-500/25 bg-red-500/10 p-8 text-center backdrop-blur-xl max-w-md">
 						<FaInfoCircle className="mx-auto mb-3 text-2xl text-red-500" />
@@ -407,14 +405,12 @@ export default function PredictPageClient() {
 
 	/* ─── Main Render ─── */
 	return (
-		<div className="relative min-h-screen overflow-hidden bg-[url('/images/FormulaHub-BG.avif')] bg-cover bg-fixed bg-center px-4 pt-20 text-white sm:px-5 md:px-8 xl:px-12">
-			<div className="fixed inset-0 z-0 bg-black/90" />
-			<div className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(circle_at_8%_12%,rgba(239,68,68,0.10),transparent_38%),radial-gradient(circle_at_90%_8%,rgba(255,255,255,0.06),transparent_32%)]" />
+		<div className="relative min-h-screen overflow-hidden px-4 pt-20 text-white sm:px-5 md:px-8 xl:px-12">
 
 			<div className="relative z-10 mx-auto max-w-[1440px] pb-16">
 				<div className="my-6 flex flex-col gap-4 rounded-xl border border-white/10 bg-linear-to-r from-white/10 via-red-100/10 to-black/10 px-4 py-4 backdrop-blur-2xl sm:my-8 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
 					{/* Header */}
-					<div className="text-center animate-fade-in flex-1">
+					<div className="text-center flex-1">
 						<p className="text-[11px] font-bold uppercase tracking-[0.3em] text-red-400/80">
 							Machine Learning Inference
 						</p>
@@ -437,7 +433,7 @@ export default function PredictPageClient() {
 										key={tab.id}
 										type="button"
 										onClick={() => setActiveTab(tab.id)}
-										className={`inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold uppercase tracking-wider transition-all duration-200 ${
+										className={`inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-bold uppercase tracking-wider transition-ui duration-200 ${
 											active ?
 												'bg-red-600 text-white shadow-lg shadow-red-600/25'
 											:	'text-gray-500 hover:text-gray-300'
@@ -454,7 +450,7 @@ export default function PredictPageClient() {
 
 				{/* ─── MANUAL TAB ─── */}
 				{activeTab === 'manual' && (
-					<div className="grid grid-cols-1 gap-6 animate-fade-in xl:grid-cols-[minmax(0,1fr)_380px]">
+					<div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
 						<form
 							onSubmit={handleSubmit}
 							className="space-y-4"
@@ -506,7 +502,7 @@ export default function PredictPageClient() {
 														key={cmp}
 														type="button"
 														onClick={() => update('compound', cmp)}
-														className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold uppercase tracking-wider transition-all ${
+														className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold uppercase tracking-wider transition-ui ${
 															active ?
 																'border-white/30 bg-white/15 text-white'
 															:	'border-white/8 bg-white/4 text-gray-500 hover:border-white/15 hover:text-white'
@@ -635,7 +631,7 @@ export default function PredictPageClient() {
 							<button
 								type="submit"
 								disabled={predicting}
-								className="flex w-full items-center justify-center gap-3 rounded-2xl bg-red-600 py-4 text-base font-black uppercase tracking-[0.2em] text-white shadow-lg shadow-red-600/20 transition-all hover:bg-red-500 hover:-translate-y-px disabled:bg-red-900 disabled:cursor-not-allowed"
+								className="flex w-full items-center justify-center gap-3 rounded-2xl bg-red-600 py-4 text-base font-black uppercase tracking-[0.2em] text-white shadow-lg shadow-red-600/20 transition-ui hover:bg-red-500 hover:-translate-y-px disabled:bg-red-900 disabled:cursor-not-allowed"
 							>
 								{predicting ?
 									<>
@@ -660,7 +656,7 @@ export default function PredictPageClient() {
 						{/* Result Panel */}
 						<div className="space-y-4">
 							{result ?
-								<div className="overflow-hidden rounded-2xl border border-white/10 bg-black/50 backdrop-blur-xl animate-fade-in">
+								<div className="overflow-hidden rounded-2xl border border-white/10 bg-black/50 backdrop-blur-xl">
 									<div className="bg-linear-to-b from-red-600/15 to-transparent px-6 pb-6 pt-8 text-center">
 										<p className="mb-3 text-[11px] font-bold uppercase tracking-[0.3em] text-red-400/80">
 											Predicted Lap Time
@@ -712,8 +708,8 @@ export default function PredictPageClient() {
 
 				{/* ─── REPLAY TAB ─── */}
 				{activeTab === 'replay' && (
-					<div className="animate-fade-in space-y-6">
-						<div className="relative z-30 rounded-2xl border border-white/10 bg-black/50 p-6 backdrop-blur-xl transition-all duration-300">
+					<div className=" space-y-6">
+						<div className="relative z-30 rounded-2xl border border-white/10 bg-black/50 p-6 backdrop-blur-xl transition-ui duration-300">
 							<p className="mb-4 text-[11px] font-bold uppercase tracking-[0.24em] text-red-400/80">
 								Simulation Config
 							</p>
@@ -780,11 +776,11 @@ export default function PredictPageClient() {
 										type="button"
 										onClick={runReplaySimulation}
 										disabled={!replayCfg.round || replayLoading}
-										className="w-full h-[42px] flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 disabled:from-gray-700 disabled:to-gray-800 disabled:cursor-not-allowed text-white font-bold text-sm tracking-wide transition-all shadow-lg shadow-red-600/20 disabled:shadow-none"
+										className="w-full h-[42px] flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 disabled:from-gray-700 disabled:to-gray-800 disabled:cursor-not-allowed text-white font-bold text-sm tracking-wide transition-ui shadow-lg shadow-red-600/20 disabled:shadow-none"
 									>
 										{replayLoading ?
 											<>
-												<div className="h-2.5 w-2.5 rounded-full bg-white/80 animate-pulse" />
+												<div className="h-2.5 w-2.5 rounded-full bg-white/80" />
 												Loading
 											</>
 										: !replayCfg.round ?
@@ -801,7 +797,7 @@ export default function PredictPageClient() {
 								<div className="mt-5 text-center">
 									<div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-xl bg-white/5 border border-white/10">
 										<div className="h-3 w-20 rounded-full bg-white/10 overflow-hidden">
-											<div className="h-full w-1/2 bg-red-500/60 animate-pulse" />
+											<div className="h-full w-1/2 bg-red-500/60" />
 										</div>
 										<span className="text-xs text-gray-400">
 											Loading race data. First load may take 30-60 seconds.
@@ -1013,7 +1009,7 @@ function SelectField({ label, value, onChange, options }) {
 			<select
 				value={value}
 				onChange={(e) => onChange(e.target.value)}
-				className="w-full rounded-xl border border-white/10 bg-white/6 px-3 py-2.5 text-sm text-white transition-all focus:border-red-600/50 focus:outline-none focus:ring-1 focus:ring-red-600/20"
+				className="w-full rounded-xl border border-white/10 bg-white/6 px-3 py-2.5 text-sm text-white transition-ui focus:border-red-600/50 focus:outline-none focus:ring-1 focus:ring-red-600/20"
 			>
 				{options.includes('') && (
 					<option
@@ -1063,7 +1059,7 @@ function NumberField({
 				step={step}
 				required={required}
 				placeholder={placeholder}
-				className="w-full rounded-xl border border-white/10 bg-white/6 px-3 py-2.5 text-sm text-white transition-all placeholder:text-gray-700 focus:border-red-600/50 focus:outline-none focus:ring-1 focus:ring-red-600/20 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+				className="w-full rounded-xl border border-white/10 bg-white/6 px-3 py-2.5 text-sm text-white transition-ui placeholder:text-gray-700 focus:border-red-600/50 focus:outline-none focus:ring-1 focus:ring-red-600/20 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
 			/>
 		</label>
 	);

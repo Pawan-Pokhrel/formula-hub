@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from '@/components/common/IntentLink';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import {
 	FaBroadcastTower,
 	FaChartLine,
@@ -146,7 +146,7 @@ export default function LatestSessionTelemetry() {
 						{[1, 2, 3].map((idx) => (
 							<div
 								key={idx}
-								className="h-44 animate-pulse rounded-2xl border border-white/10 bg-white/5"
+								className="h-44 rounded-2xl border border-white/10 bg-white/5"
 							/>
 						))}
 					</div>
@@ -192,7 +192,7 @@ export default function LatestSessionTelemetry() {
 								return (
 									<div
 										key={`${row.position}_${row.driver_code || row.driver_name}`}
-										className={`${style.wrapper} group relative overflow-hidden rounded-2xl border p-5 text-center transition-all duration-300 hover:-translate-y-1 ${style.card}`}
+										className={`${style.wrapper} group relative overflow-hidden rounded-2xl border p-5 text-center transition-ui duration-300 hover:-translate-y-1 ${style.card}`}
 									>
 										<div
 											className="absolute left-0 top-0 h-1 w-full"

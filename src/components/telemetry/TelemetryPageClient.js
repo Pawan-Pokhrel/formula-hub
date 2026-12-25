@@ -10,7 +10,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import toast from 'react-hot-toast';
+import toast from '@/lib/toast';
 import {
   FaChartLine,
   FaChevronDown,
@@ -70,7 +70,7 @@ function normalizeTyreCompound(rawCompound) {
 
 function TelemetryPageSkeleton() {
 	return (
-		<div className="space-y-4 animate-pulse">
+		<div className="space-y-4">
 			<div className="rounded-2xl border border-white/10 bg-black/35 p-4 md:p-5">
 				<div className="mb-4 h-5 w-48 rounded bg-white/10" />
 				<div className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -611,7 +611,7 @@ export default function TelemetryPageClient() {
 					</div>
 
 					{loading ?
-						<div className="mt-4 animate-pulse space-y-2">
+						<div className="mt-4 space-y-2">
 							<div className="h-4 w-56 rounded bg-white/10" />
 							<div className="h-4 w-72 rounded bg-white/10" />
 						</div>

@@ -42,7 +42,7 @@ export default function CustomSelect({
 				type="button"
 				onClick={() => !disabled && setIsOpen(!isOpen)}
 				disabled={disabled}
-				className={`w-full flex items-center justify-between bg-white/5 border ${isOpen ? 'border-red-600/50 ring-1 ring-red-600/20' : 'border-white/10'} rounded-xl px-4 py-3 text-white text-sm transition-all focus:outline-none focus:border-red-600/50 hover:border-white/20 disabled:opacity-50 disabled:cursor-not-allowed`}
+				className={`w-full flex items-center justify-between bg-white/5 border ${isOpen ? 'border-red-600/50 ring-1 ring-red-600/20' : 'border-white/10'} rounded-xl px-4 py-3 text-white text-sm transition-ui focus:outline-none focus:border-red-600/50 hover:border-white/20 disabled:opacity-50 disabled:cursor-not-allowed`}
 			>
 				<span className={!selectedOption ? 'text-gray-400' : 'truncate'}>
 					{selectedOption ? renderOption(selectedOption) : placeholder}

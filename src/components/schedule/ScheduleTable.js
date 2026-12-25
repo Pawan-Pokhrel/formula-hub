@@ -254,7 +254,7 @@ export default function ScheduleTable({
 													</div>
 
 													{isPodiumLoading ?
-														<div className="grid grid-cols-3 gap-3 md:gap-5 animate-pulse">
+														<div className="grid grid-cols-3 gap-3 md:gap-5">
 															<div className="h-48 rounded-xl border border-white/10 bg-white/5" />
 															<div className="h-56 rounded-xl border border-white/10 bg-white/5" />
 															<div className="h-48 rounded-xl border border-white/10 bg-white/5" />
