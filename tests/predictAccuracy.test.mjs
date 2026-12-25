@@ -11,7 +11,7 @@ const evaluation = {
 test('says when copying the last lap is closer', () => {
 	const text = describeAccuracy(evaluation);
 	assert.equal(text.beatsLastLap, false);
-	assert.match(text.source, /18,512 normal laps from 21 races it never trained on \(2021\)/);
+	assert.match(text.source, /18,512 normal laps from 21 races \(2021\), each predicted without/);
 	const better = { ...evaluation, steady: { ...evaluation.steady, mae: 0.462 } };
 	assert.equal(describeAccuracy(better).beatsLastLap, true);
 });

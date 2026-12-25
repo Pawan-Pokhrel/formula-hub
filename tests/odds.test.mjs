@@ -36,3 +36,19 @@ test('a pair keeps its last odds until both cars have finished the new lap', () 
 		assert.ok(!read(900));
 	}
 });
+
+test('older odds go once the new lap has none for that pair', () => {
+	const pitting = { attacker_driver: 'HAM', target_driver: 'VER', known_at_sec: 1010 };
+	const newest = {
+		lap: 20,
+		adjacent_pairs: [],
+		adjacent_without_odds: [pitting],
+		selected_pair: null,
+		selected_pair_known_at_sec: 1010,
+	};
+	const both = [newest, answers[1]];
+	assert.equal(knownOdds(both, 1009).get('HAM>VER').lap, 19);
+	assert.equal(knownOdds(both, 1010).size, 0);
+	assert.equal(knownSelectedOdds(both, 1009).lap, 19);
+	assert.equal(knownSelectedOdds(both, 1010), null);
+});

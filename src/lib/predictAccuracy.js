@@ -8,7 +8,7 @@ export function describeAccuracy(evaluation) {
 		p90: steady.p90,
 		lastLap: steady.mae_last_lap,
 		beatsLastLap: steady.mae < steady.mae_last_lap,
-		source: `Measured on ${laps} normal laps from ${evaluation.races} races it never trained on (${evaluation.seasons.join(', ')}).`,
+		source: `Measured on ${laps} normal laps from ${evaluation.races} races (${evaluation.seasons.join(', ')}), each predicted without having learned from that race.`,
 	};
 }
 

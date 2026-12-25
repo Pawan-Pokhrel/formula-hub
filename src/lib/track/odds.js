@@ -20,7 +20,8 @@ export function oddsKey(lap, attacker, target) {
 
 /**
  * Newest odds already known for each neighbouring pair, keyed "attacker>target".
- * `answers` are server answers, newest lap first.
+ * `answers` are server answers, newest lap first. A pair the newest lap has no odds for
+ * (a car on its way into the pits, say) loses the older ones.
  */
 export function knownOdds(answers, timeSec) {
 	const known = new Map();
@@ -31,14 +32,21 @@ export function knownOdds(answers, timeSec) {
 				known.set(key, { ...pair, lap: answer.lap });
 			}
 		}
+		for (const pair of answer?.adjacent_without_odds || []) {
+			const key = `${pair.attacker_driver}>${pair.target_driver}`;
+			if (pair.known_at_sec <= timeSec && !known.has(key)) known.set(key, null);
+		}
 	}
+	for (const [key, pair] of known) if (!pair) known.delete(key);
 	return known;
 }
 
 /** Newest known odds for the pair the user picked, or null. */
 export function knownSelectedOdds(answers, timeSec) {
-	const answer = answers.find((a) => a?.selected_pair?.known_at_sec <= timeSec);
-	return answer ? { ...answer.selected_pair, lap: answer.lap } : null;
+	const answer = answers.find(
+		(a) => (a?.selected_pair?.known_at_sec ?? a?.selected_pair_known_at_sec ?? Infinity) <= timeSec
+	);
+	return answer?.selected_pair ? { ...answer.selected_pair, lap: answer.lap } : null;
 }
 
 /** Why there are no odds right now, or null when there can be. */
