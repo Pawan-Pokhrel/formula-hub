@@ -24,6 +24,7 @@ import {
   FaPlay,
   FaTachometerAlt,
 } from 'react-icons/fa';
+import { describeAccuracy, describeRaceAccuracy } from '@/lib/predictAccuracy';
 import { getCarImage, getTeamColor } from '@/lib/teams';
 import { getDriverImagePath } from '@/lib/drivers';
 
@@ -34,6 +35,48 @@ const COMPOUND_COLORS = {
 	INTERMEDIATE: '#43B02A',
 	WET: '#0080FF',
 };
+
+/** How far off the running model usually is, beside the simplest possible guess. */
+function ModelAccuracy({ evaluation }) {
+	const accuracy = describeAccuracy(evaluation);
+	if (!accuracy) {
+		return (
+			<p className="border-t border-white/10 p-4 text-center text-xs text-gray-400">
+				How far off this model usually is has not been measured.
+			</p>
+		);
+	}
+	const tiles = [
+		{ label: 'Usually off by', value: accuracy.mae, best: accuracy.beatsLastLap },
+		{ label: 'Copying the last lap', value: accuracy.lastLap, best: !accuracy.beatsLastLap },
+	];
+	return (
+		<div className="border-t border-white/10">
+			<dl className="grid grid-cols-2 gap-px bg-white/5">
+				{tiles.map(({ label, value, best }) => (
+					<div key={label} className="p-4 text-center">
+						<dt className="text-[11px] uppercase tracking-wider text-gray-400">
+							{label}
+						</dt>
+						<dd
+							className={`mt-1 font-mono text-sm font-bold tabular-nums ${best ? 'text-green-400' : 'text-amber-400'}`}
+						>
+							{value.toFixed(2)}s
+						</dd>
+					</div>
+				))}
+			</dl>
+			<p className="px-5 pb-4 pt-3 text-center text-xs leading-relaxed text-gray-400">
+				{!accuracy.beatsLastLap && (
+					<span className="mb-1 block text-amber-300">
+						On normal laps, your last lap is a better guess than this model.
+					</span>
+				)}
+				9 in 10 predictions are within {accuracy.p90.toFixed(1)}s. {accuracy.source}
+			</p>
+		</div>
+	);
+}
 
 function normalizePredictErrorMessage(message) {
 	const raw = String(message || 'Prediction failed');
@@ -323,6 +366,7 @@ export default function PredictPageClient() {
 
 	const replayRows = replayData?.predictions || [];
 	const replayLapRows = replayRows.filter((r) => r.predicted_lap === replayLap);
+	const raceAccuracy = describeRaceAccuracy(replayData);
 	const replayLapRange =
 		replayRows.length ?
 			{
@@ -628,27 +672,7 @@ export default function PredictPageClient() {
 											{result.predicted_lap_time_sec.toFixed(3)}s
 										</p>
 									</div>
-									{/* Model accuracy */}
-									{result.model_info && (
-										<div className="grid grid-cols-2 gap-px border-t border-white/10 bg-white/5">
-											<div className="p-4 text-center">
-												<p className="text-[10px] uppercase tracking-wider text-gray-500">
-													MAE
-												</p>
-												<p className="mt-1 font-mono text-sm font-bold text-cyan-400">
-													{result.model_info.test_mae?.toFixed(3)}s
-												</p>
-											</div>
-											<div className="p-4 text-center">
-												<p className="text-[10px] uppercase tracking-wider text-gray-500">
-													R²
-												</p>
-												<p className="mt-1 font-mono text-sm font-bold text-green-400">
-													{(result.model_info.test_r2 * 100).toFixed(1)}%
-												</p>
-											</div>
-										</div>
-									)}
+									<ModelAccuracy evaluation={result.model_info?.evaluation} />
 									{/* Delta vs baseline */}
 									{circuitBaseline && (
 										<div className="border-t border-white/10 p-4 text-center">
@@ -803,10 +827,13 @@ export default function PredictPageClient() {
 												{replayData.event}
 											</span>{' '}
 											({replayData.year} R{replayData.round})
-											{replayData.mae_sec != null && (
-												<span className="ml-3 text-xs text-cyan-400">
-													MAE: {replayData.mae_sec}s
-												</span>
+											{raceAccuracy && (
+												<p className="mt-1 text-xs text-cyan-400">
+													{raceAccuracy.text}
+													<span className="block text-gray-400">
+														{raceAccuracy.note}
+													</span>
+												</p>
 											)}
 										</div>
 										<div className="flex items-center gap-2">
