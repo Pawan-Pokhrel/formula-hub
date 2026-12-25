@@ -21,10 +21,11 @@ import {
 	stoppedDrivers,
 	visibleIncidents,
 } from '@/lib/track/incidents';
+import { lastCompletedLap } from '@/lib/track/odds';
 import TimingTower from './TimingTower';
+import { useOvertakeOdds } from './useOvertakeOdds';
 import {
 	getOvertakeModelMetadata,
-	getOvertakeProbabilities,
 	getSessionData,
 	getYearSchedule,
 	toggleTrackFavorite,
@@ -103,11 +104,14 @@ function CustomOvertakeDropdown({
 					<div className="flex items-center gap-3">
 						<div className="relative h-6 w-6 overflow-hidden rounded-full border border-white/20 bg-white/10 shadow-sm">
 							<Image
+								key={selectedOption.abbr}
 								src={`/images/drivers/${selectedOption.abbr}.png`}
 								alt={selectedOption.abbr}
 								fill
 								className="object-cover object-top"
-								onError={() => setImgSrc('/images/default.png')}
+								onError={(e) => {
+									e.currentTarget.style.display = 'none';
+								}}
 							/>
 						</div>
 						<div className="flex flex-col">
@@ -1720,9 +1724,6 @@ export default function TrackPage() {
 	const [showRaceInsights, setShowRaceInsights] = useState(true);
 	const [isReplayFullscreen, setIsReplayFullscreen] = useState(false);
 	const [overtakeMeta, setOvertakeMeta] = useState(null);
-	const [overtakeData, setOvertakeData] = useState(null);
-	const [overtakeLoading, setOvertakeLoading] = useState(false);
-	const [overtakeError, setOvertakeError] = useState('');
 	const [overtakeAttacker, setOvertakeAttacker] = useState('');
 	const [overtakeTarget, setOvertakeTarget] = useState('');
 	const [openDriverPicker, setOpenDriverPicker] = useState(null);
@@ -1771,9 +1772,6 @@ export default function TrackPage() {
 		setSessionData(null);
 		setSelectedDriver(null);
 		setGenStatus(null);
-		setOvertakeData(null);
-		setOvertakeLoading(false);
-		setOvertakeError('');
 		setOvertakeAttacker('');
 		setOvertakeTarget('');
 		setOpenDriverPicker(null);
@@ -1966,18 +1964,12 @@ export default function TrackPage() {
 			.then((meta) => {
 				if (!controller.signal.aborted) {
 					setOvertakeMeta(meta);
-					setOvertakeError('');
 				}
 			})
 			.catch((err) => {
 				if (err.name === 'AbortError' || err.name === 'CanceledError') return;
 				console.error(err);
 				setOvertakeMeta(null);
-				setOvertakeError(
-					err?.response?.data?.detail ||
-						err.message ||
-						'Unable to load overtake model metadata.'
-				);
 			});
 
 		return () => controller.abort();
@@ -2499,9 +2491,6 @@ export default function TrackPage() {
 		[activeRaceDriverCodes, gridDriverOptions]
 	);
 
-	const effectiveOvertakeAttacker = overtakeAttacker || '';
-	const effectiveOvertakeTarget = overtakeTarget || '';
-
 	useEffect(() => {
 		if (!overtakeAttacker && !overtakeTarget) return;
 
@@ -2526,118 +2515,43 @@ export default function TrackPage() {
 		}
 	}, [currentBoard, overtakeAttacker, overtakeTarget]);
 
-	useEffect(() => {
-		if (!sessionData || !selectedRace) {
-			queueMicrotask(() => {
-				setOvertakeLoading(false);
-				setOvertakeData(null);
-			});
-			return;
-		}
+	const oddsHorizon = overtakeMeta?.horizon_laps || 3;
+	const oddsLap = lastCompletedLap(sessionData?.lap_starts, playbackSecond);
+	const odds = useOvertakeOdds({
+		year: sessionData ? selectedRace?.year : null,
+		round: selectedRace?.round,
+		lap: oddsLap,
+		totalLaps,
+		horizon: oddsHorizon,
+		timeSec: playbackSecond,
+		attacker: overtakeAttacker,
+		target: overtakeTarget,
+	});
+	const selectedOvertakePair = odds.selected;
+	const selectedCar = selectedOvertakePair && posMap[selectedOvertakePair.attacker_driver];
+	const targetCar = selectedOvertakePair && posMap[selectedOvertakePair.target_driver];
 
-		let fetchAttacker = effectiveOvertakeAttacker || undefined;
-		let fetchTarget = effectiveOvertakeTarget || undefined;
-
-		// Industrial rule: Backend rejects partial pairs (422 XOR check).
-		// Either specify both different drivers or specify neither to get 'Top N' defaults.
-		if (fetchAttacker && fetchTarget && fetchAttacker === fetchTarget) {
-			queueMicrotask(() => {
-				setOvertakeError(
-					'Choose two different drivers for the overtake simulation.'
-				);
-			});
-			fetchAttacker = undefined;
-			fetchTarget = undefined;
-		} else if (!!fetchAttacker !== !!fetchTarget) {
-			// Partial selection: wait until both are picked before sending manual overrides to API
-			fetchAttacker = undefined;
-			fetchTarget = undefined;
-		}
-
-		const controller = new AbortController();
-		queueMicrotask(() => {
-			if (!controller.signal.aborted) {
-				setOvertakeLoading(true);
-				setOvertakeError('');
-			}
-		});
-
-		getOvertakeProbabilities(selectedRace.year, selectedRace.round, {
-			lap: Math.max(1, getCurrentLap(sessionData.lap_starts, playbackSecond)),
-			timeSec: playbackSecond,
-			topN: 8,
-			attackerDriver: fetchAttacker,
-			targetDriver: fetchTarget,
-			signal: controller.signal,
+	// Fights on track right now: a car within OPPORTUNITY_GAP of the car directly
+	// ahead, both racing. The gap is live; the odds are from the last completed lap.
+	const topOvertakePairs = (currentBoard || [])
+		.map((car, i) => {
+			const ahead = currentBoard[i - 1];
+			const pair = ahead && odds.adjacent.get(`${car.abbr}>${ahead.abbr}`);
+			return pair && { pair, car, ahead };
 		})
-			.then((result) => {
-				if (!controller.signal.aborted) {
-					setOvertakeData(result);
-				}
-			})
-			.catch((err) => {
-				if (err.name === 'AbortError' || err.name === 'CanceledError') return;
-				console.error(err);
-				setOvertakeData(null);
-				setOvertakeError(
-					err?.response?.data?.detail ||
-						err.message ||
-						'Unable to calculate overtake probabilities.'
-				);
-			})
-			.finally(() => {
-				if (!controller.signal.aborted) {
-					setOvertakeLoading(false);
-				}
-			});
-
-		return () => controller.abort();
-	}, [
-		effectiveOvertakeAttacker,
-		effectiveOvertakeTarget,
-		playbackSecond,
-		selectedRace,
-		sessionData,
-	]);
-
-	const selectedOvertakePair = overtakeData?.selected_pair || null;
-	// Only real wheel-to-wheel fights: a car within OPPORTUNITY_GAP of the car
-	// directly ahead, both racing (not in the pit lane). Pit-cycle "overtakes"
-	// of a car that is about to stop are left out.
-	const topOvertakePairs = useMemo(() => {
-		const source =
-			Array.isArray(overtakeData?.adjacent_pairs) ?
-				overtakeData.adjacent_pairs
-			:	overtakeData?.pairs || [];
-		const inPitNow = (abbr) =>
-			(pitWindows[abbr] || []).some(
-				([start, end]) => playbackSecond >= start - 2 && playbackSecond <= end
-			);
-		return source
-			.filter(
-				(pair) =>
-					activeRaceDriverCodes.has(pair.attacker_driver) &&
-					activeRaceDriverCodes.has(pair.target_driver) &&
-					Number(pair.cars_between || 0) === 0 &&
-					Number(pair.attacker_gap_ahead ?? Infinity) <= OPPORTUNITY_GAP &&
-					!inPitNow(pair.attacker_driver) &&
-					!inPitNow(pair.target_driver)
-			)
-			.sort((a, b) => Number(b.p_overtake) - Number(a.p_overtake))
-			.slice(0, 8);
-	}, [activeRaceDriverCodes, overtakeData, pitWindows, playbackSecond]);
-	const displayedOvertakePair =
-		selectedOvertakePair || topOvertakePairs[0] || null;
-	const overtakeChance = (ahead, behind) => {
-		const pair = [
-			...(overtakeData?.adjacent_pairs || []),
-			...(overtakeData?.pairs || []),
-		].find(
-			(p) => p.attacker_driver === behind && p.target_driver === ahead
-		);
-		const value = Number(pair?.p_overtake);
-		return pair && Number.isFinite(value) ? value : null;
-	};
+		.filter(
+			(fight) =>
+				fight &&
+				isRaceOrderEntryActive(fight.car) &&
+				isRaceOrderEntryActive(fight.ahead) &&
+				fight.car.gapAhead != null &&
+				fight.car.gapAhead <= OPPORTUNITY_GAP &&
+				!isInPit(fight.car.abbr) &&
+				!isInPit(fight.ahead.abbr)
+		)
+		.sort((a, b) => b.pair.p_overtake - a.pair.p_overtake)
+		.slice(0, 8);
+	const overtakeChance = (ahead, behind) => odds.adjacent.get(`${behind}>${ahead}`) || null;
 
 	const isVisualizing = !!selectedRace;
 
@@ -3259,9 +3173,7 @@ export default function TrackPage() {
 												}
 												drsFor={(interval) => hasDrs(interval, lapNum, battleNeutralised)}
 												overtakeFor={overtakeChance}
-												horizonLaps={
-													overtakeData?.horizon_laps || overtakeMeta?.horizon_laps
-												}
+												horizonLaps={oddsHorizon}
 												isInPit={isInPit}
 												isStopped={(abbr) => stoppedNow.has(abbr)}
 												fastestAbbr={isPreRaceState ? null : visibleFastestLap?.abbr}
@@ -3487,8 +3399,8 @@ export default function TrackPage() {
 													Overtake Simulator
 												</h3>
 												<p className="text-[11px] text-gray-500 mt-0.5">
-													Estimate the next overtake chance between two active
-													drivers from the current replay state.
+													Chance of a pass between two cars, worked out once a lap
+													from what was known at the time.
 												</p>
 											</div>
 										</div>
@@ -3498,17 +3410,13 @@ export default function TrackPage() {
 											</span>
 											<span className="px-2 py-1 rounded-sm bg-white/5 border border-white/8 uppercase tracking-wider text-[10px] font-medium text-gray-300">
 												Horizon{' '}
-												{overtakeData?.horizon_laps ||
-													overtakeMeta?.horizon_laps ||
-													'—'}{' '}
-												laps
+												{oddsHorizon} laps
 											</span>
 											<span className="px-2 py-1 rounded-sm bg-white/5 border border-white/8 uppercase tracking-wider text-[10px] font-medium text-gray-300">
 												Mode{' '}
-												{overtakeData?.source_mode ===
-												'estimated_result_fallback' ?
+												{odds.sourceMode === 'estimated_result_fallback' ?
 													'Estimated replay'
-												:	(overtakeData?.source_mode || '—')}
+												:	odds.sourceMode.replace('_', ' ') || '—'}
 											</span>
 											<span className="px-2 py-1 rounded-sm bg-white/5 border border-white/8 uppercase tracking-wider text-[10px] font-medium text-gray-300">
 												Features{' '}
@@ -3545,7 +3453,7 @@ export default function TrackPage() {
 									<div className="relative z-20">
 										<CustomOvertakeDropdown
 											label="Attacker"
-											value={effectiveOvertakeAttacker}
+											value={overtakeAttacker}
 											options={activeGridDriverOptions}
 											onChange={(val) => setOvertakeAttacker(val)}
 											placeholder="Select attacker"
@@ -3554,7 +3462,7 @@ export default function TrackPage() {
 									<div className="relative z-10">
 										<CustomOvertakeDropdown
 											label="Target"
-											value={effectiveOvertakeTarget}
+											value={overtakeTarget}
 											options={activeGridDriverOptions}
 											onChange={(val) => setOvertakeTarget(val)}
 											placeholder="Select target"
@@ -3564,7 +3472,7 @@ export default function TrackPage() {
 
 								<div className="mt-4 rounded-md border border-white/8 bg-black/40 p-4 min-h-[180px] relative overflow-hidden">
 									{/* Industrial approach: Subtle loading overlay instead of replacing content with text */}
-									{overtakeLoading && (
+									{odds.loading && (
 										<div className="absolute inset-x-0 top-0 h-1 z-30 overflow-hidden">
 											<div className="h-full w-full bg-red-500/10">
 												<div className="h-full w-1/3 bg-red-500/50 animate-shimmer" />
@@ -3584,8 +3492,8 @@ export default function TrackPage() {
 														{selectedOvertakePair.target_driver}
 													</div>
 													<p className="text-sm text-gray-400 mt-1">
-														P{selectedOvertakePair.attacker_pos} attacking P
-														{selectedOvertakePair.target_pos} with{' '}
+														P{selectedCar?.position} attacking P{targetCar?.position}.
+														At the end of lap {selectedOvertakePair.lap},{' '}
 														{selectedOvertakePair.cars_between} car
 														{selectedOvertakePair.cars_between === 1 ?
 															''
@@ -3595,10 +3503,13 @@ export default function TrackPage() {
 												</div>
 												<div className="rounded-md bg-white px-4 py-3 text-black min-w-[180px]">
 													<div className="text-[10px] font-black uppercase tracking-[0.2em] text-black/60">
-														Chance In Horizon
+														Within {oddsHorizon} laps
 													</div>
 													<div className="text-3xl font-black text-black mt-1 tabular-nums">
 														{formatProbability(selectedOvertakePair.p_overtake)}
+													</div>
+													<div className="text-[11px] font-semibold text-black/60 mt-0.5">
+														As of lap {selectedOvertakePair.lap}
 													</div>
 												</div>
 											</div>
@@ -3606,12 +3517,10 @@ export default function TrackPage() {
 											<div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mt-4">
 												<div className="rounded-md bg-white/4 border border-white/8 px-3 py-2">
 													<div className="text-[9px] uppercase tracking-[0.18em] text-gray-600">
-														Striking Distance
+														Gap to car ahead, now
 													</div>
 													<div className="text-sm font-mono text-white mt-1">
-														{formatGapValue(
-															selectedOvertakePair.attacker_gap_ahead
-														)}
+														{formatGapValue(selectedCar?.gapAhead)}
 													</div>
 												</div>
 												<div className="rounded-md bg-white/4 border border-white/8 px-3 py-2">
@@ -3660,21 +3569,24 @@ export default function TrackPage() {
 												</span>
 												{selectedOvertakePair.is_sc ?
 													<span className="px-2 py-1 rounded-lg bg-yellow-500/12 border border-yellow-500/20 text-[10px] text-yellow-200">
-														Safety Car active
+														Safety Car on lap {selectedOvertakePair.lap}
 													</span>
 												:	null}
 												{selectedOvertakePair.is_vsc ?
 													<span className="px-2 py-1 rounded-lg bg-yellow-500/12 border border-yellow-500/20 text-[10px] text-yellow-200">
-														VSC active
+														VSC on lap {selectedOvertakePair.lap}
 													</span>
 												:	null}
 											</div>
 										</div>
 									:	<div className="h-full flex flex-col justify-center">
 											<p className="text-sm text-gray-300">
-												{overtakeData?.selected_pair_message ||
-													overtakeError ||
-													'Select an attacker and a target to project the next overtake chance.'}
+												{odds.message ||
+													odds.error ||
+													odds.selectedMessage ||
+													(overtakeAttacker && overtakeTarget ?
+														'Working out the odds. They appear when both cars have finished the lap.'
+													:	'Select an attacker and a target to see the chance of a pass.')}
 											</p>
 											<p className="text-xs text-gray-600 mt-2">
 												The attacker must currently be behind the target and
@@ -3689,12 +3601,11 @@ export default function TrackPage() {
 								<div className="flex items-center justify-between">
 									<div>
 										<h3 className="text-[13px] font-black uppercase tracking-[0.14em] text-white">
-											Live Best Opportunities
+											Best Opportunities
 										</h3>
 										<p className="text-[11px] text-gray-500 mt-0.5">
-											Cars within {OPPORTUNITY_GAP.toFixed(1)}s of the car ahead,
-											lap {lapNum}. Chance of a pass in the next{' '}
-											{overtakeData?.horizon_laps || 3} laps.
+											Cars within {OPPORTUNITY_GAP.toFixed(1)}s of the car ahead now.
+											Chance of a pass within {oddsHorizon} laps, updated each lap.
 										</p>
 									</div>
 									<div className="text-[10px] text-gray-500 font-mono">
@@ -3704,7 +3615,7 @@ export default function TrackPage() {
 
 								<div className="mt-4 space-y-2">
 									{topOvertakePairs.length > 0 ?
-										topOvertakePairs.map((pair) => (
+										topOvertakePairs.map(({ pair, car, ahead }) => (
 											<button
 												key={`${pair.attacker_driver}-${pair.target_driver}`}
 												type="button"
@@ -3731,16 +3642,16 @@ export default function TrackPage() {
 														{pair.target_driver}
 														</div>
 														<div className="text-[11px] text-gray-500 mt-1">
-															P{pair.attacker_pos} attacking P{pair.target_pos}{' '}
-															• Gap {formatGapValue(pair.attacker_gap_ahead)}
+															P{car.position} attacking P{ahead.position} • Gap{' '}
+															<span className="tabular-nums">{formatGapValue(car.gapAhead)}</span>
 														</div>
 													</div>
 													<div className="text-right">
 														<div className="text-lg font-black text-white tabular-nums">
 															{formatProbability(pair.p_overtake)}
 														</div>
-														<div className="text-[10px] text-gray-600">
-															{pair.flag_type || 'None'}
+														<div className="text-[10px] text-gray-400">
+															as of lap {pair.lap}
 														</div>
 													</div>
 												</div>
@@ -3748,8 +3659,9 @@ export default function TrackPage() {
 										))
 									:	<div className="rounded-md border border-white/8 bg-black/30 px-4 py-8 text-center">
 											<p className="text-sm text-gray-400">
-												{overtakeError ||
-													overtakeData?.message ||
+												{odds.message ||
+													odds.error ||
+													(odds.loading && 'Working out the odds for this lap.') ||
 													'No cars are close enough to fight for position right now.'}
 											</p>
 										</div>

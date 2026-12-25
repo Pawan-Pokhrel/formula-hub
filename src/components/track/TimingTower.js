@@ -239,10 +239,10 @@ function BattleCarRow({ car, info, compound, selected, drs, onSelect }) {
 	);
 }
 
-/** Big interval between two battling cars, with trend and overtake chance. */
-function IntervalBlock({ interval, trend, chance, horizonLaps }) {
+/** Big interval between two battling cars, with trend and overtake odds of the last lap. */
+function IntervalBlock({ interval, trend, odds, horizonLaps }) {
 	const intense = isNum(interval) && interval <= 0.5;
-	const pct = isNum(chance) ? Math.round(Number(chance) * 100) : null;
+	const pct = isNum(odds?.p_overtake) ? Math.round(odds.p_overtake * 100) : null;
 	return (
 		<div className={`px-3 py-1.5 ${intense ? 'bg-red-950/70' : 'bg-black/60'}`}>
 			<div className="flex items-center justify-center gap-2">
@@ -256,10 +256,10 @@ function IntervalBlock({ interval, trend, chance, horizonLaps }) {
 			{pct != null && (
 				<div
 					className="mt-1.5 flex items-center gap-2"
-					title={`Model estimate of an overtake within ${horizonLaps || 'the next few'} laps`}
+					title={`Model estimate of a pass within ${horizonLaps || 'the next few'} laps, as of lap ${odds.lap}`}
 				>
 					<span className="text-[8px] font-bold uppercase tracking-[0.18em] text-gray-400">
-						Overtake
+						Overtake <span className="text-gray-500">L{odds.lap}</span>
 					</span>
 					<span className="relative h-1 flex-1 overflow-hidden rounded-full bg-white/10">
 						<span
@@ -336,7 +336,7 @@ function BattleBlock({
 							<IntervalBlock
 								interval={car.interval}
 								trend={trendFor?.(ahead.abbr, car.abbr)}
-								chance={overtakeFor?.(ahead.abbr, car.abbr)}
+								odds={overtakeFor?.(ahead.abbr, car.abbr)}
 								horizonLaps={horizonLaps}
 							/>
 						)}
