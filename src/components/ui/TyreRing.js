@@ -19,7 +19,7 @@ export default function TyreRing({ compound, age, size = 22, className = '' }) {
 				key={letter}
 				aria-hidden
 				className="tyre-ring grid shrink-0 place-items-center rounded-full bg-black/70 font-bold text-white"
-				style={{ width: size, height: size, fontSize: size * 0.48, border: `${Math.max(2, size * 0.12)}px solid ${color}` }}
+				style={{ width: size, height: size, fontSize: Math.max(10, size * 0.48), lineHeight: 1, border: `${Math.max(2, size * 0.12)}px solid ${color}` }}
 			>
 				{letter}
 			</span>

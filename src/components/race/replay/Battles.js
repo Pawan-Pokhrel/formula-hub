@@ -104,7 +104,7 @@ function AnyTwo({ second }) {
 
 	return (
 		<section className="mt-4 rounded-xl border border-white/12 bg-white/4 p-4">
-			<h3 className="text-[15px] font-bold">Try any two cars</h3>
+			<h2 className="text-[15px] font-bold">Try any two cars</h2>
 			<div className="mt-3 grid gap-3">
 				<Select label="Car behind" value={attacker?.id} options={options} onChange={(value) => setPair({ ...pair, attacker: value })} />
 				<Select label="Car ahead" value={target?.id} options={options} onChange={(value) => setPair({ ...pair, target: value })} />

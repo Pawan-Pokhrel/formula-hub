@@ -48,7 +48,7 @@ export function Missing() {
 	const { row, year, round, retry } = useRace();
 	const { isAuthenticated } = useAuth();
 	const path = usePathname();
-	const { busy, message, error, start } = usePrepareRace({ year, round, state: row?.state }, retry);
+	const { busy, message, waited, error, start } = usePrepareRace({ year, round, state: row?.state }, retry);
 	const upcoming = row?.state === 'upcoming';
 	const possible = !row || ['possible', 'guess', 'preparing', 'ready', 'estimated'].includes(row.state);
 	return (
@@ -72,6 +72,7 @@ export function Missing() {
 						<span aria-hidden className="h-8 w-8 animate-spin rounded-full border-3 border-white/25 border-t-red" />
 						<h2 className="text-xl font-bold">Preparing this race</h2>
 						<p role="status" className="max-w-md text-[15px] text-text-2">{message || 'We are fetching every car’s position for every second. This takes a few minutes, and you can leave this page open.'}</p>
+						<p aria-hidden className="font-hero text-2xl font-black tabular-nums">{waited}</p>
 					</>
 				:	<>
 						<h2 className="text-xl font-bold">This race isn’t ready yet</h2>

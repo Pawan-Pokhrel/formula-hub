@@ -171,10 +171,10 @@ function Speed() {
 		));
 	return (
 		<>
-			<div role="radiogroup" aria-label="Speed" className="hidden rounded-xl border border-white/12 bg-white/5 p-0.5 lg:flex">
+			<div role="radiogroup" aria-label="Speed" className="hidden rounded-xl border border-white/12 bg-white/5 p-0.5 min-[1180px]:flex">
 				{choices(true)}
 			</div>
-			<div ref={box} className="relative lg:hidden" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
+			<div ref={box} className="relative min-[1180px]:hidden" onKeyDown={(event) => event.key === 'Escape' && setOpen(false)}>
 				<button type="button" aria-expanded={open} aria-label={`Speed, ${speed} times`} onClick={() => setOpen(!open)} className="h-11 min-w-11 rounded-full border border-white/20 bg-white/8 px-3 text-sm font-bold tabular-nums">
 					{speed}×
 				</button>
@@ -250,7 +250,7 @@ export default function Player({ children, className = '' }) {
 					<LapBox />
 				</div>
 				<p className="ml-3 text-[15px] text-text-2 tabular-nums max-lg:hidden">{clockTime(second)}</p>
-				{flag && <p className="ml-3 rounded-md px-2 py-0.5 text-[13px] font-bold text-black max-lg:hidden" style={{ background: FLAG_PAINT[flag.type] }}>{flagWords(flag.type)}</p>}
+				{flag && <p className="ml-3 rounded-md px-2 py-0.5 text-[13px] font-bold whitespace-nowrap text-black max-[1439px]:hidden" style={{ background: FLAG_PAINT[flag.type] }}>{flagWords(flag.type)}</p>}
 				<div className="ml-auto flex items-center gap-2">
 					{children}
 					<Speed />

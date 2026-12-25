@@ -11,7 +11,7 @@ export function FamousRace({ race }) {
 			color={getTeamColor(race.team, race.year)}
 			kind="plate"
 			href={raceHref(race.year, race.round, 'replay', { t: race.t || null, drivers: race.cars })}
-			className="h-full"
+			className="famous-race h-full"
 			bodyClass="h-full p-5 max-sm:p-4"
 			ghost={String(race.year).slice(2)}
 			ghostClass="-right-1 -bottom-3 text-[120px] sm:text-[150px]"

@@ -100,7 +100,7 @@ export function Plans({ answer, chosen, onChoose, name }) {
 									<button type="button" aria-pressed={on} onClick={() => onChoose(plan.plan)} className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2 text-left hover:bg-white/8">
 										{plan.compound ? <TyreRing compound={plan.compound} size={22} /> : <span aria-hidden className="grid h-[22px] w-[22px] place-items-center rounded-full border-2 border-white/40 text-xs">–</span>}
 										<span className="whitespace-nowrap">{plan.pit_lap ? `Box ${plan.pit_lap === lap + 1 ? 'this lap' : `lap ${plan.pit_lap}`}` : 'Stay out'}</span>
-										{plan.plan === best.plan && <span className="rounded-md bg-emerald-600 px-1.5 text-xs leading-5 font-bold">Best</span>}
+										{plan.plan === best.plan && <span className="rounded-md bg-emerald-700 px-1.5 text-xs leading-5 font-bold">Best</span>}
 									</button>
 								</th>
 								{target && (

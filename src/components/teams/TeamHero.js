@@ -12,7 +12,7 @@ export default function TeamHero({ team, label }) {
 			<TeamSurface
 				color={team.color}
 				data-arrive="go"
-				className="!rounded-3xl"
+				className="team-hero !rounded-3xl"
 				bodyClass="@container px-4 py-7 md:px-10 md:py-10"
 				ghost={team.position}
 				ghostClass="right-3 bottom-16 text-[200px] md:right-[3%] md:text-[340px] xl:text-[440px]"
@@ -34,7 +34,7 @@ export default function TeamHero({ team, label }) {
 						</span>
 					)}
 					{label && (
-						<p className="mt-3 flex items-center gap-2 text-[15px] font-semibold text-gold drop-shadow md:text-base">
+						<p className="mt-3 flex items-center gap-2 text-[15px] font-semibold champion drop-shadow md:text-base">
 							<FaTrophy aria-hidden /> {label}
 						</p>
 					)}

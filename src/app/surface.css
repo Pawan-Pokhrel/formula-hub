@@ -43,6 +43,48 @@
 .surface-plate > .surface-body {
 	background: linear-gradient(120deg, rgb(var(--t) / 0.96) 0%, rgb(var(--c) / 0.72) 62%, rgb(var(--d) / 0.95) 100%), #000;
 }
+/* Shade behind the text of light team colours, over the lamp and under the texture. The other
+   side of the card keeps its full colour. `--hold` is how far the text reaches. */
+.surface-body::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	opacity: var(--s);
+	background:
+		linear-gradient(130deg, rgb(var(--d) / 0.6), transparent 46%),
+		linear-gradient(90deg, rgb(var(--t)) var(--hold, 36%), transparent calc(var(--hold, 36%) + 32%));
+}
+.surface-team > .surface-body::before {
+	background:
+		linear-gradient(118deg, rgb(var(--d) / 0.75), transparent 58%),
+		linear-gradient(180deg, rgb(var(--t)) var(--hold, 42%), transparent calc(var(--hold, 42%) + 30%));
+}
+.team-hero {
+	--hold: 56%;
+}
+.famous-race {
+	--hold: 78%;
+}
+@media (max-width: 767px) {
+	.surface-driver {
+		--hold: 48%;
+	}
+	.surface-team {
+		--hold: 54%;
+	}
+	.driver-hero,
+	.winner-plate {
+		--hold: 62%;
+	}
+	.team-hero {
+		--hold: 68%;
+	}
+}
+.versus-right > .surface-body::before {
+	background: linear-gradient(270deg, rgb(var(--t)) 36%, transparent 68%);
+}
 /* The hairline of light along the top edge. */
 .surface-body::after {
 	content: '';
@@ -330,6 +372,18 @@
 	color: #fff;
 	white-space: nowrap;
 	font-variant-numeric: tabular-nums;
+}
+.champion {
+	width: fit-content;
+	border: 1px solid rgb(255 224 130 / 0.4);
+	border-radius: 999px;
+	background: rgb(0 0 0 / 0.58);
+	padding: 4px 14px;
+	color: var(--color-gold);
+	@media (max-width: 767px) {
+		padding-inline: 11px;
+		font-size: 13px;
+	}
 }
 .pill svg {
 	color: var(--color-gold);

@@ -36,7 +36,7 @@ export default function WinnerPlate({ who, as: Title = 'h2' }) {
 				reflection="left-3 -bottom-[46px] h-[62px] w-[230px] md:left-auto md:right-[17%] md:bottom-[calc(28px-min(13cqw,190px))] md:h-[min(13cqw,190px)] md:w-[44cqw]"
 			/>
 			<div className="relative z-10">
-				<p className={`flex items-center gap-2 text-[15px] font-semibold drop-shadow md:text-base ${who.gold ? 'text-gold' : 'text-white/95'}`}>
+				<p className={`flex items-center gap-2 text-[15px] font-semibold drop-shadow md:text-base ${who.gold ? 'champion' : 'text-white/95'}`}>
 					<FaTrophy aria-hidden /> {who.label}
 				</p>
 				<Title className="mt-2.5 drop-shadow-[0_6px_20px_rgb(0_0_0/0.4)]">

@@ -125,7 +125,8 @@ function Stage({ battle, second, fast, follow, setFollow, showBoard, insets, too
 			{second === 0 && !playing && !race.estimated && <DirectorInvite director={director} />}
 			{showBoard && director.on && !over && <DirectorCard director={director} className="absolute inset-x-3 bottom-3 z-10 mx-auto max-w-2xl" />}
 			{flag && (
-				<div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center px-3 max-lg:top-auto max-lg:bottom-3">
+				// On a narrow map the pit board needs the top, so the flag goes below.
+				<div className={`pointer-events-none absolute inset-x-0 top-3 flex justify-center px-3 max-lg:bottom-3 max-[1439px]:top-auto ${director.on ? 'lg:max-[1439px]:bottom-32' : 'lg:max-[1439px]:bottom-14'}`}>
 					<FlagPanel flag={FLAG_LOOK[flag.type]} detail={flag.sector ? `Sector ${flag.sector}` : null} className="min-w-56 shadow-[0_14px_40px_rgba(0,0,0,0.7)] max-lg:w-full" />
 				</div>
 			)}
@@ -150,6 +151,7 @@ export default function ReplayView() {
 	const seeks = useClock((now) => now.seeks);
 	const desktop = useMedia('(min-width: 1024px)');
 	const roomy = useMedia('(min-width: 1800px)');
+	const narrow = useMedia('(max-width: 1439px)');
 	const sideways = useMedia('(max-width: 1023px) and (max-height: 520px) and (orientation: landscape)');
 	const [look, setLook] = useStored('fh-replay', DEFAULTS);
 	const [openTab, setSide] = useState(null);
@@ -295,7 +297,7 @@ export default function ReplayView() {
 						setFollow={setFollow}
 						showBoard
 						director={director}
-						insets={sideways ? { top: 26, right: 40, bottom: 26, left: 40 } : { top: 60, right: 44, bottom: director.on || second === 0 ? 128 : 60, left: 44 }}
+						insets={sideways ? { top: 26, right: 40, bottom: 26, left: 40 } : { top: narrow ? 84 : 60, right: 44, bottom: director.on || second === 0 ? 128 : narrow ? 108 : 60, left: 44 }}
 						tools={
 							<>
 								{!look.tower && <Tool label="Show the order" onClick={() => set({ tower: true })}><FaListOl aria-hidden /></Tool>}

@@ -20,10 +20,11 @@ export function contrast(a, b) {
 	return (light + 0.05) / (dark + 0.05);
 }
 
-/** The darkest the text side has to be for large white text (3:1) on this colour. */
+/** The team's colour, dark enough for white text of any size. */
 export function textSide(rgb) {
 	let amount = 0.3;
-	while (contrast(mix(rgb, 0, amount), [255, 255, 255]) < 4.5 && amount < 0.9) amount += 0.02;
+	// More than the 4.5 small text needs: the texture and the lamp lie over it and lighten it.
+	while (contrast(mix(rgb, 0, amount), [255, 255, 255]) < 5.4 && amount < 0.9) amount += 0.02;
 	return mix(rgb, 0, amount);
 }
 
@@ -34,6 +35,9 @@ export function onBlack(hex) {
 	return `rgb(${rgb.join(' ')})`;
 }
 
+/** How much shade white text needs behind it: none on Red Bull's blue, most on Mercedes' teal. */
+const shade = (rgb) => Number((Math.max(0, Math.min(1, (4.5 - contrast(rgb, [255, 255, 255])) / 1.5)) * 0.94).toFixed(2));
+
 /** The variables every team surface is painted from. */
 export function teamVars(hex) {
 	const rgb = toRgb(hex);
@@ -42,5 +46,6 @@ export function teamVars(hex) {
 		'--l': mix(rgb, 255, 0.35).join(' '),
 		'--d': mix(rgb, 0, 0.72).join(' '),
 		'--t': textSide(rgb).join(' '),
+		'--s': shade(rgb),
 	};
 }

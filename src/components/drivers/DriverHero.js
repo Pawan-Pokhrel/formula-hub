@@ -41,7 +41,7 @@ export default function DriverHero({ driver, href, label, gold = false, as: Titl
 				)}
 				<div className="relative z-10 flex h-full flex-col items-start md:justify-center">
 					{label && (
-						<p className={`mb-3 flex items-center gap-2 text-base font-semibold drop-shadow ${gold ? 'text-gold' : 'text-white/90'}`}>
+						<p className={`mb-3 flex items-center gap-2 text-base font-semibold drop-shadow ${gold ? 'champion' : 'text-white/90'}`}>
 							{gold && <FaTrophy aria-hidden />} {label}
 						</p>
 					)}

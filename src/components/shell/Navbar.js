@@ -14,6 +14,7 @@ import { DriversMenu, RacesMenu, TeamsMenu } from './NavMenus';
 import SeasonLine from './SeasonLine';
 
 const MENUS = { races: RacesMenu, drivers: DriversMenu, teams: TeamsMenu };
+const ACCOUNT = 'account';
 const HOVER_CLOSE_MS = 180;
 const never = () => () => {};
 
@@ -49,12 +50,11 @@ function walkLinks(event) {
 	links[(at + step + links.length) % links.length]?.focus();
 }
 
-function MainMenu({ path, teamOrder }) {
-	const [open, setOpen] = useState(null);
+function MainMenu({ path, teamOrder, open, setOpen }) {
 	const box = useRef(null);
 	const timer = useRef(null);
 	const byHover = useRef(false);
-	const close = useCallback(() => setOpen(null), []);
+	const close = useCallback(() => setOpen(null), [setOpen]);
 	useDismiss(open, close, box);
 	useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -150,15 +150,14 @@ function Avatar({ user }) {
 	);
 }
 
-function Account({ user, logout }) {
-	const [open, setOpen] = useState(false);
+function Account({ user, logout, open, setOpen }) {
 	const box = useRef(null);
-	const close = useCallback(() => setOpen(false), []);
+	const close = useCallback(() => setOpen(null), [setOpen]);
 	useDismiss(open, close, box);
 	const row = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium hover:bg-white/10';
 	return (
 		<div ref={box} onBlur={closeOnLeave(close)} className="relative hidden sm:block">
-			<button type="button" aria-expanded={open} aria-label="Your account" onClick={() => setOpen(!open)} className="block rounded-full">
+			<button type="button" aria-expanded={open} aria-label="Your account" onClick={() => setOpen(open ? null : ACCOUNT)} className="block rounded-full">
 				<Avatar user={user} />
 			</button>
 			{open && (
@@ -282,6 +281,8 @@ export default function Navbar({ teamOrder = [], season = null }) {
 	const path = usePathname();
 	const { isAuthenticated, isLoading, user, logout } = useAuth();
 	const [phoneOpen, setPhoneOpen] = useState(false);
+	// One name for all of them, so opening one closes the other.
+	const [menu, setMenu] = useState(null);
 	const closePhone = useCallback(() => setPhoneOpen(false), []);
 	// Who is signed in is known only in the browser. Until then the place stays empty, so the
 	// menu never offers "Sign in" to somebody who already is.
@@ -293,11 +294,11 @@ export default function Navbar({ teamOrder = [], season = null }) {
 				<div className="justify-self-start">
 					<Logo />
 				</div>
-				<MainMenu path={path} teamOrder={teamOrder} />
+				<MainMenu path={path} teamOrder={teamOrder} open={menu === ACCOUNT ? null : menu} setOpen={setMenu} />
 				<div className="flex min-w-11 items-center justify-end gap-3 justify-self-end">
 					<SeasonLine season={season} className={`mr-2 hidden ${isAuthenticated ? 'min-[1360px]:block' : 'min-[1520px]:block'}`} />
 					{inBrowser &&
-						(isAuthenticated ? <Account user={user} logout={logout} />
+						(isAuthenticated ? <Account user={user} logout={logout} open={menu === ACCOUNT} setOpen={setMenu} />
 						: !isLoading && (
 							<div className="hidden items-center gap-1 sm:flex">
 								<Button href="/login" look="quiet" size="sm">Sign in</Button>

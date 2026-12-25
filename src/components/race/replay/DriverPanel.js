@@ -83,7 +83,7 @@ export default function DriverPanel({ second }) {
 				<Fact label="Tyres">{tyre ? <TyreRing compound={tyre.compound} age={tyre.age} size={24} /> : '–'}</Fact>
 			</dl>
 
-			<h3 className="mt-5 text-[15px] font-bold">Stints</h3>
+			<h2 className="mt-5 text-[15px] font-bold">Stints</h2>
 			<div className="mt-2 flex h-7 gap-1" role="img" aria-label={stints.map((one) => `${tyreName(one.compound)}, laps ${one.from} to ${one.to}`).join('; ') || 'No laps yet'}>
 				{stints.map((one) => (
 					<span key={one.from} className="grid place-items-center rounded-md text-xs font-bold text-black" style={{ flexGrow: one.to - one.from + 1, background: tyreColor(one.compound) }}>
@@ -103,7 +103,7 @@ export default function DriverPanel({ second }) {
 				</ul>
 			)}
 
-			<h3 className="mt-5 text-[15px] font-bold">Last laps</h3>
+			<h2 className="mt-5 text-[15px] font-bold">Last laps</h2>
 			{done.length === 0 ?
 				<p className="mt-1 text-[15px] text-text-2">No lap finished yet.</p>
 			:	<table className="mt-1 w-full text-sm tabular-nums">

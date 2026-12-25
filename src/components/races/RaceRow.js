@@ -67,12 +67,14 @@ export function Podium({ race }) {
 
 function Prepare({ race, onReady }) {
 	const { isAuthenticated } = useAuth();
-	const { busy, message, error, start } = usePrepareRace(race, onReady);
+	const { busy, message, waited, error, start } = usePrepareRace(race, onReady);
 	if (busy) {
 		return (
 			<p role="status" className="flex min-h-11 items-center gap-3 text-[15px]">
 				<span aria-hidden className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-white/25 border-t-red" />
-				{message || 'Preparing this race. You can leave the page open.'}
+				<span>
+					{message || 'Preparing this race. You can leave the page open.'} <span aria-hidden className="text-text-2 tabular-nums">{waited}</span>
+				</span>
 			</p>
 		);
 	}

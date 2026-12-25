@@ -75,7 +75,7 @@ export default function TeamCard({ team, hero = false, label, gold = false }) {
 				)}
 				<div className="relative z-10">
 					{label && (
-						<p className={`mb-2 flex items-center gap-2 text-[15px] font-semibold drop-shadow md:text-base ${gold ? 'text-gold' : ''}`}>
+						<p className={`mb-2 flex items-center gap-2 text-[15px] font-semibold drop-shadow md:text-base ${gold ? 'champion' : ''}`}>
 							{gold && <FaTrophy aria-hidden />} {label}
 						</p>
 					)}

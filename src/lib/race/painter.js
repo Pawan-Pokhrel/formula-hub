@@ -248,6 +248,8 @@ export function createPainter({ back, front, race, faces, font, onHits }) {
 		return always ? spots[first] : null;
 	}
 
+	let taken = [];
+
 	function drawCars(time) {
 		const board = race.board(Math.min(Math.floor(time), race.end));
 		if (!board) return [];
@@ -290,7 +292,7 @@ export function createPainter({ back, front, race, faces, font, onHits }) {
 		}
 		over.globalAlpha = 1;
 
-		const taken = [...spots.values()].map(([x, y]) => [x - 5, y - 5, x + 5, y + 5]);
+		taken = [...spots.values()].map(([x, y]) => [x - 5, y - 5, x + 5, y + 5]);
 		for (const row of rows) {
 			if (!spots.has(row.id)) continue;
 			const [x, y] = spots.get(row.id);
@@ -345,7 +347,12 @@ export function createPainter({ back, front, race, faces, font, onHits }) {
 			}
 			hits.push({ car: one.car, x, y });
 			if (fresh || chosen) drawCard(one, x, y, paint, stopped);
-			else if (!stopped) stamp(over, code(one.car), x, y + 17);
+			else if (!stopped) {
+				// Its name gives way to the cars still racing.
+				const label = code(one.car);
+				const spot = findSpot(`out ${one.car}`, x, y, label, 10, taken, false);
+				if (spot) stamp(over, label, ...spot);
+			}
 		}
 		return hits;
 	}

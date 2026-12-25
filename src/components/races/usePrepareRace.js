@@ -26,8 +26,21 @@ export function usePrepareRace({ year, round, state }, onReady) {
 		return () => clearInterval(timer);
 	}, [job.busy, year, round, onReady]);
 
+	const [seconds, setSeconds] = useState(0);
+	useEffect(() => {
+		if (!job.busy) return undefined;
+		const began = Date.now();
+		const timer = setInterval(() => setSeconds(Math.floor((Date.now() - began) / 1000)), 1000);
+		return () => {
+			clearInterval(timer);
+			setSeconds(0);
+		};
+	}, [job.busy]);
+
 	return {
 		...job,
+		/** "1:20", how long we have been waiting here. */
+		waited: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`,
 		async start() {
 			setJob({ busy: true });
 			try {

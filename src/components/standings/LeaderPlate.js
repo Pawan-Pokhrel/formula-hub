@@ -15,12 +15,12 @@ export default function LeaderPlate({ leader, next, isTeam, champion, label, car
 		<TeamSurface
 			color={leader.color}
 			kind={isTeam ? 'team' : 'driver'}
-			className="h-[250px] !rounded-3xl md:h-[290px]"
+			className="winner-plate h-[250px] !rounded-3xl md:h-[290px]"
 			bodyClass="@container px-5 py-5 md:px-9 md:py-7"
 			ghost={isTeam ? '1' : (leader.number ?? leader.code ?? '1')}
 			ghostClass={isTeam ? 'right-6 top-6 text-[220px] md:text-[270px]' : 'right-[24%] top-8 hidden text-[260px] sm:block'}
 		>
-			<p className={`flex items-center gap-2 text-sm font-semibold md:text-base ${champion ? 'text-gold' : 'text-white/90'}`}>
+			<p className={`flex items-center gap-2 text-sm font-semibold md:text-base ${champion ? 'champion' : 'text-white/90'}`}>
 				{champion && <FaTrophy aria-hidden />} {label}
 			</p>
 			<h2 className="relative z-10 mt-2 drop-shadow-[0_6px_20px_rgb(0_0_0/0.35)]">

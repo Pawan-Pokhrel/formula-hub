@@ -176,7 +176,7 @@ export default function RaceTower({ race, board, second, mode, car, onChoose, ba
 								{light || large ? driver.surname : <><span aria-hidden>{row.id}</span><span className="sr-only">{driver.name}</span></>}
 							</span>
 							{quickest === row.id && <span title="Fastest lap" className="rounded-[4px] bg-[#7a2bd0] px-1 text-[11px] leading-4 font-bold text-white">FL</span>}
-							{aid && <span title={aid.title} className="rounded-[4px] bg-emerald-600 px-1.5 text-[11px] leading-[17px] font-bold whitespace-nowrap text-white">{aid.label}</span>}
+							{aid && <span title={aid.title} className="rounded-[4px] bg-emerald-700 px-1.5 text-[11px] leading-[17px] font-bold whitespace-nowrap text-white">{aid.label}</span>}
 							{!(aid && !large) && (
 								<span className={`shrink-0 text-right tabular-nums ${light ? '[&_*]:text-current' : ''}`}>
 									<Figure row={row} mode={mode} race={race} second={second} started={started} />

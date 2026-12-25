@@ -7,13 +7,13 @@ import { preload } from 'react-dom';
 
 const isNumber = (text) => /^\d{1,4}$/.test(text);
 
-/** The race from the season's list, or null when the list can't be read. */
+/** The race from the season's list. Its row is null when the list can't be read; no such race gives null. */
 async function findRace(params) {
 	const { year, round } = await params;
-	if (!isNumber(year) || !isNumber(round)) notFound();
+	if (!isNumber(year) || !isNumber(round)) return null;
 	const races = await readApi(`/races/${year}`, { revalidate: MINUTES });
 	const row = races?.find((race) => race.round === Number(round));
-	if (races && !row) notFound();
+	if (races && !row) return null;
 	return { year: Number(year), round: Number(round), row: row ?? null };
 }
 
@@ -21,7 +21,9 @@ async function findRace(params) {
 export const generateStaticParams = () => [];
 
 export async function generateMetadata({ params }) {
-	const { year, round, row } = await findRace(params);
+	const found = await findRace(params);
+	if (!found) return { title: { default: 'Off track', template: 'Off track | FormulaHub' } };
+	const { year, round, row } = found;
 	const name = row ? `${row.race_name} ${year}` : `Race ${round}, ${year}`;
 	return {
 		title: { default: name, template: `%s, ${name} | FormulaHub` },
@@ -30,7 +32,9 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function RaceLayout({ params, children }) {
-	const { year, round, row } = await findRace(params);
+	const found = await findRace(params);
+	if (!found) notFound();
+	const { year, round, row } = found;
 	// The race starts loading with the page, not after its scripts have run.
 	if (['ready', 'estimated'].includes(row?.state)) {
 		const early = { as: 'fetch', crossOrigin: 'anonymous' };

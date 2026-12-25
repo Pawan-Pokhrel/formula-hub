@@ -30,7 +30,7 @@ function Views({ year, round }) {
 		return () => watcher.disconnect();
 	}, [path]);
 	return (
-		<nav aria-label="Views of this race" className="w-full md:w-auto">
+		<nav aria-label="Views of this race" className="w-full lg:w-auto">
 			<div ref={list} className="relative flex w-full gap-1 rounded-2xl border border-white/12 bg-white/5 p-1">
 				{marker && (
 					<span
@@ -69,7 +69,7 @@ export default function RaceBar() {
 	const country = row?.circuit?.country ?? race?.info.country;
 	return (
 		<header className="race-bar relative z-20 border-b border-white/10 bg-black/60">
-			<div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-2.5 md:flex-nowrap md:px-5">
+			<div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 py-2.5 lg:flex-nowrap lg:px-5">
 				<div className="flex min-w-0 flex-1 items-center gap-3">
 					<Flag code={getCountryCode(country)} title={country} className="h-7! w-[42px]!" />
 					<div className="min-w-0">
@@ -79,10 +79,10 @@ export default function RaceBar() {
 						</p>
 					</div>
 				</div>
-				<div className="order-3 w-full md:order-none md:w-auto">
+				<div className="order-3 w-full lg:order-none lg:w-auto">
 					<Views year={year} round={round} />
 				</div>
-				<div className="flex items-center justify-end gap-2 md:flex-1">
+				<div className="flex items-center justify-end gap-2 lg:flex-1">
 					<button
 						type="button"
 						onClick={save}
