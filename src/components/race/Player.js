@@ -20,7 +20,12 @@ export function usePlayerActions() {
 		return {
 			toLap,
 			step: (seconds) => clock.seek(clock.time + seconds),
-			nextLap: () => toLap(race.lapAt(clock.time) + 1),
+			/** From the last lap to the finish. */
+			nextLap: () => {
+				const lap = race.lapAt(clock.time);
+				if (lap < race.totalLaps) toLap(lap + 1);
+				else clock.seek(race.end);
+			},
 			/** Back to the start of this lap, or to the one before when we are already there. */
 			previousLap: () => {
 				const lap = race.lapAt(clock.time);

@@ -9,7 +9,7 @@ export default function PitBoard({ race, car, second, fast, small = false, class
 	const driver = race.drivers[row.id];
 	const cells = [
 		['Place', row.active ? `P${row.position}` : 'Out', 3],
-		row.position === 1 || !row.active ? ['Behind', gapText(board[1]?.gapAhead ?? null) || '–', 4.4] : ['Ahead', gapText(row.gapAhead) || '–', 4.4],
+		row.position === 1 ? ['Behind', gapText(board[1]?.gapAhead ?? null) || '–', 4.4] : ['Ahead', (row.active && gapText(row.gapAhead)) || '–', 4.4],
 		['Lap', second > 0 ? `L${race.lapOf(row, second)}` : 'Grid', 3],
 	];
 	return (

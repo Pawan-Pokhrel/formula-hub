@@ -19,12 +19,17 @@ export default function FloatingTower({ head, modes, onDock, onHide, children })
 			y: Math.round(Math.max(8, Math.min(stage.clientHeight - 120, y))),
 		};
 	};
+	const drop = () => {
+		if (!drag.current) return;
+		drag.current = null;
+		setPlace(inside({ x: card.current.offsetLeft, y: card.current.offsetTop }));
+	};
 	return (
 		<section
 			ref={card}
 			aria-label="Order"
 			className="absolute z-[5] flex max-h-[calc(100%-24px)] w-[264px] flex-col overflow-hidden rounded-2xl border border-white/20 bg-black/85 shadow-[0_24px_70px_rgba(0,0,0,0.8)]"
-			style={{ left: `clamp(8px, ${place.x}px, calc(100% - 272px))`, top: place.y, bottom: 12 }}
+			style={{ left: `clamp(8px, ${place.x}px, calc(100% - 272px))`, top: `clamp(8px, ${place.y}px, max(8px, calc(100% - 120px)))`, bottom: 12 }}
 		>
 			<div
 				role="group"
@@ -41,11 +46,8 @@ export default function FloatingTower({ head, modes, onDock, onHide, children })
 					card.current.style.left = `${at.x}px`;
 					card.current.style.top = `${at.y}px`;
 				}}
-				onPointerUp={() => {
-					if (!drag.current) return;
-					drag.current = null;
-					setPlace(inside({ x: card.current.offsetLeft, y: card.current.offsetTop }));
-				}}
+				onPointerUp={drop}
+				onPointerCancel={drop}
 				onKeyDown={(event) => {
 					const move = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] }[event.key];
 					if (!move) return;

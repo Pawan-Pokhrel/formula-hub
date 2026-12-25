@@ -17,8 +17,11 @@ export const PLAYER_KEYS = [
 ];
 
 const DIGITS_MS = 2500;
-/** Controls that use a key themselves keep it: typing, sliders, lists and tabs. */
-const TAKES_KEYS = 'input:not([type=checkbox]), textarea, select, [contenteditable], [role=combobox], [role=listbox], [role=tab], [role=radio], dialog';
+/** Controls that use a key themselves keep it: all of them where you type or pick from a list… */
+const TAKES_KEYS = 'input:not([type=checkbox], [type=range]), textarea, select, [contenteditable], [role=combobox], [role=listbox], dialog';
+/** …and only the arrows on the line of the race, tabs and choices. */
+const TAKES_ARROWS = '[type=range], [role=tab], [role=radio]';
+const ARROWS = /^(Arrow|Home|End|Page)/;
 
 /** Keys that work anywhere on a race page. `more` adds keys of the page: { b: () => … }. */
 export function useRaceKeys(more = {}) {
@@ -29,7 +32,7 @@ export function useRaceKeys(more = {}) {
 	const onKeyDown = useEffectEvent((event) => {
 		if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
 		const { target, key } = event;
-		if (target.closest?.(TAKES_KEYS)) return;
+		if (target.closest?.(TAKES_KEYS) || (ARROWS.test(key) && target.closest?.(TAKES_ARROWS))) return;
 		const presses = target.closest?.('button, a, summary');
 		if (presses && (key === ' ' || key === 'Enter')) return;
 
