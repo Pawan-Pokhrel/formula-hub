@@ -1,0 +1,48 @@
+import RaceBar from '@/components/race/RaceBar';
+import { RaceProvider } from '@/components/race/RaceProvider';
+import { replayUrl, versionUrl } from '@/lib/race/load';
+import { MINUTES, readApi } from '@/lib/server/data';
+import { notFound } from 'next/navigation';
+import { preload } from 'react-dom';
+
+const isNumber = (text) => /^\d{1,4}$/.test(text);
+
+/** The race from the season's list, or null when the list can't be read. */
+async function findRace(params) {
+	const { year, round } = await params;
+	if (!isNumber(year) || !isNumber(round)) notFound();
+	const races = await readApi(`/races/${year}`, { revalidate: MINUTES });
+	const row = races?.find((race) => race.round === Number(round));
+	if (races && !row) notFound();
+	return { year: Number(year), round: Number(round), row: row ?? null };
+}
+
+// No race is made ahead of time; each is kept after its first visit.
+export const generateStaticParams = () => [];
+
+export async function generateMetadata({ params }) {
+	const { year, round, row } = await findRace(params);
+	const name = row ? `${row.race_name} ${year}` : `Race ${round}, ${year}`;
+	return {
+		title: { default: name, template: `%s, ${name} | FormulaHub` },
+		description: `Replay the ${name}: the order second by second, battles, lap times, pit strategy and predictions.`,
+	};
+}
+
+export default async function RaceLayout({ params, children }) {
+	const { year, round, row } = await findRace(params);
+	// The race starts loading with the page, not after its scripts have run.
+	if (['ready', 'estimated'].includes(row?.state)) {
+		const early = { as: 'fetch', crossOrigin: 'anonymous' };
+		preload(replayUrl(year, round), early);
+		if (row.version) preload(versionUrl(year, round, row.version, '0.bin'), early);
+	}
+	return (
+		<RaceProvider key={`${year}-${round}`} year={year} round={round} row={row}>
+			<div className="race-view flex min-h-dvh flex-col pt-[69px]">
+				<RaceBar />
+				{children}
+			</div>
+		</RaceProvider>
+	);
+}

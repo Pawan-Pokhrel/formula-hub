@@ -1,0 +1,82 @@
+'use client';
+
+import Button from '@/components/ui/Button';
+import Circuit from '@/components/ui/Circuit';
+import { Failed } from '@/components/ui/State';
+import { loginHref } from '@/lib/nav';
+import { useAuth } from '@/providers/AuthProvider';
+import { usePathname } from 'next/navigation';
+import { usePrepare, useRace } from './RaceProvider';
+
+const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+
+function Middle({ children }) {
+	return <div className="grid flex-1 place-items-center px-4 py-16">{children}</div>;
+}
+
+/** What a race page shows until its race is here, or when there is none. */
+export default function RaceGate({ children }) {
+	const { phase, error, retry, row } = useRace();
+	if (phase === 'ready') return children;
+	if (phase === 'failed') {
+		return (
+			<Middle>
+				<Failed what="this race" error={error} onRetry={retry} className="w-full max-w-2xl" />
+			</Middle>
+		);
+	}
+	if (phase === 'missing') return <Missing />;
+	return (
+		<Middle>
+			<div role="status" className="grid place-items-center gap-4 text-center">
+				<Circuit race={row} draw className="h-56 w-56 text-white/85" />
+				<p className="text-[15px] text-text-2">Loading the race</p>
+			</div>
+		</Middle>
+	);
+}
+
+function Missing() {
+	const { row, year } = useRace();
+	const { isAuthenticated } = useAuth();
+	const path = usePathname();
+	const { busy, message, error, start } = usePrepare();
+	const upcoming = row?.state === 'upcoming';
+	const possible = !row || ['possible', 'preparing', 'ready', 'estimated'].includes(row.state);
+	return (
+		<Middle>
+			<div className="panel grid w-full max-w-2xl place-items-center gap-4 px-6 py-12 text-center">
+				<Circuit race={row} className="h-36 w-36 text-white/60" />
+				{upcoming ?
+					<>
+						<h2 className="text-xl font-bold">This race hasn’t happened yet</h2>
+						<p className="max-w-md text-[15px] text-text-2">{row.date ? `It starts on ${DAY.format(new Date(row.date))}.` : 'The date is not set.'} The replay can be prepared a few hours after the finish.</p>
+						<Button href="/schedule">See the calendar</Button>
+					</>
+				: !possible ?
+					<>
+						<h2 className="text-xl font-bold">There is no timing data for {year}</h2>
+						<p className="max-w-md text-[15px] text-text-2">Replays need positions for every second, and those exist from 2018. The result is on the Standings page.</p>
+						<Button href="/races/2021/22/replay">Watch Abu Dhabi 2021 instead</Button>
+					</>
+				: busy || row?.state === 'preparing' ?
+					<>
+						<span aria-hidden className="h-8 w-8 animate-spin rounded-full border-3 border-white/25 border-t-red" />
+						<h2 className="text-xl font-bold">Preparing this race</h2>
+						<p role="status" className="max-w-md text-[15px] text-text-2">{message || 'We are fetching every car’s position for every second. This takes a few minutes, and you can leave this page open.'}</p>
+					</>
+				:	<>
+						<h2 className="text-xl font-bold">This race isn’t ready yet</h2>
+						<p className="max-w-md text-[15px] text-text-2">
+							{error ? error.message : 'It has to be prepared once, which takes a few minutes. After that it opens at once for everyone.'}
+						</p>
+						{isAuthenticated ?
+							<Button look="red" onClick={start}>{error ? 'Try again' : 'Prepare this race'}</Button>
+						:	<Button look="red" href={loginHref(path)}>Sign in to prepare it</Button>}
+						<Button look="quiet" href="/schedule">Choose another race</Button>
+					</>
+				}
+			</div>
+		</Middle>
+	);
+}

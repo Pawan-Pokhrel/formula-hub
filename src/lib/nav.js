@@ -21,7 +21,7 @@ export const LEGAL_LINKS = [
 ];
 
 /** Pages with their own full-screen layout: no footer under them. */
-export const NO_FOOTER = ['/login', '/register', '/track'];
+const NO_FOOTER = ['/login', '/register', '/track'];
 
 const under = (path, href) => path === href || path.startsWith(`${href}/`);
 
@@ -32,3 +32,8 @@ export function raceHref(year, round, view, params) {
 	const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, value]) => value !== undefined && value !== null && value !== ''));
 	return `/races/${year}/${round}${view ? `/${view}` : ''}${query.size ? `?${query.toString().replaceAll('%2C', ',')}` : ''}`;
 }
+
+/** Sign in, and come back to this page. */
+export const loginHref = (next) => `/login?next=${encodeURIComponent(next)}`;
+
+export const hidesFooter = (path) => NO_FOOTER.some((at) => under(path, at)) || /^\/races\/.+\/replay$/.test(path);

@@ -186,3 +186,100 @@
 html:has(dialog[open]) {
 	overflow: hidden;
 }
+
+/* Charts draw from left to right once; bars grow from their line. */
+[data-motion='full'] .chart-draw {
+	animation: chart-draw var(--d-scene) var(--e-line);
+}
+@keyframes chart-draw {
+	from {
+		clip-path: inset(-20px 100% -20px 0);
+	}
+	to {
+		clip-path: inset(-20px 0 -20px 0);
+	}
+}
+[data-motion='full'] .chart-bar {
+	transform-origin: 0 50%;
+	animation: chart-bar 600ms var(--e-out) backwards;
+}
+@keyframes chart-bar {
+	from {
+		scale: 0 1;
+	}
+}
+
+/* Signature 3, card becomes page: the plate, photo and name keep their identity. */
+::view-transition-group(.morph) {
+	animation-duration: 510ms;
+	animation-timing-function: var(--spring-move);
+}
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+	width: 100%;
+	height: 100%;
+	animation-duration: var(--d-fast);
+}
+::view-transition-old(.morph-plate),
+::view-transition-new(.morph-plate) {
+	object-fit: fill;
+}
+::view-transition-old(.morph-photo),
+::view-transition-new(.morph-photo) {
+	object-fit: contain;
+	object-position: 50% 100%;
+}
+::view-transition-old(.morph-name),
+::view-transition-new(.morph-name) {
+	object-fit: contain;
+	object-position: 0 0;
+}
+/* The menu stays in front, and phones only move the plate and the photo. */
+:root:active-view-transition .site-header {
+	view-transition-name: site-header;
+}
+::view-transition-group(site-header) {
+	z-index: 100;
+}
+@media (max-width: 767px) {
+	::view-transition-group(.morph-name) {
+		display: none;
+	}
+}
+
+/* Signature 5, lights out: five lamps 120 ms apart, all out at 900 ms. */
+.start-lamp {
+	animation: lamp-on 900ms steps(1) both;
+}
+@keyframes lamp-on {
+	0% {
+		opacity: 0.08;
+	}
+	1%,
+	100% {
+		opacity: 1;
+	}
+}
+.start-lights {
+	animation: lights-out 1500ms both;
+}
+@keyframes lights-out {
+	0%,
+	60% {
+		opacity: 1;
+	}
+	61%,
+	72% {
+		opacity: 0.35;
+		filter: saturate(0);
+	}
+	100% {
+		opacity: 0;
+		filter: saturate(0);
+	}
+}
+
+/* A new line in the feed. */
+[data-motion='full'] .feed-in {
+	animation: rise-in var(--d-base) var(--e-out);
+}

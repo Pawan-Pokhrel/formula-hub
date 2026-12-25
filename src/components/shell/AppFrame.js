@@ -1,7 +1,7 @@
 'use client';
 
 import { getSafeNextPath } from '@/lib/auth/safeNextPath';
-import { NO_FOOTER } from '@/lib/nav';
+import { hidesFooter } from '@/lib/nav';
 import toast from '@/lib/toast';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -53,7 +53,7 @@ export default function AppFrame({ nav, footer, children }) {
 			<main id="content" tabIndex={-1} className="min-h-dvh flex-1 outline-none">
 				{!wait && children}
 			</main>
-			{!under(path, NO_FOOTER) && footer}
+			{!hidesFooter(path) && footer}
 		</div>
 	);
 }

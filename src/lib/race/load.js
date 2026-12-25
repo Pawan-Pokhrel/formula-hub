@@ -1,0 +1,68 @@
+import { FORMAT, partOf } from './decode.js';
+import { createRace } from './race.js';
+
+/** The packed races: our API, or any plain file host with the same folders. */
+export const REPLAYS_URL = process.env.NEXT_PUBLIC_REPLAYS_URL || '/api/races';
+
+export const replayUrl = (year, round) => `${REPLAYS_URL}/${year}/${round}/replay.json`;
+export const versionUrl = (year, round, version, name) => `${REPLAYS_URL}/${year}/${round}/${version}/${name}`;
+const fileUrl = (race, name) => versionUrl(race.year, race.round, race.header.version, name);
+
+async function get(url, signal) {
+	let response;
+	try {
+		response = await fetch(url, { signal });
+	} catch (cause) {
+		if (signal?.aborted) throw cause;
+		throw new Error('Check your connection and try again.', { cause });
+	}
+	if (!response.ok) {
+		const error = new Error(response.status === 429 ? 'Too many requests. Wait a minute and try again.' : 'The server could not send this race.');
+		error.status = response.status;
+		throw error;
+	}
+	return response;
+}
+
+/** The race with its first minutes: enough to play. `onPart` hears about the rest. */
+export async function loadRace(year, round, { signal, start = 0, onPart }) {
+	const header = await (await get(replayUrl(year, round), signal)).json();
+	if (header.format !== FORMAT) throw new Error('This replay is newer than the page. Reload the page.');
+	const race = createRace(header);
+	const waiting = header.parts.map((_, i) => i);
+
+	const load = async (part) => {
+		waiting.splice(waiting.indexOf(part), 1);
+		race.add(part, await (await get(fileUrl(race, `${part}.bin`), signal)).arrayBuffer());
+		onPart?.();
+	};
+	let wanted = partOf(header, start);
+	await load(wanted);
+
+	const rest = (async () => {
+		while (waiting.length) {
+			const next = waiting.includes(wanted) ? wanted : (waiting.find((part) => part > wanted) ?? waiting[0]);
+			await load(next);
+		}
+	})();
+	return {
+		race,
+		rest,
+		/** Loads the part around this second before the others. */
+		want(second) {
+			wanted = partOf(header, second);
+		},
+	};
+}
+
+const once = new Map();
+/** Sector times or speed traces, asked for by the pages that show them. */
+export function raceFile(race, name) {
+	const url = fileUrl(race, name);
+	if (!once.has(url)) {
+		const asked = get(url).then((response) => response.json());
+		once.set(url, asked);
+		asked.catch(() => once.delete(url));
+	}
+	return once.get(url);
+}
