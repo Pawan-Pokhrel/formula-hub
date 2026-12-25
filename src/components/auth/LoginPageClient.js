@@ -4,8 +4,8 @@ import authApi from '@/lib/api/authApi';
 import {
   buildVerificationHref,
   getEmailNotVerifiedDetail,
-  getSafeNextPath,
 } from '@/lib/auth/verificationFlow';
+import { getSafeNextPath } from '@/lib/auth/safeNextPath';
 import { getApiErrorMessage } from '@/lib/errors/getApiErrorMessage';
 import { useAuth } from '@/providers/AuthProvider';
 import { yupResolver } from '@hookform/resolvers/yup';

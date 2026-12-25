@@ -5,8 +5,8 @@ import authApi from '@/lib/api/authApi';
 import {
 	buildVerificationHref,
 	getEmailNotVerifiedDetail,
-	getSafeNextPath,
 } from '@/lib/auth/verificationFlow';
+import { getSafeNextPath } from '@/lib/auth/safeNextPath';
 import { primeAvatarCache } from '@/lib/avatar/avatarCache';
 import { getApiErrorMessage } from '@/lib/errors/getApiErrorMessage';
 import getCroppedImg from '@/lib/utils/cropImage';

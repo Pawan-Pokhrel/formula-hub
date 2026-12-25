@@ -1,5 +1,6 @@
 'use client';
 
+import { getSafeNextPath } from '@/lib/auth/safeNextPath';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useSyncExternalStore } from 'react';
@@ -21,18 +22,6 @@ function isProtectedPath(pathname) {
 	return PROTECTED_PREFIXES.some(
 		(prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
 	);
-}
-
-function getSafeNextPath(nextPath) {
-	if (!nextPath || typeof nextPath !== 'string') return '';
-	if (!nextPath.startsWith('/') || nextPath.startsWith('//')) return '';
-	const lower = nextPath.toLowerCase();
-	if (
-		AUTH_PAGES.some((page) => lower === page || lower.startsWith(`${page}?`))
-	) {
-		return '';
-	}
-	return nextPath;
 }
 
 /* ─── Minimal branded loading screen ─── */
@@ -207,7 +196,7 @@ function AuthRedirects({ hasMounted, isAuthenticated, isLoading }) {
 		redirectedPathRef.current = '';
 
 		if (isAuthPage && isAuthenticated) {
-			const safeNext = getSafeNextPath(nextParam) || '/dashboard';
+			const safeNext = getSafeNextPath(nextParam);
 			router.replace(safeNext);
 		}
 	}, [

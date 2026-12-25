@@ -1,15 +1,4 @@
-export function getSafeNextPath(nextPath) {
-	if (!nextPath || typeof nextPath !== 'string') return '/dashboard';
-	if (!nextPath.startsWith('/') || nextPath.startsWith('//')) {
-		return '/dashboard';
-	}
-	const lower = nextPath.toLowerCase();
-	if (lower === '/login' || lower.startsWith('/login?')) return '/dashboard';
-	if (lower === '/register' || lower.startsWith('/register?')) {
-		return '/dashboard';
-	}
-	return nextPath;
-}
+import { getSafeNextPath } from './safeNextPath';
 
 export function buildVerificationHref(
 	email,
