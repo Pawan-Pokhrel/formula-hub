@@ -94,6 +94,12 @@ export function directRace(race) {
 			const index = shots.findIndex((shot) => second < shot.to);
 			return index === -1 ? { index: shots.length - 1, on: false, over: true } : { index, on: second >= shots[index].from, over: false };
 		},
+		/** The shot before (-1) or after (1) this second. Between two, the next one is the one ahead. */
+		step(second, way) {
+			const { index, on, over } = this.shotAt(second);
+			const to = way > 0 ? index + (on ? 1 : 0) : index - (over ? 0 : 1);
+			return shots[Math.max(0, Math.min(shots.length - 1, to))];
+		},
 	};
 }
 

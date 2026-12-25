@@ -39,6 +39,14 @@ test('the caption never tells what is still to come', () => {
 	assert.deepEqual(film.shotAt(3000), { index: 3, on: false, over: false });
 });
 
+test('next and before go to the moment you would expect', () => {
+	const film = directRace(race);
+	const at = (second, way) => film.shots.indexOf(film.step(second, way));
+	assert.deepEqual([at(5, 1), at(5, -1)], [1, 0]);
+	assert.deepEqual([at(3000, 1), at(3000, -1)], [3, 2], 'between two shots the one ahead is next');
+	assert.deepEqual([at(5599, 1), at(5599, -1)], [5, 5], 'after the last one there is only the way back');
+});
+
 test('the clock follows the Director until somebody picks a speed', () => {
 	let at = 0;
 	let step;

@@ -4,7 +4,7 @@ import { carsIn, directRace, happened } from '@/lib/race/director';
 import { raceHref } from '@/lib/nav';
 import { describe } from '@/lib/race/words';
 import { shareLink } from '@/lib/shareLink';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { FaChevronLeft, FaChevronRight, FaFilm, FaShareAlt, FaTimes } from 'react-icons/fa';
 import { useClock, useRace, useSecond } from '../RaceProvider';
 
@@ -27,6 +27,8 @@ export function useDirector({ setFollow }) {
 		clock.play();
 	}, [clock, film, replay, setFollow]);
 	const stop = useCallback(() => clock.direct(null), [clock]);
+	// The other pages have no Director, so the race goes on there at the visitor's own speed.
+	useEffect(() => stop, [stop]);
 
 	// The camera goes to whoever the moment is about, and back out between moments.
 	useEffect(() => {
@@ -39,20 +41,16 @@ export function useDirector({ setFollow }) {
 	}, [on, ended, clock]);
 
 	const go = (way) => {
-		const next = film.shots[Math.max(0, Math.min(film.shots.length - 1, index + way))];
-		clock.seek(next.from);
+		clock.seek(Math.ceil(film.step(clock.time, way).from));
 		if (!clock.state.playing) clock.play();
 	};
-	return { on, film, index, shot, shown: shown && !over, second, start, stop, go };
+	return { on, film, index, shot, shown: shown && !over, over, second, start, stop, go };
 }
 
-/** Plays the film once when the address asks for it: ?director=1. */
+/** Plays the film when the address asks for it: ?director=1. */
 export function useDirectorLink(start) {
-	const asked = useRef(false);
 	useEffect(() => {
-		if (asked.current || !new URLSearchParams(location.search).has('director')) return;
-		asked.current = true;
-		start();
+		if (new URLSearchParams(location.search).has('director')) start();
 	}, [start]);
 }
 
@@ -101,7 +99,7 @@ function Step({ label, onClick, children }) {
 /** What the Director is showing: one line, how far we are, and a link to this very moment. */
 export function DirectorCard({ director, className = '' }) {
 	const { race, year, round } = useRace();
-	const { film, index, shot, shown, second, stop, go } = director;
+	const { film, index, shot, shown, over, second, stop, go } = director;
 	const event = shown ? happened(shot, second) : null;
 	const cars = shown ? carsIn(shot, second) : [];
 	const lead = race.drivers[event?.car ?? cars[0]];
@@ -109,6 +107,7 @@ export function DirectorCard({ director, className = '' }) {
 	const words =
 		event ? describe(event, race)
 		: shown ? { title: names ? `Watch ${names}` : 'Watch this', detail: `Lap ${race.lapAt(second)}` }
+		: over ? { title: 'The others come home', detail: `Lap ${race.lapAt(second)}` }
 		: { title: `On to lap ${race.lapAt(shot.events[0].t)}`, detail: 'Passing the quiet laps' };
 	const link = raceHref(year, round, 'replay', { t: Math.floor(shot.from), drivers: carsIn(shot, shot.to).join(',') });
 	return (
