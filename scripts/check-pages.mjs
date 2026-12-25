@@ -44,13 +44,21 @@ async function check(browser, path, width) {
 		isMobile: phone,
 		hasTouch: phone,
 	});
-	await context.addInitScript((value) => {
-		if (value) localStorage.setItem('formulahub_access_token', value);
+	if (token) {
+		// The first page exchanges the token for a session; what is measured comes after that.
+		const door = await context.newPage();
+		await door.goto(`${base}/privacy`);
+		await door.evaluate((value) => localStorage.setItem('formulahub_access_token', value), token);
+		await door.reload();
+		await door.waitForFunction(() => document.cookie.includes('fh_in=1'), null, { timeout: 15_000 });
+		await door.close();
+	}
+	await context.addInitScript(() => {
 		window.shift = 0;
 		new PerformanceObserver((list) => {
 			for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.shift += entry.value;
 		}).observe({ type: 'layout-shift', buffered: true });
-	}, token);
+	});
 	const page = await context.newPage();
 	const faults = [];
 	const expected404 = path === '/no-such-page';

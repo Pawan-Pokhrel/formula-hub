@@ -4,6 +4,7 @@ import { toggleTrackFavorite } from '@/lib/api/trackApi';
 import { logActivity } from '@/lib/api/historyApi';
 import { createClock } from '@/lib/race/clock';
 import { loadRace } from '@/lib/race/load';
+import { canWatch } from '@/lib/races/find';
 import toast from '@/lib/toast';
 import { useLastRace } from '@/lib/useLastRace';
 import { useStored } from '@/lib/useStored';
@@ -125,11 +126,14 @@ export function RaceProvider({ year, round, row, children }) {
 	// Results are hidden until the race gets there, unless this person asked to see them.
 	const [showResults, setShowResults] = useStored(RESULTS_KEY, false);
 
+	// The list already says that there is nothing to load. Once it is prepared, `attempt` has grown.
+	const nothing = Boolean(row) && !canWatch(row) && row.state !== 'preparing' && attempt === 0;
 	useEffect(() => {
 		const stop = new AbortController();
 		let clock;
 		const wanted = fromAddress(location.search);
 		(async () => {
+			if (nothing) return setState({ phase: 'missing' });
 			try {
 				const { race, rest, want } = await loadRace(year, round, {
 					signal: stop.signal,
@@ -161,7 +165,7 @@ export function RaceProvider({ year, round, row, children }) {
 			stop.abort();
 			clock?.stop();
 		};
-	}, [year, round, attempt]);
+	}, [year, round, attempt, nothing]);
 
 	const retry = useCallback(() => {
 		setState({ phase: 'loading' });
