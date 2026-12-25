@@ -8,6 +8,8 @@ const laps = times.map((time, i) => ({ lap: i + 1, time, end: times.slice(0, i +
 const starts = [0, ...laps.map((lap) => lap.end)];
 const race = {
 	totalLaps: 8,
+	retired: new Map(),
+	finished: new Map(),
 	flags: [{ type: 'SC', from: starts[6] + 5, to: starts[7] - 5 }, { type: 'Yellow', from: 0, to: 50 }],
 	lapAt: (second) => Math.max(1, starts.findLastIndex((start) => start <= second) + 1),
 	lapsOf: () => laps,
@@ -34,6 +36,14 @@ test('the next lap follows the last finished one', () => {
 	assert.deepEqual([next.lap, next.guess, next.last.lap, next.recent.length], [4, 90.4, 3, 3]);
 	assert.equal(nextLap(race, 'HAM', forecast, 10).guess, null);
 	assert.equal(nextLap(race, 'HAM', forecast, starts[8] + 1).over, true);
+});
+
+test('nothing is forecast for a car that is out or home a lap down', () => {
+	const home = nextLap({ ...race, finished: new Map([['HAM', starts[4]]]) }, 'HAM', forecast, starts[4] + 1);
+	assert.deepEqual([home.over, home.out, home.guess, home.last.lap], [true, false, null, 4]);
+	const out = nextLap({ ...race, retired: new Map([['HAM', starts[4] + 20]]) }, 'HAM', forecast, starts[4] + 30);
+	assert.deepEqual([out.over, out.out, out.guess], [true, true, null]);
+	assert.equal(nextLap(race, 'HAM', forecast, starts[8] + 1).lap, 8, 'never a lap the race does not have');
 });
 
 test('a lap nobody could drive is not shown', () => {

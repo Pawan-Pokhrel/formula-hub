@@ -48,7 +48,7 @@ export default function NextLap({ race, car, next, spread, warning, verdict, sti
 						)}
 					</>
 				:	<>
-						<p className="mt-5 font-hero text-[clamp(28px,3.4vw,48px)] leading-[1.02] font-black uppercase">{next.over ? 'The race is run' : !last ? 'Lights out first' : next.odd ? 'No forecast' : 'Not yet'}</p>
+						<p className="mt-5 font-hero text-[clamp(28px,3.4vw,48px)] leading-[1.02] font-black uppercase">{next.out ? 'Out of the race' : next.over ? 'The race is run' : !last ? 'Lights out first' : next.odd ? 'No forecast' : 'Not yet'}</p>
 						<p className="mt-3 max-w-xl text-[15px] text-white/90">
 							{next.over ? `${driver.surname} has no lap left to predict. Go back to any lap to see what the model said then.` : next.odd ? 'The last lap was nothing like a normal one, and the model’s answer for this lap is one nobody could drive. It is back after a normal lap.' : 'The model looks at the last five laps, so its first forecast is for lap 6. Play the race, or go to a later lap.'}
 						</p>

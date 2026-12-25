@@ -30,7 +30,10 @@ export function nextLap(race, car, forecast, second) {
 	const done = laps.filter((lap) => lap.end !== null && lap.end <= second);
 	const last = done.at(-1);
 	const next = (last?.lap ?? 0) + 1;
-	if (!last || next > race.totalLaps) return { lap: next, over: next > race.totalLaps, guess: null, last };
+	// A lapped car is home before it has done every lap, and a retired one drives no other.
+	const out = second > (race.retired.get(car) ?? Infinity);
+	const over = out || second >= (race.finished.get(car) ?? Infinity) || next > race.totalLaps;
+	if (!last || over) return { lap: Math.min(next, race.totalLaps), over, out, guess: null, last, recent: done.slice(-5) };
 	const guess = forecast.laps[car]?.[next] ?? null;
 	const fits = believable(race, guess, second);
 	return { lap: next, over: false, guess: fits ? guess : null, odd: guess !== null && !fits, last, recent: done.slice(-5) };
