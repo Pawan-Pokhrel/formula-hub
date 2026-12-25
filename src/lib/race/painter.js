@@ -3,9 +3,11 @@
  * change, and the cars, drawn when the clock moves. Glows and name plates are painted once
  * and copied, because drawing a shadow for twenty cars on every frame is what makes maps slow.
  */
-import { FRESH_SEC } from '../track/incidents.js';
 import { contrast, toRgb } from '../color.js';
 import { placeAt } from './race.js';
+
+/** Seconds after an incident during which its callout shows on its own. */
+const FRESH_SEC = 15;
 
 const FLAG_PAINT = { Red: '#ff2b2b', SC: '#ff9f1a', VSC: '#ff9f1a', DoubleYellow: '#ffd400', Yellow: '#ffd400' };
 const GOLD = '#ffcf40';

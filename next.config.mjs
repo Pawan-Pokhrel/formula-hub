@@ -34,6 +34,13 @@ const SECURITY_HEADERS = [
 	...(isDev ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]),
 ];
 
+/** The four pages a race used to have, and where each one lives now. */
+const OLD_RACE_PAGES = { '/track': 'replay', '/telemetry': 'laps', '/strategy': 'strategy', '/predict': 'forecast' };
+const YEAR_AND_ROUND = [
+	{ type: 'query', key: 'year', value: '(?<year>\\d{4})' },
+	{ type: 'query', key: 'round', value: '(?<round>\\d{1,2})' },
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
 	reactCompiler: true,
@@ -43,6 +50,10 @@ const nextConfig = {
 		return [
 			{ source: '/schedule', destination: '/races', permanent: true },
 			{ source: '/dashboard', destination: '/', permanent: true },
+			...Object.entries(OLD_RACE_PAGES).flatMap(([source, view]) => [
+				{ source, has: YEAR_AND_ROUND, destination: `/races/:year/:round/${view}`, permanent: true },
+				{ source, destination: '/races', permanent: true },
+			]),
 		];
 	},
 	// Pictures keep their name when they change, so ask again after a day.

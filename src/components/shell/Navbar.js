@@ -3,7 +3,8 @@
 import CachedAvatarImage from '@/components/common/CachedAvatarImage';
 import Link from '@/components/common/IntentLink';
 import Button from '@/components/ui/Button';
-import { LEGAL_LINKS, MAIN_LINKS, RACE_VIEWS, isCurrent } from '@/lib/nav';
+import { LEGAL_LINKS, MAIN_LINKS, isCurrent } from '@/lib/nav';
+import { useRaceLinks } from '@/lib/useLastRace';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -182,6 +183,7 @@ function PhoneMenu({ path, open, onClose, isAuthenticated, logout, season }) {
 		if (!open && dialog.open) dialog.close();
 	}, [open]);
 
+	const raceLinks = useRaceLinks();
 	const Row = ({ item }) => {
 		const on = isCurrent(path, { href: item.href });
 		return (
@@ -216,9 +218,9 @@ function PhoneMenu({ path, open, onClose, isAuthenticated, logout, season }) {
 				<ul className="grid gap-1">
 					{MAIN_LINKS.map((item) => <Row key={item.href} item={item} />)}
 				</ul>
-				<h2 className="mt-6 mb-2 px-4 text-sm font-semibold text-text-2">Open a race</h2>
+				<h2 className="mt-6 mb-2 px-4 text-sm font-semibold text-text-2">{raceLinks.race.name} {raceLinks.race.year}</h2>
 				<ul className="grid grid-cols-2 gap-1">
-					{RACE_VIEWS.map((item) => <Row key={item.href} item={item} />)}
+					{raceLinks.links.map((item) => <Row key={item.href} item={item} />)}
 				</ul>
 				<div className="mt-6 grid gap-3 border-t border-white/10 pt-6">
 					{isAuthenticated ?

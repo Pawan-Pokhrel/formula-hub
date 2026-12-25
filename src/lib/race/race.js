@@ -5,8 +5,8 @@
 import { getDriverName } from '../drivers.js';
 import { getTeam, getTeamColor, getTeamName } from '../teams.js';
 import { compact, surnameOf } from './names.js';
-import { currentLap } from '../track/laps.js';
-import { FLAG_ORDER, flagType } from '../track/flags.js';
+import { currentLap } from './lapCount.js';
+import { FLAG_ORDER, flagType } from './flags.js';
 import { decodePart, emptyColumns, partOf, partRange } from './decode.js';
 
 const TYRES = { S: 'SOFT', M: 'MEDIUM', H: 'HARD', I: 'INTERMEDIATE', W: 'WET' };

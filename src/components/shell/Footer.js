@@ -1,19 +1,23 @@
 import Link from '@/components/common/IntentLink';
-import { LEGAL_LINKS, MAIN_LINKS, RACE_VIEWS } from '@/lib/nav';
+import { LEGAL_LINKS, MAIN_LINKS } from '@/lib/nav';
 import MotionSwitch from './MotionSwitch';
+import RaceLinks from './RaceLinks';
 
+const LINK = 'inline-flex min-h-9 items-center text-[15px] text-text-2 hover:text-white';
+
+/** Without `links` it lists the pages of the race you had open last. */
 function Links({ title, links }) {
 	return (
 		<nav aria-label={title}>
 			<h2 className="text-sm font-semibold text-white">{title}</h2>
 			<ul className="mt-2">
-				{links.map((link) => (
-					<li key={link.href}>
-						<Link href={link.href} className="inline-flex min-h-9 items-center text-[15px] text-text-2 hover:text-white">
-							{link.label}
-						</Link>
-					</li>
-				))}
+				{links ?
+					links.map((link) => (
+						<li key={link.href}>
+							<Link href={link.href} className={LINK}>{link.label}</Link>
+						</li>
+					))
+				:	<RaceLinks className={LINK} />}
 			</ul>
 		</nav>
 	);
@@ -32,7 +36,7 @@ export default function Footer() {
 						<MotionSwitch className="mt-6" />
 					</div>
 					<Links title="Explore" links={MAIN_LINKS} />
-					<Links title="Open a race" links={RACE_VIEWS} />
+					<Links title="Open a race" />
 					<Links title="About" links={LEGAL_LINKS} />
 				</div>
 				<p className="mt-10 max-w-4xl border-t border-white/10 pt-6 text-[13px] leading-relaxed text-text-2">

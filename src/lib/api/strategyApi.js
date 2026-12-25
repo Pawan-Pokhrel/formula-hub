@@ -1,13 +1,4 @@
 import api from './api';
-import { withOurDrivers } from '@/lib/drivers';
-
-/**
- * Get available circuits for strategy simulation
- */
-export async function getCircuits(year) {
-	const { data } = await api.get(`/strategy/circuits/${year}`);
-	return data;
-}
 
 /**
  * Run pit stop strategy simulation (original model-based)
@@ -27,16 +18,6 @@ export async function runSimulation({
 	}
 	const { data } = await api.post(`/strategy/simulate?${params.toString()}`, null, { timeout: 120000 });
 	return data;
-}
-
-/**
- * Load full lap-by-lap race data for replay simulation.
- * First call may take 30-60s (FastF1 loading), cached afterwards.
- */
-export async function loadRaceData({ year, roundNum, signal }) {
-	const params = new URLSearchParams({ year, round_num: roundNum });
-	const { data } = await api.post(`/strategy/race-data?${params.toString()}`, null, { timeout: 120000, signal });
-	return withOurDrivers(data, year);
 }
 
 /**
@@ -72,14 +53,6 @@ export async function getMLPrediction({ year, roundNum, driver, lap }) {
 		lap,
 	});
 	const { data } = await api.post(`/strategy/ml-predict?${params.toString()}`, null, { timeout: 120000 });
-	return data;
-}
-
-/**
- * Get ML model training metadata.
- */
-export async function getStrategyModelInfo() {
-	const { data } = await api.get('/strategy/model-info');
 	return data;
 }
 

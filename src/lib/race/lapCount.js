@@ -4,7 +4,7 @@
  */
 
 /** The last lap the leader has completed; 0 on the grid and on lap 1. */
-export function lastCompletedLap(lapStarts, timeSec) {
+function lastCompletedLap(lapStarts, timeSec) {
 	let lo = 0;
 	let hi = (lapStarts?.length || 1) - 1;
 	while (lo < hi) {
@@ -19,11 +19,6 @@ export function lastCompletedLap(lapStarts, timeSec) {
 export function currentLap(lapStarts, timeSec) {
 	if (!lapStarts?.length) return 0;
 	return Math.max(1, Math.min(lastCompletedLap(lapStarts, timeSec) + 1, lapStarts.length - 1));
-}
-
-/** The first whole second of a lap. The board has one row a second, so round up. */
-export function lapStartSecond(lapStarts, lap) {
-	return Math.ceil(Number(lapStarts?.[lap - 1]) || 0);
 }
 
 /** The lap one car is on, from the laps it has covered (a lapped car is behind the leader). */

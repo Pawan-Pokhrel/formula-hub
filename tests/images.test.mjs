@@ -41,8 +41,6 @@ test('every picture named in the code exists', () => {
 	for (const country of ['Portugal', 'Russia', 'Turkey', 'Monaco']) {
 		assert.ok(existsSync(`public/images/flags/${getCountryCode(country)}.svg`), country);
 	}
-	const oldFlags = readFileSync('src/utils/flags.js', 'utf8').matchAll(/return '(\w+)'/g);
-	for (const [, code] of oldFlags) assert.ok(existsSync(`public/images/flags/${code}.svg`), code);
 });
 
 test('no served picture is heavier than 80 KB', () => {

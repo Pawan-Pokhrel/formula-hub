@@ -5,6 +5,7 @@ import { logActivity } from '@/lib/api/historyApi';
 import { createClock } from '@/lib/race/clock';
 import { loadRace } from '@/lib/race/load';
 import toast from '@/lib/toast';
+import { useLastRace } from '@/lib/useLastRace';
 import { useStored } from '@/lib/useStored';
 import { useAuth } from '@/providers/AuthProvider';
 import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
@@ -83,6 +84,10 @@ export function RaceProvider({ year, round, row, children }) {
 	}, []);
 
 	const { replay, phase } = state;
+	const [, remember] = useLastRace();
+	useEffect(() => {
+		if (replay) remember({ year: replay.year, round: replay.round, name: replay.name });
+	}, [replay, remember]);
 	useEffect(() => {
 		if (phase !== 'ready' || !isAuthenticated) return;
 		logActivity(null, {

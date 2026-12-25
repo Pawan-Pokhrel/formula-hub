@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { attackAid } from '../src/lib/track/battles.js';
+import { attackAid } from '../src/lib/race/battles.js';
 
 const wetRace = { season: 2021, drsPeriods: [[2953, 3088], [5354, 7424]], lap: 30, interval: 0.6 };
 

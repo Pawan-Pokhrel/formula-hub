@@ -3,9 +3,8 @@
 import Button from '@/components/ui/Button';
 import Select from '@/components/ui/Select';
 import { getOvertakeProbabilities } from '@/lib/api/trackApi';
-import { trendOf } from '@/lib/race/fights';
+import { trendOf, whyNoOdds } from '@/lib/race/fights';
 import { gapText, ordinal } from '@/lib/race/names';
-import { whyNoOdds } from '@/lib/track/odds';
 import { useState } from 'react';
 import { useRace } from '../RaceProvider';
 
