@@ -14,11 +14,10 @@
 
 import { carLap } from './laps.js';
 
-export const ENTER_GAP = 1.0; // s, the DRS detection window
+export const ENTER_GAP = 1.0; // s
 export const EXIT_GAP = 1.4; // s
 export const INTENSE_GAP = 0.5; // s, "about to attack"
-export const DRS_GAP = 1.0; // s
-export const DRS_FROM_LAP = 3; // DRS is enabled from the start of lap 3
+export const ATTACK_GAP = 1.0; // s, within which a car may use the season's overtaking aid
 export const TREND_WINDOW_SEC = 75; // ~one lap of replay time for the trend
 export const TREND_DEADBAND = 0.08; // s; smaller changes count as "holding"
 
@@ -152,14 +151,30 @@ export function detectBattleTrains(
 	return { trains, links };
 }
 
-/** Is DRS available to a car `interval` seconds behind at this lap? */
-export function hasDrs(interval, lap, neutralised) {
-	return (
-		!neutralised &&
-		lap >= DRS_FROM_LAP &&
-		Number.isFinite(Number(interval)) &&
-		Number(interval) <= DRS_GAP
-	);
+/**
+ * The badge for a car `interval` seconds behind the one ahead, or null.
+ *
+ * "DRS" needs race control to have allowed it at that moment: `drsPeriods` holds those times
+ * as [start, end] seconds. DRS ended with the 2025 season, and our data does not say when its
+ * successor was used. So for 2026, and for a race without DRS times, the badge only says
+ * that the car is in range.
+ */
+export function attackAid({ season, drsPeriods, timeSec, lap, interval, neutralised }) {
+	const inRange = Number.isFinite(interval) && interval >= 0 && interval <= ATTACK_GAP;
+	if (!inRange || neutralised || lap < 2) return null;
+
+	const hadDrs = Number(season) <= 2025;
+	if (hadDrs && Array.isArray(drsPeriods)) {
+		const allowed = drsPeriods.some(([start, end]) => timeSec >= start && timeSec < end);
+		return allowed ? { label: 'DRS', title: 'Close enough to use DRS' } : null;
+	}
+	return {
+		label: 'In range',
+		title:
+			hadDrs ?
+				'Within a second of the car ahead. We do not know when DRS was allowed in this race.'
+			:	'Within a second of the car ahead, about the gap needed for Overtake Mode. Our data does not say if it was used.',
+	};
 }
 
 /**

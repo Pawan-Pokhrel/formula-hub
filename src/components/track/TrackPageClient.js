@@ -3,11 +3,11 @@
 import { getTelemetryDriverImage } from '@/components/telemetry/telemetryUiUtils';
 import { logActivity } from '@/lib/api/historyApi';
 import {
+	attackAid,
 	buildCompoundByLap,
 	buildPitLaneLaps,
 	compoundAt,
 	detectBattleTrains,
-	hasDrs,
 	intervalTrend,
 	isNeutralised,
 	recordIntervals,
@@ -3103,7 +3103,16 @@ export default function TrackPage() {
 												trendFor={(ahead, behind) =>
 													intervalTrend(battleState.history, ahead, behind, battleSecond)
 												}
-												drsFor={(interval) => hasDrs(interval, lapNum, battleNeutralised)}
+												aidFor={(interval) =>
+													attackAid({
+														season: sessionData.info.year,
+														drsPeriods: sessionData.drs,
+														timeSec: battleSecond,
+														lap: lapNum,
+														interval,
+														neutralised: battleNeutralised,
+													})
+												}
 												overtakeFor={overtakeChance}
 												horizonLaps={oddsHorizon}
 												isInPit={isInPit}
@@ -3516,10 +3525,9 @@ export default function TrackPage() {
 													Target tyre {selectedOvertakePair.target_compound}
 												</span>
 												<span className="px-2 py-1 rounded-sm bg-white/5 border border-white/8 uppercase tracking-wider text-[10px] text-gray-300">
-													DRS proxy{' '}
 													{selectedOvertakePair.drs_window_proxy ?
-														'Open'
-													:	'Out of range'}
+														'Within 1.2 s'
+													:	'More than 1.2 s behind'}
 												</span>
 												{selectedOvertakePair.is_sc ?
 													<span className="px-2 py-1 rounded-lg bg-yellow-500/12 border border-yellow-500/20 text-[10px] text-yellow-200">

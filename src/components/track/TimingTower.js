@@ -219,7 +219,7 @@ function TowerRow({
 }
 
 /** A battling car: white name bar like the TV graphic. */
-function BattleCarRow({ car, info, compound, selected, drs, onSelect }) {
+function BattleCarRow({ car, info, compound, selected, aid, onSelect }) {
 	return (
 		<button
 			type="button"
@@ -238,9 +238,12 @@ function BattleCarRow({ car, info, compound, selected, drs, onSelect }) {
 					{surname(info?.full_name, car.abbr)}
 				</span>
 				<span className="ml-auto flex items-center gap-1.5">
-					{drs && (
-						<span className="rounded-sm bg-emerald-500 px-1 text-[9px] font-black tracking-wider text-black">
-							DRS
+					{aid && (
+						<span
+							title={aid.title}
+							className="whitespace-nowrap rounded-sm bg-emerald-500 px-1 text-[9px] font-black uppercase tracking-wider text-black"
+						>
+							{aid.label}
 						</span>
 					)}
 					<Tyre compound={compound} />
@@ -295,7 +298,7 @@ function BattleBlock({
 	drivers,
 	compoundFor,
 	trendFor,
-	drsFor,
+	aidFor,
 	overtakeFor,
 	horizonLaps,
 	selectedDriver,
@@ -356,7 +359,7 @@ function BattleBlock({
 							info={drivers?.[car.abbr]}
 							compound={compoundFor?.(car.abbr)}
 							selected={car.abbr === selectedDriver}
-							drs={ahead ? drsFor?.(car.interval) : false}
+							aid={ahead ? aidFor?.(car.interval) : null}
 							onSelect={onSelectDriver}
 						/>
 					</div>
@@ -386,7 +389,7 @@ export default function TimingTower({
 	showBattle = true,
 	compoundFor,
 	trendFor,
-	drsFor,
+	aidFor,
 	overtakeFor,
 	horizonLaps,
 	isInPit,
@@ -427,7 +430,7 @@ export default function TimingTower({
 						drivers={drivers}
 						compoundFor={compoundFor}
 						trendFor={trendFor}
-						drsFor={drsFor}
+						aidFor={aidFor}
 						overtakeFor={overtakeFor}
 						horizonLaps={horizonLaps}
 						selectedDriver={selectedDriver}
