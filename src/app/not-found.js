@@ -1,4 +1,4 @@
-import OffTrack from '@/components/shell/OffTrack';
+import OffTrack from '@/components/shell/LazyOffTrack';
 import Circuit from '@/components/ui/Circuit';
 import PageShell from '@/components/ui/PageShell';
 
