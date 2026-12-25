@@ -13,11 +13,6 @@
 		"css": 32,
 		"fonts": 39
 	},
-	"/dashboard": {
-		"js": 252,
-		"css": 32,
-		"fonts": 39
-	},
 	"/drivers": {
 		"js": 184,
 		"css": 32,
@@ -53,13 +48,13 @@
 		"css": 32,
 		"fonts": 39
 	},
-	"/register": {
-		"js": 215,
+	"/races": {
+		"js": 184,
 		"css": 32,
 		"fonts": 39
 	},
-	"/schedule": {
-		"js": 188,
+	"/register": {
+		"js": 215,
 		"css": 32,
 		"fonts": 39
 	},

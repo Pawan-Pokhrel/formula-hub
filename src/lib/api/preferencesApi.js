@@ -18,6 +18,6 @@ export const updateMyFavorites = async (payload) => {
 	throw new Error(data.message || 'Failed to update favorites');
 };
 
-// Legacy alias — callers that still import getMyPreferences will
-// transparently use the new favorites-only endpoint.
-export const getMyPreferences = getMyFavorites;
+/** The blocks of the signed-in home page: { order, hidden }. */
+export const getHomeLayout = async () => (await api.get('/users/me/home')).data.data;
+export const saveHomeLayout = async (layout) => (await api.put('/users/me/home', layout)).data.data;

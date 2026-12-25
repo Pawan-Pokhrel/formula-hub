@@ -127,7 +127,7 @@ export default function Activity() {
 	}
 	if (!items.length) {
 		return (
-			<Empty title="Nothing here yet" action={<Button look="red" href="/schedule">Choose a race</Button>}>
+			<Empty title="Nothing here yet" action={<Button look="red" href="/races">Choose a race</Button>}>
 				Open a replay, a comparison, a strategy or a forecast and it appears here, so you can go back to it.
 			</Empty>
 		);

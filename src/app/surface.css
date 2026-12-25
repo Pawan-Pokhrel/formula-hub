@@ -382,7 +382,8 @@
 }
 
 /* What depends on the address stays hidden until it has been read: lib/query.js. */
-html[data-query] [data-reads-query] {
+html[data-query] [data-reads-query],
+html[data-account] [data-reads-account] {
 	visibility: hidden;
 }
 
@@ -617,4 +618,17 @@ html[data-query] [data-reads-query] {
 		gap: 8px;
 		grid-template-columns: repeat(var(--half), minmax(0, 1fr));
 	}
+}
+
+/* The strategy question on Home: a pit wall at night, and the board held over it. */
+.pit-call {
+	background:
+		radial-gradient(70% 90% at 0% 100%, rgb(var(--t) / 0.8), transparent 72%),
+		radial-gradient(40% 70% at 100% 0%, rgb(255 225 77 / 0.12), transparent 70%),
+		#0a0a0c;
+}
+.pit-board {
+	border: 1px solid rgb(255 255 255 / 0.22);
+	background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.05) 0 1px, transparent 1px 5px), #08080a;
+	box-shadow: 0 30px 70px -20px rgb(0 0 0 / 0.95), inset 0 0 0 5px rgb(255 255 255 / 0.05);
 }

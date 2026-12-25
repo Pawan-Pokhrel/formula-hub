@@ -1,10 +1,12 @@
 import Link from '@/components/common/IntentLink';
 import DriverFace from '@/components/common/DriverFace';
+import Circuit from '@/components/ui/Circuit';
 import { teamVars } from '@/lib/color';
 import { CURRENT_DRIVERS } from '@/lib/drivers';
-import { RACE_VIEWS } from '@/lib/nav';
+import { RACE_VIEWS, raceHref } from '@/lib/nav';
+import { FAMOUS } from '@/lib/races/famous';
 import { byTeamOrder } from '@/lib/teamOrder';
-import { getCarImage, getTeamLogoPath, getTeams } from '@/lib/teams';
+import { getCarImage, getTeamColor, getTeamLogoPath, getTeams } from '@/lib/teams';
 import Image from 'next/image';
 import { FaArrowRight, FaChartLine, FaRegCalendar, FaRegClock, FaRoute, FaTools } from 'react-icons/fa';
 
@@ -119,8 +121,26 @@ export function RacesMenu({ onPick, calendar }) {
 					);
 				})}
 			</ul>
+			<h2 className="mt-5 mb-2 text-sm font-semibold text-white/85">Start with one of these</h2>
+			<ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+				{FAMOUS.slice(0, 4).map((race) => (
+					<li key={race.t}>
+						<Link
+							href={raceHref(race.year, race.round, 'replay', { t: race.t || null, drivers: race.cars })}
+							onClick={onPick}
+							className={`${TILE} h-16 justify-between gap-3 px-4`}
+							style={{ ...teamVars(getTeamColor(race.team, race.year)), ...TILE_PAINT }}
+						>
+							<span className="text-[15px] leading-tight font-bold [text-shadow:0_1px_6px_rgb(0_0_0/0.45)]">
+								{race.name} {race.year}
+							</span>
+							<Circuit race={race.circuit} weight={4} className="h-10 w-10 shrink-0" />
+						</Link>
+					</li>
+				))}
+			</ul>
 			<All href={calendar} onPick={onPick}>
-				<FaRegCalendar aria-hidden /> Calendar and results
+				<FaRegCalendar aria-hidden /> All races and seasons
 			</All>
 		</>
 	);

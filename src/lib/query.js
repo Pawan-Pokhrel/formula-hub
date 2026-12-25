@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 const CHANGED = 'fh:query';
@@ -25,6 +26,18 @@ export function useQuery() {
 		return () => cancelAnimationFrame(frame);
 	}, []);
 	return useMemo(() => new URLSearchParams(text), [text]);
+}
+
+/**
+ * For a page that links to itself with another "?": a link tells nobody that the address
+ * changed. Goes inside a Suspense of its own, so the rest is still prepared on the server.
+ */
+export function AddressWatch() {
+	const query = useSearchParams();
+	useEffect(() => {
+		dispatchEvent(new Event(CHANGED));
+	}, [query]);
+	return null;
 }
 
 /** Changes some of it without a new step for Back. An empty value removes the entry. */

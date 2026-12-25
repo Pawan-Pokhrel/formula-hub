@@ -4,25 +4,7 @@
       "count": 1
     }
   },
-  "src/components/compare/DriverComparisonPageClient.js": {
-    "react-hooks/purity": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 4
-    }
-  },
-  "src/components/dashboard/DashboardPageClient.js": {
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
   "src/components/strategy/RaceEngineerPanel.js": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "src/providers/AuthProvider.js": {
     "react-hooks/set-state-in-effect": {
       "count": 1
     }

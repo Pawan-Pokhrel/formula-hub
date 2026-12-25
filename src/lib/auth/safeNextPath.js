@@ -9,7 +9,7 @@
 const BASE = 'https://formulahub.invalid';
 const AUTH_PAGES = ['/login', '/register'];
 
-export function getSafeNextPath(next, fallback = '/dashboard') {
+export function getSafeNextPath(next, fallback = '/') {
 	if (typeof next !== 'string' || !next.startsWith('/')) return fallback;
 
 	let url;

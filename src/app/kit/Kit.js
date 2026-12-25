@@ -155,7 +155,7 @@ export default function Kit() {
 					</Slots>
 					<div className="panel p-6">Loaded</div>
 					<div className="panel p-6 opacity-60">Refreshing: old data stays</div>
-					<Empty title="No saved races yet" action={<Button href="/schedule">Find a race</Button>}>
+					<Empty title="No saved races yet" action={<Button href="/races">Find a race</Button>}>
 						Save a race and it waits for you here.
 					</Empty>
 					<Failed what="the schedule" onRetry={() => toast('Trying again.')} />

@@ -7,7 +7,7 @@ export const RACE_VIEWS = [
 ];
 
 export const MAIN_LINKS = [
-	{ href: '/schedule', label: 'Races', menu: 'races', also: ['/races', '/track', '/telemetry', '/strategy', '/predict'] },
+	{ href: '/races', label: 'Races', menu: 'races', also: ['/track', '/telemetry', '/strategy', '/predict'] },
 	{ href: '/standings', label: 'Standings' },
 	{ href: '/drivers', label: 'Drivers', menu: 'drivers' },
 	{ href: '/teams', label: 'Teams', menu: 'teams' },

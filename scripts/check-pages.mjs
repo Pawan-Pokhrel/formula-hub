@@ -17,8 +17,8 @@ import { chromium } from 'playwright-core';
 
 const AXE = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const PAGES = [
-	'/', '/schedule', '/standings', '/drivers', '/drivers/max-verstappen', '/teams', '/teams/ferrari',
-	'/compare', '/track', '/telemetry', '/strategy', '/predict', '/dashboard', '/profile',
+	'/', '/?view=news', '/races', '/standings', '/drivers', '/drivers/max-verstappen', '/teams', '/teams/ferrari',
+	'/compare', '/track', '/telemetry', '/strategy', '/predict', '/profile',
 	'/login', '/register', '/privacy', '/terms', '/no-such-page',
 ];
 const MAX_SHIFT = 0.05;

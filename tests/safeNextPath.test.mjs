@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getSafeNextPath } from '../src/lib/auth/safeNextPath.js';
 
-const HOME = '/dashboard';
+const HOME = '/';
 
 test('keeps paths on this site, with their query and hash', () => {
 	for (const path of ['/track', '/track?year=2021&round=4', '/drivers/max-verstappen#wins', '/']) {

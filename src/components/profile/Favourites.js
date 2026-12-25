@@ -3,7 +3,7 @@
 import Photo from '@/components/ui/Photo';
 import { Failed, Slot, Slots } from '@/components/ui/State';
 import { teamVars } from '@/lib/color';
-import { FAVORITE_DRIVER_LIMIT, FAVORITE_TEAM_LIMIT } from '@/lib/dashboard/preferences';
+import { FAVORITE_DRIVER_LIMIT, FAVORITE_TEAM_LIMIT } from '@/lib/favorites/limits';
 import { CURRENT_DRIVERS } from '@/lib/drivers';
 import { toggleFavorite } from '@/lib/favorites/useFavoriteSaver';
 import { getTeamColor, getTeamLogoPath, getTeams } from '@/lib/teams';

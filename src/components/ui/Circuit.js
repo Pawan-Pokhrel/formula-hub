@@ -13,7 +13,7 @@ export default function Circuit({ race, title, draw = false, weight = 2, classNa
 		if (!picture) return null;
 		return (
 			<span className={`relative block ${className}`}>
-				<Image src={picture} alt={title ?? ''} fill sizes="320px" className="object-contain" />
+				<Image src={picture} alt={title ?? ''} fill sizes="320px" className="object-contain brightness-0 invert" />
 			</span>
 		);
 	}
