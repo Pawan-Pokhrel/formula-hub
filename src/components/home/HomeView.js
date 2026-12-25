@@ -21,8 +21,9 @@ import PitCall from './PitCall';
 import TitleFight from './TitleFight';
 import WinnerPlate from './WinnerPlate';
 
+// Taller than any screen, so what follows it is not seen moving when the page arrives.
 const Wait = () => (
-	<Slots label="Loading your page" className="space-y-5">
+	<Slots label="Loading your page" className="min-h-[200vh] space-y-5">
 		<Slot className="h-24 max-w-xl" />
 		<Slot className="h-80 rounded-3xl" />
 		<Slot className="h-96 rounded-3xl" />

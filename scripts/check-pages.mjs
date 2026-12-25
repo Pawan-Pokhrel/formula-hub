@@ -50,7 +50,7 @@ async function check(browser, path, width) {
 		await door.goto(`${base}/privacy`);
 		await door.evaluate((value) => localStorage.setItem('formulahub_access_token', value), token);
 		await door.reload();
-		await door.waitForFunction(() => document.cookie.includes('fh_in=1'), null, { timeout: 15_000 });
+		await door.waitForFunction(() => document.cookie.includes('fh_in=1') && localStorage.getItem('formulahub_user'), null, { timeout: 15_000 });
 		await door.close();
 	}
 	await context.addInitScript(() => {
