@@ -42,7 +42,10 @@ const schema = yup.object().shape({
 		.required('Email is required')
 		.email('Invalid email format'),
 	phoneNumber: yup.string().required('Phone number is required'),
-	username: yup.string().optional(),
+	username: yup
+		.string()
+		.trim()
+		.test('length', 'Username must be at least 3 characters', (v) => !v || v.length >= 3),
 	avatarUrl: yup.string().nullable().optional(),
 	avatarPath: yup.string().nullable().optional(),
 	password: yup
@@ -425,7 +428,10 @@ export default function RegisterPage() {
 		try {
 			const { agreeTerms, confirmPassword, ...payload } = data;
 
-			const response = await registerUser(payload);
+			const response = await registerUser({
+				...payload,
+				username: payload.username || undefined,
+			});
 
 			if (response.success) {
 				toast.success(response.message || 'Verification code sent!');

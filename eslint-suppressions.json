@@ -47,7 +47,7 @@
   },
   "src/components/profile/ProfilePageClient.js": {
     "react-hooks/set-state-in-effect": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/strategy/RaceEngineerPanel.js": {

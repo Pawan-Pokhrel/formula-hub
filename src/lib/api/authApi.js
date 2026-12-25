@@ -1,8 +1,8 @@
-import api from './api';
+import api, { SLOW_TIMEOUT_MS } from './api';
 
 const authApi = {
 	register: async (payload) => {
-		const { data } = await api.post('/auth/register', payload);
+		const { data } = await api.post('/auth/register', payload, { timeout: SLOW_TIMEOUT_MS });
 		return data;
 	},
 
@@ -12,7 +12,7 @@ const authApi = {
 	},
 
 	resendCode: async (payload) => {
-		const { data } = await api.post('/auth/resend-code', payload);
+		const { data } = await api.post('/auth/resend-code', payload, { timeout: SLOW_TIMEOUT_MS });
 		return data;
 	},
 
@@ -27,7 +27,7 @@ const authApi = {
 	},
 
 	logout: async () => {
-		const { data } = await api.post('/users/me/logout');
+		const { data } = await api.post('/users/me/logout', null, { timeout: 3000 });
 		return data;
 	},
 
@@ -49,6 +49,7 @@ const authApi = {
 		const formData = new FormData();
 		formData.append('file', file);
 		const { data } = await api.post('/users/me/avatar', formData, {
+			timeout: SLOW_TIMEOUT_MS,
 			headers: {
 				'Content-Type': 'multipart/form-data',
 				...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -58,7 +59,7 @@ const authApi = {
 	},
 
 	requestEmailChange: async (payload) => {
-		const { data } = await api.post('/users/me/email-change/request', payload);
+		const { data } = await api.post('/users/me/email-change/request', payload, { timeout: SLOW_TIMEOUT_MS });
 		return data;
 	},
 
@@ -73,7 +74,7 @@ const authApi = {
 	},
 
 	forgotPassword: async (payload) => {
-		const { data } = await api.post('/auth/forgot-password/request', payload);
+		const { data } = await api.post('/auth/forgot-password/request', payload, { timeout: SLOW_TIMEOUT_MS });
 		return data;
 	},
 

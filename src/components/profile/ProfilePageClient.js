@@ -7,7 +7,7 @@ import {
 } from '@/components/schedule/scheduleHelpers';
 import { getTelemetryDriverImage } from '@/components/telemetry/telemetryUiUtils';
 import authApi from '@/lib/api/authApi';
-import { getMyPreferences, updateMyFavorites } from '@/lib/api/preferencesApi';
+import { getMyPreferences } from '@/lib/api/preferencesApi';
 import {
   getConstructorStandings,
   getDriverStandings,
@@ -18,6 +18,7 @@ import {
   FAVORITE_TEAM_LIMIT,
 } from '@/lib/dashboard/preferences';
 import { getApiErrorMessage } from '@/lib/errors/getApiErrorMessage';
+import { toggleFavorite, useFavoriteSaver } from '@/lib/favorites/useFavoriteSaver';
 import { useAuth } from '@/providers/AuthProvider';
 import Image from 'next/image';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -664,8 +665,7 @@ export default function ProfilePage() {
 	const [favoriteTeams, setFavoriteTeams] = useState([]);
 	const [driverStandings, setDriverStandings] = useState([]);
 	const [constructorStandings, setConstructorStandings] = useState([]);
-	const [prefsHydrated, setPrefsHydrated] = useState(false);
-	const [savingFavorites, setSavingFavorites] = useState(false);
+	const { saving: savingFavorites, saveFavorites, setFavoritesLoaded } = useFavoriteSaver();
 
 	const { isAuthenticated, user, refreshUser } = useAuth();
 
@@ -722,11 +722,9 @@ export default function ProfilePage() {
 		setFavoriteDrivers(local.favoriteDrivers);
 		setFavoriteTeams(local.favoriteTeams);
 
-		if (!isAuthenticated) {
-			setPrefsHydrated(true);
-			return;
-		}
+		if (!isAuthenticated) return;
 
+		setFavoritesLoaded(false);
 		getMyPreferences()
 			.then((remote) => {
 				const normalized = {
@@ -742,66 +740,29 @@ export default function ProfilePage() {
 				setFavoriteDrivers(normalized.favoriteDrivers);
 				setFavoriteTeams(normalized.favoriteTeams);
 				writeLocalFavorites(normalized);
+				setFavoritesLoaded(true);
 			})
-			.catch(() => {})
-			.finally(() => {
-				setPrefsHydrated(true);
-			});
-	}, [isAuthenticated]);
-
-	useEffect(() => {
-		if (!prefsHydrated) return;
-
-		const normalized = {
-			favoriteDrivers: normalizeFavoriteSelection(
-				favoriteDrivers,
-				FAVORITE_DRIVER_LIMIT
-			),
-			favoriteTeams: normalizeFavoriteSelection(
-				favoriteTeams,
-				FAVORITE_TEAM_LIMIT
-			),
-		};
-		writeLocalFavorites(normalized);
-
-		if (!isAuthenticated) return;
-
-		setSavingFavorites(true);
-		const timer = setTimeout(async () => {
-			try {
-				await updateMyFavorites({
-					favoriteDrivers: normalized.favoriteDrivers,
-					favoriteTeams: normalized.favoriteTeams,
-				});
-			} catch {
-				// Keep local preferences even if server sync fails.
-			} finally {
-				setSavingFavorites(false);
-			}
-		}, 700);
-
-		return () => clearTimeout(timer);
-	}, [favoriteDrivers, favoriteTeams, isAuthenticated, prefsHydrated]);
+			.catch(() => {});
+	}, [isAuthenticated, setFavoritesLoaded]);
 
 	const allDrivers = driverStandings;
 	const allTeams = constructorStandings;
 
+	const changeFavorites = (next) => {
+		setFavoriteDrivers(next.favoriteDrivers);
+		setFavoriteTeams(next.favoriteTeams);
+		writeLocalFavorites(next);
+		if (isAuthenticated) saveFavorites(next);
+	};
+
 	const handleToggleFavoriteDriver = (driverCode) => {
-		setFavoriteDrivers((prev) => {
-			if (prev.includes(driverCode))
-				return prev.filter((code) => code !== driverCode);
-			if (prev.length >= FAVORITE_DRIVER_LIMIT) return prev;
-			return [...prev, driverCode];
-		});
+		const next = toggleFavorite(favoriteDrivers, driverCode, FAVORITE_DRIVER_LIMIT);
+		if (next !== favoriteDrivers) changeFavorites({ favoriteDrivers: next, favoriteTeams });
 	};
 
 	const handleToggleFavoriteTeam = (teamName) => {
-		setFavoriteTeams((prev) => {
-			if (prev.includes(teamName))
-				return prev.filter((team) => team !== teamName);
-			if (prev.length >= FAVORITE_TEAM_LIMIT) return prev;
-			return [...prev, teamName];
-		});
+		const next = toggleFavorite(favoriteTeams, teamName, FAVORITE_TEAM_LIMIT);
+		if (next !== favoriteTeams) changeFavorites({ favoriteDrivers, favoriteTeams: next });
 	};
 
 	const saveProfile = async () => {

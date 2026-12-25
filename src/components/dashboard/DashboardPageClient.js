@@ -29,7 +29,8 @@ import {
 	deleteHistoryItem,
 	getHistory,
 } from '@/lib/api/historyApi';
-import { getMyPreferences, updateMyFavorites } from '@/lib/api/preferencesApi';
+import { getMyPreferences } from '@/lib/api/preferencesApi';
+import { toggleFavorite, useFavoriteSaver } from '@/lib/favorites/useFavoriteSaver';
 import {
 	getCurrentWeekendBrief,
 	getLastRace,
@@ -286,7 +287,7 @@ export default function DashboardPage() {
 	const [isAspectNavOpen, setIsAspectNavOpen] = useState(false);
 	const [isQuickLinksOpen, setIsQuickLinksOpen] = useState(false);
 	const [activityView, setActivityView] = useState('cards');
-	const [prefsHydrated, setPrefsHydrated] = useState(false);
+	const { saveFavorites, setFavoritesLoaded } = useFavoriteSaver();
 	const [userHistory, setUserHistory] = useState([]);
 	const [historyLoading, setHistoryLoading] = useState(false);
 	const [historyDialog, setHistoryDialog] = useState({
@@ -397,11 +398,9 @@ export default function DashboardPage() {
 		setFavoriteDrivers(local.favoriteDrivers);
 		setFavoriteTeams(local.favoriteTeams);
 
-		if (!isAuthenticated) {
-			setPrefsHydrated(true);
-			return;
-		}
+		if (!isAuthenticated) return;
 
+		setFavoritesLoaded(false);
 		getMyPreferences()
 			.then((remote) => {
 				const normalized = normalizeDashboardPreferences(
@@ -412,51 +411,12 @@ export default function DashboardPage() {
 				setFavoriteDrivers(normalized.favoriteDrivers);
 				setFavoriteTeams(normalized.favoriteTeams);
 				writeLocalDashboardPreferences(normalized);
+				setFavoritesLoaded(true);
 			})
 			.catch(() => {
 				writeLocalDashboardPreferences(local);
-			})
-			.finally(() => {
-				setPrefsHydrated(true);
 			});
-	}, [isAuthenticated, validWidgetIds]);
-
-	useEffect(() => {
-		if (!prefsHydrated) return;
-
-		const normalized = normalizeDashboardPreferences(
-			{
-				favoriteDrivers,
-				favoriteTeams,
-				widgetOrder: DEFAULT_WIDGET_ORDER,
-				hiddenWidgets: [],
-			},
-			validWidgetIds,
-			DEFAULT_WIDGET_ORDER
-		);
-
-		writeLocalDashboardPreferences(normalized);
-		if (!isAuthenticated) return;
-
-		const timer = setTimeout(async () => {
-			try {
-				await updateMyFavorites({
-					favoriteDrivers: normalized.favoriteDrivers,
-					favoriteTeams: normalized.favoriteTeams,
-				});
-			} catch {
-				// Keep local preferences even if sync fails.
-			}
-		}, 900);
-
-		return () => clearTimeout(timer);
-	}, [
-		favoriteDrivers,
-		favoriteTeams,
-		isAuthenticated,
-		prefsHydrated,
-		validWidgetIds,
-	]);
+	}, [isAuthenticated, validWidgetIds, setFavoritesLoaded]);
 
 	useEffect(() => {
 		if (!isAuthenticated || !token) return;
@@ -743,24 +703,27 @@ export default function DashboardPage() {
 		return ASPECT_WIDGET_SPANS[activeAspect] || {};
 	}, [activeAspect, isLiveRaceWeekend]);
 
+	const changeFavorites = (next) => {
+		setFavoriteDrivers(next.favoriteDrivers);
+		setFavoriteTeams(next.favoriteTeams);
+		writeLocalDashboardPreferences(
+			normalizeDashboardPreferences(
+				{ ...next, widgetOrder: DEFAULT_WIDGET_ORDER, hiddenWidgets: [] },
+				validWidgetIds,
+				DEFAULT_WIDGET_ORDER
+			)
+		);
+		if (isAuthenticated) saveFavorites(next);
+	};
+
 	const handleToggleFavoriteDriver = (driverCode) => {
-		setFavoriteDrivers((prev) => {
-			if (prev.includes(driverCode)) {
-				return prev.filter((code) => code !== driverCode);
-			}
-			if (prev.length >= FAVORITE_DRIVER_LIMIT) return prev;
-			return [...prev, driverCode];
-		});
+		const next = toggleFavorite(favoriteDrivers, driverCode, FAVORITE_DRIVER_LIMIT);
+		if (next !== favoriteDrivers) changeFavorites({ favoriteDrivers: next, favoriteTeams });
 	};
 
 	const handleToggleFavoriteTeam = (teamName) => {
-		setFavoriteTeams((prev) => {
-			if (prev.includes(teamName)) {
-				return prev.filter((team) => team !== teamName);
-			}
-			if (prev.length >= FAVORITE_TEAM_LIMIT) return prev;
-			return [...prev, teamName];
-		});
+		const next = toggleFavorite(favoriteTeams, teamName, FAVORITE_TEAM_LIMIT);
+		if (next !== favoriteTeams) changeFavorites({ favoriteDrivers, favoriteTeams: next });
 	};
 
 	const handleAspectSelect = (aspectId) => {

@@ -1,6 +1,7 @@
 'use client';
 
 import authApi from '@/lib/api/authApi';
+import { endsSession } from '@/lib/errors/normalizeApiError';
 import { primeAvatarCache } from '@/lib/avatar/avatarCache';
 import {
 	clearStoredToken,
@@ -10,6 +11,9 @@ import {
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 const AuthContext = createContext(null);
+
+// Waits before asking again who is signed in, when the server gave no clear answer.
+const RETRY_DELAYS_MS = [2000, 5000, 15000, 30000];
 
 // ── User cache (localStorage) ────────────────────────────────────────
 // Persist the user object locally so the
@@ -82,21 +86,42 @@ export function AuthProvider({ children }) {
 			return;
 		}
 
-		// Fetch fresh user data from server (background refresh)
-		authApi
-			.me()
-			.then((response) => {
-				setUser(response.data);
-				setIsAuthenticated(true);
-			})
-			.catch(() => {
-				clearStoredToken();
-				clearCachedUser();
-				setToken(null);
-				setUser(null);
-				setIsAuthenticated(false);
-			})
-			.finally(() => setIsLoading(false));
+		// Fetch fresh user data from server (background refresh). A failed request says
+		// nothing about the session, so the person stays signed in and we ask again.
+		let stopped = false;
+		let timer;
+		const signedIn = (user) => {
+			setUser(user);
+			setIsAuthenticated(true);
+			setIsLoading(false);
+		};
+		const refresh = async (attempt) => {
+			try {
+				const response = await authApi.me();
+				if (!stopped && getStoredToken() === token) signedIn(response.data);
+			} catch (error) {
+				if (stopped || getStoredToken() !== token) return;
+				if (endsSession(error)) {
+					clearStoredToken();
+					clearCachedUser();
+					setToken(null);
+					setUser(null);
+					setIsAuthenticated(false);
+					setIsLoading(false);
+					return;
+				}
+				// Without a remembered user there is nothing to show yet, so keep loading
+				// until the last try.
+				const giveUp = attempt >= RETRY_DELAYS_MS.length;
+				if (getCachedUser() || giveUp) setIsLoading(false);
+				if (!giveUp) timer = setTimeout(() => refresh(attempt + 1), RETRY_DELAYS_MS[attempt]);
+			}
+		};
+		refresh(0);
+		return () => {
+			stopped = true;
+			clearTimeout(timer);
+		};
 	}, []);
 
 	const value = useMemo(

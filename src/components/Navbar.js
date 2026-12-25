@@ -519,7 +519,7 @@ export default function Navbar() {
 					)}
 				</div>
 
-				<div className="hidden md:flex items-center gap-3">
+				<div className="ml-auto mr-3 hidden items-center gap-3 md:flex lg:mr-0">
 					{isAuthenticated ?
 						<div
 							ref={profileMenuRef}
@@ -596,7 +596,7 @@ export default function Navbar() {
 				</div>
 
 				<button
-					className="md:hidden relative h-10 w-10 rounded-lg border border-white/10 bg-white/5 text-white hover:bg-white/10 transition-colors duration-300 focus:outline-none cursor-pointer"
+					className="lg:hidden relative h-10 w-10 rounded-lg border border-white/10 bg-white/5 text-white hover:bg-white/10 transition-colors duration-300 focus:outline-none cursor-pointer"
 					onClick={() => setIsOpen(!isOpen)}
 					aria-label="Toggle menu"
 				>

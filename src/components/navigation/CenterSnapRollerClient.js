@@ -6,8 +6,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from './CenterSnapRollerClient.module.css';
 
 const ITEM_WIDTH_PX = 196;
-const NAV_DELAY_MS = 110;
-const PROGRAMMATIC_GUARD_MS = 260;
 const DRAG_CLICK_THRESHOLD_PX = 6;
 
 function getNearestIndex(viewport, nodes) {
@@ -33,14 +31,10 @@ export default function CenterSnapRollerClient({ items, activeId, ariaLabel }) {
 	const pathname = usePathname();
 	const viewportRef = useRef(null);
 	const itemRefs = useRef([]);
-	const navTimerRef = useRef(null);
-	const guardTimerRef = useRef(null);
-	const isProgrammaticScrollRef = useRef(false);
 	const isPointerDownRef = useRef(false);
 	const isDraggingRef = useRef(false);
 	const dragStartXRef = useRef(0);
 	const dragStartScrollLeftRef = useRef(0);
-	const pressedIndexRef = useRef(null);
 	const [isDragging, setIsDragging] = useState(false);
 	const [viewportWidth, setViewportWidth] = useState(0);
 
@@ -63,20 +57,10 @@ export default function CenterSnapRollerClient({ items, activeId, ariaLabel }) {
 		const target = itemRefs.current[index];
 		if (!viewport || !target) return;
 
-		if (navTimerRef.current) {
-			clearTimeout(navTimerRef.current);
-			navTimerRef.current = null;
-		}
-		isProgrammaticScrollRef.current = true;
 		viewport.scrollTo({
 			left: target.offsetLeft - (viewport.clientWidth - target.offsetWidth) / 2,
 			behavior,
 		});
-
-		if (guardTimerRef.current) clearTimeout(guardTimerRef.current);
-		guardTimerRef.current = setTimeout(() => {
-			isProgrammaticScrollRef.current = false;
-		}, PROGRAMMATIC_GUARD_MS);
 	}
 
 	useEffect(() => {
@@ -104,7 +88,6 @@ export default function CenterSnapRollerClient({ items, activeId, ariaLabel }) {
 		return () => {
 			window.cancelAnimationFrame(frame);
 			window.clearTimeout(timer);
-			if (guardTimerRef.current) clearTimeout(guardTimerRef.current);
 		};
 	}, [activeIndex, safeItems, viewportWidth]);
 
@@ -115,13 +98,6 @@ export default function CenterSnapRollerClient({ items, activeId, ariaLabel }) {
 		window.addEventListener('resize', handleResize);
 		return () => window.removeEventListener('resize', handleResize);
 	}, [activeIndex]);
-
-	useEffect(() => {
-		return () => {
-			if (navTimerRef.current) clearTimeout(navTimerRef.current);
-			if (guardTimerRef.current) clearTimeout(guardTimerRef.current);
-		};
-	}, []);
 
 	useEffect(() => {
 		if (!safeItems.length || typeof router.prefetch !== 'function') return;
@@ -166,81 +142,61 @@ export default function CenterSnapRollerClient({ items, activeId, ariaLabel }) {
 		navigateToIndex(index);
 	}
 
+	/** Scrolling only highlights. A driver opens on a click, Enter or a finished drag. */
 	function handleScroll() {
 		const viewport = viewportRef.current;
-		if (!viewport) return;
-		const nearestIndex = getNearestIndex(viewport, itemRefs.current);
-		setCenteredIndex(nearestIndex);
-
-		if (navTimerRef.current) {
-			clearTimeout(navTimerRef.current);
-			navTimerRef.current = null;
-		}
-		if (isProgrammaticScrollRef.current) return;
-		if (isPointerDownRef.current) return;
-
-		navTimerRef.current = setTimeout(
-			() => navigateToIndex(nearestIndex),
-			NAV_DELAY_MS
-		);
+		if (viewport) setCenteredIndex(getNearestIndex(viewport, itemRefs.current));
 	}
 
+	// Touch scrolls the strip natively, and a tap arrives as a click.
 	function handlePointerDown(event) {
-		if (event.button !== undefined && event.button !== 0) return;
+		if (event.pointerType === 'touch' || event.button !== 0) return;
 		const viewport = viewportRef.current;
 		if (!viewport) return;
 		isPointerDownRef.current = true;
 		isDraggingRef.current = false;
-		setIsDragging(false);
-		const target = event.target;
-		const itemNode =
-			target && typeof target.closest === 'function' ?
-				target.closest('[data-roller-index]')
-			:	null;
-		pressedIndexRef.current =
-			itemNode ? Number(itemNode.getAttribute('data-roller-index')) : null;
 		dragStartXRef.current = event.clientX;
 		dragStartScrollLeftRef.current = viewport.scrollLeft;
 	}
 
+	function endDrag() {
+		isPointerDownRef.current = false;
+		setIsDragging(false);
+		// The browser sends a click right after the drag. It must not open what it lands on.
+		setTimeout(() => {
+			isDraggingRef.current = false;
+		}, 0);
+	}
+
 	function handlePointerMove(event) {
-		if (!isPointerDownRef.current) return;
 		const viewport = viewportRef.current;
-		if (!viewport) return;
+		if (!isPointerDownRef.current || !viewport) return;
+		if (event.buttons === 0) {
+			endDrag();
+			return;
+		}
 		const deltaX = event.clientX - dragStartXRef.current;
-		if (Math.abs(deltaX) > DRAG_CLICK_THRESHOLD_PX) {
+		if (!isDraggingRef.current) {
+			if (Math.abs(deltaX) <= DRAG_CLICK_THRESHOLD_PX) return;
 			isDraggingRef.current = true;
 			setIsDragging(true);
+			// Keeps the drag going when the pointer leaves the strip.
+			viewport.setPointerCapture(event.pointerId);
 		}
-		if (!isDraggingRef.current) return;
 		viewport.scrollLeft = dragStartScrollLeftRef.current - deltaX;
 		event.preventDefault();
 	}
 
-	function handlePointerUp(event) {
+	function handlePointerUp() {
 		if (!isPointerDownRef.current) return;
-		const wasDragging = isDraggingRef.current;
-		isPointerDownRef.current = false;
-		isDraggingRef.current = false;
-		setIsDragging(false);
-		const pressedIndex =
-			Number.isInteger(pressedIndexRef.current) ?
-				pressedIndexRef.current
-			:	null;
-		pressedIndexRef.current = null;
 		const viewport = viewportRef.current;
-		if (viewport) {
-			if (!wasDragging && pressedIndex !== null) {
-				setCenteredIndex(pressedIndex);
-				centerIndex(pressedIndex, 'smooth');
-				navigateToIndex(pressedIndex);
-				return;
-			}
-			const nearestIndex = getNearestIndex(viewport, itemRefs.current);
-			setCenteredIndex(nearestIndex);
-			centerIndex(nearestIndex, 'smooth');
-			if (wasDragging) navigateToIndex(nearestIndex);
-		}
+		const wasDragging = isDraggingRef.current;
+		endDrag();
+		if (!wasDragging || !viewport) return;
+		const nearestIndex = getNearestIndex(viewport, itemRefs.current);
+		setCenteredIndex(nearestIndex);
+		centerIndex(nearestIndex, 'smooth');
+		navigateToIndex(nearestIndex);
 	}
 
 	const sideSpacerPx = Math.max(0, viewportWidth / 2 - ITEM_WIDTH_PX / 2);
@@ -248,6 +204,7 @@ export default function CenterSnapRollerClient({ items, activeId, ariaLabel }) {
 	return (
 		<div
 			className={styles.shell}
+			role="group"
 			aria-label={ariaLabel || 'Page roller'}
 		>
 			<div className={styles.edgeLeft} />
@@ -259,8 +216,7 @@ export default function CenterSnapRollerClient({ items, activeId, ariaLabel }) {
 				onPointerDown={handlePointerDown}
 				onPointerMove={handlePointerMove}
 				onPointerUp={handlePointerUp}
-				onPointerCancel={handlePointerUp}
-				onPointerLeave={handlePointerUp}
+				onPointerCancel={endDrag}
 			>
 				<div className={styles.track}>
 					<div
@@ -287,7 +243,7 @@ export default function CenterSnapRollerClient({ items, activeId, ariaLabel }) {
 							<button
 								key={item.id}
 								type="button"
-								data-roller-index={index}
+								aria-current={isActivePage ? 'page' : undefined}
 								ref={(node) => {
 									itemRefs.current[index] = node;
 								}}

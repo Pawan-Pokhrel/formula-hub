@@ -16,7 +16,6 @@ const PROTECTED_PREFIXES = [
 	'/telemetry',
 	'/compare',
 ];
-const REDIRECT_DELAY_MS = 1800;
 
 function isProtectedPath(pathname) {
 	return PROTECTED_PREFIXES.some(
@@ -87,75 +86,6 @@ function BrandedLoader() {
 	);
 }
 
-/* ─── Redirect screen (replaces the old "Authentication Required" overlay) ─── */
-function RedirectLoader({ visible }) {
-	return (
-		<div
-			style={{
-				position: 'fixed',
-				inset: 0,
-				zIndex: 9999,
-				display: 'flex',
-				flexDirection: 'column',
-				alignItems: 'center',
-				justifyContent: 'center',
-				background: 'rgba(0, 0, 0, 0.85)',
-				backdropFilter: 'blur(16px)',
-				WebkitBackdropFilter: 'blur(16px)',
-				opacity: visible ? 1 : 0,
-				transition: 'opacity 0.4s ease',
-				pointerEvents: visible ? 'auto' : 'none',
-			}}
-		>
-			<h1
-				style={{
-					fontSize: 'clamp(1.8rem, 4vw, 2.8rem)',
-					fontWeight: 900,
-					letterSpacing: '-0.02em',
-					margin: 0,
-					background: 'linear-gradient(135deg, #ffffff 30%, #e11d48 100%)',
-					WebkitBackgroundClip: 'text',
-					WebkitTextFillColor: 'transparent',
-					backgroundClip: 'text',
-				}}
-			>
-				FormulaHub
-			</h1>
-
-			{/* Timed progress bar */}
-			<div
-				style={{
-					marginTop: 20,
-					width: 160,
-					height: 2,
-					borderRadius: 2,
-					background: 'rgba(255,255,255,0.06)',
-					overflow: 'hidden',
-				}}
-			>
-				<div
-					style={{
-						height: '100%',
-						borderRadius: 2,
-						background: 'linear-gradient(90deg, #e11d48, #fb7185)',
-						animation:
-							visible ?
-								`fhProgress ${REDIRECT_DELAY_MS}ms linear forwards`
-							:	'none',
-					}}
-				/>
-			</div>
-
-			<style>{`
-				@keyframes fhProgress {
-					from { width: 0%; }
-					to { width: 100%; }
-				}
-			`}</style>
-		</div>
-	);
-}
-
 /**
  * Auth redirects need the query string (`?next=`), and reading it with
  * useSearchParams() forces the nearest Suspense boundary to render on the
@@ -182,15 +112,12 @@ function AuthRedirects({ hasMounted, isAuthenticated, isLoading }) {
 			const requestedPath =
 				safePathname + (queryString ? `?${queryString}` : '');
 
-			const timer = setTimeout(() => {
-				if (redirectedPathRef.current !== safePathname) {
-					toast('Please log in to continue to this area.');
-					redirectedPathRef.current = safePathname;
-				}
-				router.replace(`/login?next=${encodeURIComponent(requestedPath)}`);
-			}, REDIRECT_DELAY_MS);
-
-			return () => clearTimeout(timer);
+			if (redirectedPathRef.current !== safePathname) {
+				toast('Please log in to continue to this area.');
+				redirectedPathRef.current = safePathname;
+			}
+			router.replace(`/login?next=${encodeURIComponent(requestedPath)}`);
+			return;
 		}
 
 		redirectedPathRef.current = '';
@@ -255,18 +182,13 @@ export default function ClientLayout({ children }) {
 		);
 	}
 
-	// Redirect screen — clean branded overlay before navigating to login
+	// On the way to the login page. The page itself is not started: all its requests would fail.
 	if (requiresAuth && !isAuthenticated) {
 		return (
 			<>
 				{redirects}
 				<Navbar />
-				<div
-					style={{ filter: 'blur(6px)', pointerEvents: 'none', opacity: 0.3 }}
-				>
-					{children}
-				</div>
-				<RedirectLoader visible={requiresAuth && !isAuthenticated} />
+				<div className="min-h-screen bg-black" />
 			</>
 		);
 	}
