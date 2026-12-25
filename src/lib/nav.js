@@ -26,3 +26,9 @@ export const NO_FOOTER = ['/login', '/register', '/track'];
 const under = (path, href) => path === href || path.startsWith(`${href}/`);
 
 export const isCurrent = (path, { href, also = [] }) => [href, ...also].some((at) => under(path || '', at));
+
+/** The address of a race: raceHref(2021, 4), raceHref(2021, 4, 'laps', { drivers: 'HAM,VER' }). */
+export function raceHref(year, round, view, params) {
+	const query = new URLSearchParams(Object.entries(params ?? {}).filter(([, value]) => value !== undefined && value !== null && value !== ''));
+	return `/races/${year}/${round}${view ? `/${view}` : ''}${query.size ? `?${query.toString().replaceAll('%2C', ',')}` : ''}`;
+}
