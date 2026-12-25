@@ -48,7 +48,10 @@ export function raceSession({ result, race, sectors, year }) {
 		:	race.cars
 				.map((car) => race.drivers[car])
 				.sort((a, b) => (a.finish ?? 99) - (b.finish ?? 99))
-				.map((driver) => ({ ...driver, id: driver.code, place: driver.status === 'Finished' ? driver.finish : null, label: driver.status === 'Finished' ? String(driver.finish) : 'Out', gap: null }));
+				.map((driver) => {
+					const label = { DNF: 'Out', DNS: 'DNS', DSQ: 'DSQ' }[driver.status];
+					return { ...driver, id: driver.code, place: label ? null : driver.finish, label: label ?? String(driver.finish ?? '–'), gap: null };
+				});
 	const laps = new Map();
 	for (const { id } of people) {
 		if (!race || !race.cars.includes(id)) continue;

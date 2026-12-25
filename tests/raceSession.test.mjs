@@ -23,6 +23,13 @@ test('a race without a replay still has its result', () => {
 	assert.deepEqual(session.people.map((one) => [one.label, one.gap, one.grid]), [['1', '1:39:12.0', 1], ['Out', 'Engine', null]]);
 });
 
+test('without the official result the replay says who finished', () => {
+	const driver = (code, finish, status) => [code, { code, name: code, surname: code, finish, status }];
+	const drivers = Object.fromEntries([driver('HAM', 1, 'Finished'), driver('NOR', 2, '+1 Lap'), driver('VET', 3, 'DSQ'), driver('TSU', 4, 'DNF')]);
+	const session = raceSession({ year: 2021, result: null, race: { cars: Object.keys(drivers), drivers, lapsOf: () => [] } });
+	assert.deepEqual(session.people.map((one) => [one.label, one.place]), [['1', 1], ['2', 2], ['DSQ', null], ['Out', null]]);
+});
+
 test('bests ignore laps we had to estimate', () => {
 	const lap = (n, time, estimated = false) => ({ lap: n, time, estimated, compound: 'SOFT', end: n * 90 });
 	const race = { cars: ['HAM'], lapsOf: () => [lap(1, 90), lap(2, 70, true), lap(3, 80)], drivers: {} };

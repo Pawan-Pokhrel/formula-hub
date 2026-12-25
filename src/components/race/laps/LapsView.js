@@ -105,7 +105,9 @@ export default function LapsView() {
 				{head}
 				<div className="mx-auto max-w-4xl">
 					<p className="mb-5 rounded-2xl border border-white/12 bg-white/5 px-5 py-4 text-[15px]">
-						{race?.estimated ?
+						{phase === 'failed' && name === 'Race' ?
+							'The lap times didn’t load. Reload the page to try again.'
+						: race?.estimated ?
 							'Our source has not published lap times for this race yet, so there is only the result.'
 						: year < 2018 ?
 							`There are no lap times for ${year}: the timing data starts in 2018.`
@@ -128,7 +130,9 @@ export default function LapsView() {
 			</Panel>
 			{name === 'Race' && race.header.traces && (
 				<Panel title="Best lap, metre by metre" lead="Where one driver is faster than the other, from the cars’ own sensors.">
-					{traces ? <SpeedTrace traces={traces} people={people} /> : <Slots label="Loading speed data"><Slot className="h-[33rem]" /></Slots>}
+					{traces === false ? <p className="text-[15px] text-text-2">The speed data didn’t load. Reload the page to try again.</p>
+					: traces ? <SpeedTrace traces={traces} people={people} />
+					: <Slots label="Loading speed data"><Slot className="h-[33rem]" /></Slots>}
 				</Panel>
 			)}
 		</>

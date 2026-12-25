@@ -33,7 +33,8 @@ export function BestSectors({ session, people }) {
 	if (!known) return <p className="text-[15px] text-text-2">The source has no sector times for this session.</p>;
 	const slowest = [0, 1, 2].map((s) => Math.max(...people.map((one) => session.own.get(one.id)?.sectors[s] ?? 0)));
 	return (
-		<div className="overflow-x-auto">
+		// `relative` keeps the hidden words for screen readers inside; outside they widen a phone's page.
+		<div className="relative overflow-x-auto">
 			<table className="w-full min-w-[30rem] text-sm">
 				<thead>
 					<tr className="text-left text-[13px] text-text-2">

@@ -3,6 +3,8 @@ import { gapText, lapTime } from '@/lib/race/names';
 import { onBlack } from '@/lib/color';
 import { FaCheck, FaTrophy } from 'react-icons/fa';
 
+/** They never took the start, so they had no place on the grid and none in the pit lane. */
+const NO_START = ['DNS', 'DNQ'];
 const HEADS = { race: ['Time', 'Start'], sprint: ['Time', 'Best'], practice: ['Best', 'Gap'], qualifying: ['Q1', 'Q2', 'Q3'] };
 
 function cells(row, session) {
@@ -18,7 +20,8 @@ function cells(row, session) {
 				{row.grid}
 				{moved !== 0 && <span className={`ml-1.5 text-xs font-semibold ${moved > 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{moved > 0 ? `▲${moved}` : `▼${-moved}`}</span>}
 			</span>
-		:	'Pits',
+		: NO_START.includes(row.label) ? '–'
+		: 'Pits',
 	];
 }
 

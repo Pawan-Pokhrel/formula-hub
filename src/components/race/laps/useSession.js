@@ -63,7 +63,7 @@ export function useWeekend() {
 	return names;
 }
 
-/** Speed traces of this race, or null when the source has none. */
+/** Speed traces of this race: null while they load, false when they don't arrive. */
 export function useTraces(wanted) {
 	const { replay: race } = useRace();
 	const [traces, setTraces] = useState(null);
@@ -71,7 +71,7 @@ export function useTraces(wanted) {
 	useEffect(() => {
 		if (!has) return undefined;
 		let gone = false;
-		raceFile(race, 'traces.json').then((data) => !gone && setTraces(data.drivers), () => {});
+		raceFile(race, 'traces.json').then((data) => !gone && setTraces(data.drivers), () => !gone && setTraces(false));
 		return () => {
 			gone = true;
 		};
