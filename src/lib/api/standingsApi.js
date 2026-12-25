@@ -34,11 +34,6 @@ function normalizeConstructorRows(rows, year) {
 		points: Number(row?.points || 0),
 		wins: Number(row?.wins || 0),
 		gap_to_leader: Number(row?.gap_to_leader || 0),
-		podiums: Number(row?.podiums || 0),
-		poles: Number(row?.poles || 0),
-		top10_finishes: Number(row?.top10_finishes || 0),
-		dnf_count: Number(row?.dnf_count || 0),
-		avg_finish: toNullableNumber(row?.avg_finish),
 	}));
 }
 

@@ -4,7 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FaArrowLeft, FaArrowRight, FaBalanceScale } from 'react-icons/fa';
-import DriverSeasonStatsClient from './DriverSeasonStatsClient';
+import SeasonStats from '@/components/standings/SeasonStats';
 import { CURRENT_DRIVERS, getDriverBySlug, getDriverImagePath } from '@/lib/drivers';
 import { byTeamOrder, fetchTeamOrder } from '@/lib/teamOrder';
 import { CURRENT_SEASON, getTeamLogoPath, getTeamName } from '@/lib/teams';
@@ -367,11 +367,11 @@ export default async function DriverDetailPage({ params }) {
 					</div>
 
 					<div className="rounded-3xl border border-white/10 bg-white/2 p-5 md:p-6 backdrop-blur-sm">
-						<DriverSeasonStatsClient
-							driverCode={driver.code}
-							driverName={driver.fullName}
+						<SeasonStats
+							kind="driver"
+							name={driver.code}
+							color={driver.teamColor}
 							year={CURRENT_SEASON}
-							teamColor={driver.teamColor}
 						/>
 					</div>
 				</section>

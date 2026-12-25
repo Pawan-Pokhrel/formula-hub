@@ -3,7 +3,7 @@ import { getCareers } from '@/lib/api/driverCareerApi';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import TeamSeasonStatsClient from './TeamSeasonStatsClient';
+import SeasonStats from '@/components/standings/SeasonStats';
 import { CURRENT_DRIVERS, getDriverCardImage } from '@/lib/drivers';
 import { byTeamOrder, fetchTeamOrder } from '@/lib/teamOrder';
 import {
@@ -537,9 +537,10 @@ export default async function TeamDetailPage({ params }) {
 							Season {CURRENT_SEASON} Stats
 						</h2>
 						<div className="mt-4">
-							<TeamSeasonStatsClient
-								teamName={displayName}
-								teamColor={teamColor}
+							<SeasonStats
+								kind="team"
+								name={displayName}
+								color={teamColor}
 								year={CURRENT_SEASON}
 							/>
 						</div>
