@@ -111,6 +111,8 @@ Open `http://localhost:3000`.
 - `npm run build`: production build
 - `npm run start`: start production server
 - `npm run lint`: run ESLint
+- `npm run budget`: after a build, fail if a page got heavier than its limit in `scripts/budget.json`
+- `npm run images`: remake `public/images` from the originals in `assets/images`
 
 ## Backend Integration Notes
 

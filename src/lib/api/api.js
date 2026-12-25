@@ -6,10 +6,9 @@ const TIMEOUT_MS = 15_000;
 /** For answers that wait on another company's server or an email. */
 export const SLOW_TIMEOUT_MS = 60_000;
 
-// Reads that may take longer than usual. The first still asks FastF1 or OpenF1 while the
-// visitor waits: remove it with task 1.32.
+// Reads that may take longer than usual.
 const SLOW_PATHS = [
-	[/^\/schedule\//, SLOW_TIMEOUT_MS],
+	[/^\/schedule\/telemetry\/session/, SLOW_TIMEOUT_MS], // an older session, loaded when asked for
 	[/^\/track\/session\/\d+\/\d+$/, 120_000], // a replay file on a slow connection
 ];
 
