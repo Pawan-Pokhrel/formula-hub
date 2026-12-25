@@ -87,7 +87,7 @@ export async function getStrategyModelInfo() {
  * Race-engineer call: Monte Carlo over pit plans for a driver at a lap,
  * using a pace model fitted only on laps up to that point.
  */
-export async function getEngineerCall({ year, roundNum, driver, lap, target, sims = 200 }) {
+export async function getEngineerCall({ year, roundNum, driver, lap, target, sims = 400 }) {
 	const params = new URLSearchParams({
 		year,
 		round_num: roundNum,

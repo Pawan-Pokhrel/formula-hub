@@ -6,12 +6,15 @@ import { runs, spread, ticks } from './scale';
 const TOP = 14;
 const BOTTOM = 30;
 const LABEL_ROOM = 17;
+const NONE = [];
 
 /**
  * Lines over laps, rounds or years. Straight between points, broken where a value is missing,
  * and named at their ends instead of in a legend.
  *
  * `series`: { id, label, color, dashed?, quiet?, points: [{ x, y, color? }] }, first one on top.
+ * `ranges`: { id, color, points: [{ x, low, high }] }, a shaded area between two values, for what
+ * is likely. `levelY` draws one height stronger, such as "level".
  * `bands`: { from, to, label, color } for flag periods. `markX` draws a line at one x.
  * `axis` fixes { left, right } so charts above each other share their laps. With `yDomain`,
  * whatever lies outside is cut off at the edge.
@@ -28,7 +31,10 @@ export default function LineChart({
 	yDomain,
 	flip = false,
 	bands = [],
+	ranges = NONE,
+	levelY,
 	markX,
+	markLabel,
 	axis,
 	labelWidth = 92,
 	className = '',
@@ -47,14 +53,15 @@ export default function LineChart({
 	}, []);
 
 	const { xs, low, high } = useMemo(() => {
-		const all = series.flatMap((line) => line.points);
-		const values = all.map((point) => point.y).filter((y) => y !== null && y !== undefined);
+		const areas = ranges.flatMap((range) => range.points);
+		const all = [...series.flatMap((line) => line.points), ...areas];
+		const values = [...all.map((point) => point.y), ...areas.flatMap((point) => [point.low, point.high])].filter((y) => y !== null && y !== undefined);
 		return {
 			xs: [...new Set(all.map((point) => point.x))].sort((a, b) => a - b),
 			low: yDomain?.[0] ?? Math.min(...values),
 			high: yDomain?.[1] ?? Math.max(...values),
 		};
-	}, [series, yDomain]);
+	}, [series, ranges, yDomain]);
 
 	const steps = (flip ? [...new Set([low, ...ticks(low, high, 4)])] : ticks(low, high, 4)).filter((y) => Number.isInteger(y) || !flip);
 	const left = axis?.left ?? 12 + Math.max(...steps.map((y) => String(yLabel(y)).length), 1) * 7.5;
@@ -130,8 +137,12 @@ export default function LineChart({
 							{xLabel(value)}
 						</text>
 					))}
+					{levelY !== undefined && levelY >= low && levelY <= high && <line x1={left} x2={width - right} y1={y(levelY)} y2={y(levelY)} stroke="#fff" strokeOpacity="0.55" />}
 					{markX !== undefined && markX !== null && (
-						<line x1={x(markX)} x2={x(markX)} y1={TOP} y2={height - BOTTOM} stroke="#fff" strokeOpacity="0.45" strokeDasharray="3 4" />
+						<g>
+							<line x1={x(markX)} x2={x(markX)} y1={TOP} y2={height - BOTTOM} stroke="#fff" strokeOpacity="0.45" strokeDasharray="3 4" />
+							{markLabel && <text x={x(markX) + 5} y={height - BOTTOM - 6} className="fill-white/75 text-[11px]">{markLabel}</text>}
+						</g>
 					)}
 					{yDomain && (
 						<clipPath id={`${id}-room`}>
@@ -139,6 +150,14 @@ export default function LineChart({
 						</clipPath>
 					)}
 					<g clipPath={yDomain ? `url(#${id}-room)` : undefined}>
+					{ranges.map((range) => (
+						<polygon
+							key={range.id}
+							points={[...range.points.map((point) => `${x(point.x)},${y(point.high)}`), ...range.points.toReversed().map((point) => `${x(point.x)},${y(point.low)}`)].join(' ')}
+							fill={range.color}
+							opacity="0.2"
+						/>
+					))}
 					<g className="chart-draw">
 						{[...lines].reverse().map((line) => (
 							<g key={line.id} fill="none" stroke={line.color} strokeWidth={line.quiet ? 1.25 : 2.5} opacity={line.quiet ? 0.45 : 1} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={line.dashed ? '7 6' : undefined}>

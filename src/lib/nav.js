@@ -36,4 +36,4 @@ export function raceHref(year, round, view, params) {
 /** Sign in, and come back to this page. */
 export const loginHref = (next) => `/login?next=${encodeURIComponent(next)}`;
 
-export const hidesFooter = (path) => NO_FOOTER.some((at) => under(path, at)) || /^\/races\/.+\/replay$/.test(path);
+export const hidesFooter = (path) => NO_FOOTER.some((at) => under(path, at)) || /^\/races\/.+\/(replay|strategy|forecast)$/.test(path);

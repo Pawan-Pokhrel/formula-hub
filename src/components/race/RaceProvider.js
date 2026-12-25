@@ -49,7 +49,7 @@ export function RaceProvider({ year, round, row, children }) {
 				const { race, rest, want: ask } = await loading;
 				want = ask;
 				clock = createClock({ end: race.end, isLoaded: race.isLoaded });
-				const start = wanted.second || (wanted.lap > 1 ? (race.lapStarts[Math.min(wanted.lap, race.totalLaps) - 1] ?? 0) : 0);
+				const start = wanted.second || (wanted.lap > 1 ? Math.ceil(race.lapStarts[Math.min(wanted.lap, race.totalLaps) - 1] ?? 0) : 0);
 				if (start) clock.seek(start);
 				let seeks = -1;
 				clock.subscribe(() => {
