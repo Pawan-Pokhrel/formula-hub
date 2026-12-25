@@ -4,6 +4,7 @@ import Button from '@/components/ui/Button';
 import Select from '@/components/ui/Select';
 import { getOvertakeProbabilities } from '@/lib/api/trackApi';
 import { trendOf, whyNoOdds } from '@/lib/race/fights';
+import { isNeutralised } from '@/lib/race/battles';
 import { gapText, ordinal } from '@/lib/race/names';
 import { useState } from 'react';
 import { useRace } from '../RaceProvider';
@@ -21,17 +22,21 @@ function Odds({ odds, horizon }) {
 }
 
 /** Every fight on track now, the odds of a pass, and any two cars you want to try. */
-export default function Battles({ second, trains }) {
+export default function Battles({ second, trains, settling }) {
 	const { race, setPicked, choose } = useRace();
 	const pairs = trains
 		.flatMap((train) => train.drivers.slice(1).map((behind, i) => ({ train, ahead: train.drivers[i], behind, gap: train.cars[i + 1].interval, place: train.position + i })))
 		.map((pair) => ({ ...pair, odds: race.odds(pair.behind, pair.ahead, second) }))
 		.sort((a, b) => (b.odds?.chance ?? -1) - (a.odds?.chance ?? -1));
 	const why = race.hasOdds ? whyNoOdds(race.lapAt(second), race.totalLaps, race.oddsHorizon) : 'This race has no overtake odds.';
+	const none =
+		settling ? 'Fights show here once the field has settled after the start.'
+		: isNeutralised(race.flagsAt(second)) ? 'Nobody may overtake right now, so there are no fights.'
+		: 'No two cars are fighting within a second of each other right now.';
 	return (
 		<div className="h-full overflow-y-auto px-3 py-3">
 			{pairs.length === 0 ?
-				<p className="px-1 py-4 text-[15px] text-text-2">No two cars are within a second of each other right now.</p>
+				<p className="px-1 py-4 text-[15px] text-text-2">{none}</p>
 			:	<ul className="space-y-2">
 					{pairs.map((pair) => (
 						<li key={`${pair.behind}-${pair.ahead}`}>

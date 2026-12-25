@@ -67,7 +67,9 @@ function Stops({ race, second, car, onChoose }) {
 					{done.map((stop) => {
 						const driver = race.drivers[stop.car];
 						const before = race.tyreOn(stop.car, stop.lap);
-						const after = race.lapsOf(stop.car)[stop.lap]?.compound;
+						// How long it takes and on which tyres he leaves is known when he does.
+						const over = second >= stop.to;
+						const after = over && race.lapsOf(stop.car)[stop.lap]?.compound;
 						const together = done.some((one) => one !== stop && one.lap === stop.lap && race.drivers[one.car].teamId === driver.teamId);
 						const [from, to] = [place(stop.car, stop.lap - 1), place(stop.car, stop.lap + 1)];
 						return (
@@ -87,7 +89,7 @@ function Stops({ race, second, car, onChoose }) {
 										{after && <TyreRing compound={after} size={20} />}
 									</span>
 								</td>
-								<td className="py-2 pl-3 text-right tabular-nums">{stop.seconds ? `${stop.seconds.toFixed(1)} s` : '–'}</td>
+								<td className="py-2 pl-3 text-right tabular-nums">{over && stop.seconds ? `${stop.seconds.toFixed(1)} s` : '–'}</td>
 								<td className="py-2 pl-3 text-right text-text-2 tabular-nums max-sm:hidden">{from && to && race.lapsOf(stop.car)[stop.lap]?.end <= second ? `P${from} → P${to}` : '–'}</td>
 							</tr>
 						);

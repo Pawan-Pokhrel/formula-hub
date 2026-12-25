@@ -4,7 +4,8 @@ import { createClock } from '../src/lib/race/clock.js';
 import { decodePart, emptyColumns, partOf } from '../src/lib/race/decode.js';
 import { clockTime, lapTime, ordinal, surnameOf } from '../src/lib/race/names.js';
 import { createRace, placeAt } from '../src/lib/race/race.js';
-import { describe, inFeed } from '../src/lib/race/words.js';
+import { loadRace } from '../src/lib/race/load.js';
+import { describe, goingOn, inFeed } from '../src/lib/race/words.js';
 
 const COLUMNS = [['x', 10000, 2], ['y', 10000, 2], ['pos', 1, 1], ['gapLeader', 1000, 3], ['gapAhead', 1000, 3], ['laps', 10000, 3]];
 
@@ -81,6 +82,44 @@ test('the board follows passes, retirements and the flag', () => {
 	assert.equal(race.end, 180);
 });
 
+test('the end takes in the last car, half a second late or stopped on the line', () => {
+	const late = structuredClone(header);
+	late.info.duration_sec = 172.6;
+	late.laps.VER.end = [90, 172.6];
+	late.events[2].t = 172.6;
+	let race = createRace(late);
+	assert.equal(race.end, 173);
+	assert.equal(race.eventsBy(race.end), 3, 'the last car to finish is in the feed');
+
+	late.info.duration_sec = 199;
+	late.drivers.TSU.retired_at_sec = 188.5;
+	late.events.push({ t: 188.5, lap: 2, kind: 'out', car: 'TSU' }, { t: 195, lap: 2, kind: 'flag', flag: 'Red', m: 9 });
+	race = createRace(late);
+	race.add(1, part(100, 100));
+	assert.equal(race.end, 189);
+	assert.equal(race.board(race.end).find((r) => r.id === 'TSU').active, false);
+	assert.deepEqual(race.events.map((event) => event.kind), ['pass', 'finish', 'finish', 'out'], 'a flag after everyone is home is left out');
+	assert.equal(race.moments.length, 2);
+});
+
+test('a part that fails is asked for again', async (t) => {
+	const asked = [];
+	t.mock.timers.enable({ apis: ['setTimeout'] });
+	t.mock.method(globalThis, 'fetch', async (url) => {
+		asked.push(url.split('/').at(-1));
+		if (url.endsWith('replay.json')) return new Response(JSON.stringify(header));
+		if (url.endsWith('1.bin') && asked.length < 4) throw new TypeError('offline');
+		return new Response(url.endsWith('0.bin') ? part(0, 100) : part(100, 100));
+	});
+	const { race, rest } = await loadRace(2021, 4, {});
+	await new Promise(setImmediate);
+	assert.equal(race.isLoaded(150), false);
+	t.mock.timers.tick(1000);
+	await rest;
+	assert.deepEqual(asked, ['replay.json', '0.bin', '1.bin', '1.bin']);
+	assert.equal(race.isLoaded(150), true);
+});
+
 test('tyres, pits, flags and weather at a moment', () => {
 	const race = ready();
 	assert.deepEqual(race.tyreOn('HAM', 2), { compound: 'SOFT', age: 2 });
@@ -119,6 +158,8 @@ test('events in words', () => {
 	assert.equal(describe(race.events[1], race).title, 'Hamilton wins');
 	assert.equal(describe(race.events[2], race).detail, '2nd at the line');
 	assert.equal(inFeed({ kind: 'pass', pos: 15 }, 'all'), false);
+	const stop = { kind: 'pit', t: 80, sec: 22 };
+	assert.deepEqual([goingOn(stop, 80), goingOn(stop, 102), goingOn({ kind: 'pit', t: 80 }, 81)], [true, false, false]);
 	assert.equal(inFeed({ kind: 'pass', pos: 15 }, 'pass'), true);
 });
 
@@ -194,6 +235,19 @@ test('the clock waits for a part that has not arrived, then goes on', () => {
 	run(1000);
 	assert.equal(clock.state.waiting, false);
 	assert.ok(clock.time > 9.5);
+});
+
+test('a clock that stands still hears that its part has arrived', () => {
+	let have = 10;
+	const { clock } = fakeClock({ isLoaded: (second) => second < have });
+	let painted = 0;
+	clock.seek(50);
+	clock.onPaint(() => painted++);
+	assert.equal(clock.state.waiting, true);
+	have = 100;
+	clock.arrived();
+	assert.equal(clock.state.waiting, false);
+	assert.equal(painted, 1);
 });
 
 test('play until a moment stops there', () => {

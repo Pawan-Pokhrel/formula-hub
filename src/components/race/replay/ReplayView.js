@@ -6,6 +6,7 @@ import Tabs from '@/components/ui/Tabs';
 import { battlesAt, pickBattle } from '@/lib/race/fights';
 import { useMedia } from '@/lib/useMedia';
 import { useStored } from '@/lib/useStored';
+import { goingOn } from '@/lib/race/words';
 import { useEffect, useRef, useState } from 'react';
 import { shareLink } from '@/lib/shareLink';
 import { raceHref } from '@/lib/nav';
@@ -237,7 +238,10 @@ export default function ReplayView() {
 			<span className="max-lg:sr-only">{showResults ? 'Hide what’s coming' : 'Show what’s coming'}</span>
 		</button>
 	);
-	const panel = { feed: <Feed count={race.eventsBy(second)} />, battles: <Battles second={second} trains={trains} />, driver: <DriverPanel second={second} /> };
+	const known = race.eventsBy(second);
+	// As text, so the feed is drawn again only when it changes.
+	const open = race.events.slice(0, known).filter((event) => goingOn(event, second)).map((event) => `${event.kind}-${event.t}-${event.car}`).join(' ');
+	const panel = { feed: <Feed count={known} open={open} />, battles: <Battles second={second} trains={trains} settling={second < SETTLED_SEC} />, driver: <DriverPanel second={second} /> };
 
 	if (!desktop && !sideways) {
 		const items = [{ value: 'order', label: 'Order' }, ...SIDE_TABS];

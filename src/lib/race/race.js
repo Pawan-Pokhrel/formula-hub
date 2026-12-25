@@ -51,7 +51,8 @@ export function createRace(header) {
 	const stoppedForGood = ({ status, retired_at_sec: at }) =>
 		status === 'DNF' || status === 'DNS' || (status === 'DSQ' && at !== null && at !== undefined);
 
-	const lastSecond = Math.floor(info.duration_sec) || seconds - 1;
+	// Rounded up: the last car often crosses the line in the last, half second.
+	const lastSecond = Math.min(Math.ceil(info.duration_sec) || seconds - 1, seconds - 1);
 	const retired = new Map();
 	const finished = new Map();
 	const winnerHome = lapStarts[totalLaps];
@@ -66,7 +67,9 @@ export function createRace(header) {
 			finished.set(car, Math.min(Math.ceil(Math.max(winnerHome, home)), lastSecond));
 		}
 	}
-	const end = Math.min(lastSecond, Math.max(0, ...finished.values()) + LAST_LAP_TAIL);
+	const end = Math.min(lastSecond, Math.max(LAST_LAP_TAIL, ...[...finished.values()].map((at) => at + LAST_LAP_TAIL), ...[...retired.values()].map((at) => at + 1)));
+	/** What the replay gets to. A flag long after the last car is home is no part of it. */
+	const events = header.events.filter((event) => event.t < end + 1).map((event) => (event.t > end ? { ...event, t: end } : event));
 
 	const cell = (name, car, second) => {
 		const value = columns[name][index.get(car) * seconds + second];
@@ -220,8 +223,8 @@ export function createRace(header) {
 		columns,
 		index,
 		track: header.track,
-		events: header.events,
-		moments: header.events.filter((event) => event.m),
+		events,
+		moments: events.filter((event) => event.m),
 		incidents: header.incidents.map((incident) => ({ ...incident, until: incident.end ?? Infinity })),
 		stops,
 		flags,
@@ -249,7 +252,7 @@ export function createRace(header) {
 		odds,
 		fastest,
 		/** How many events are known by then. A plain number, so lists redraw only when it grows. */
-		eventsBy: (second) => countUntil(header.events, second),
+		eventsBy: (second) => countUntil(events, second),
 		short: (car) => compact(drivers[car]?.surname ?? car),
 	};
 }

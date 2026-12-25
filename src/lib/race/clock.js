@@ -85,6 +85,11 @@ export function createClock({ end, isLoaded = () => true, now = () => performanc
 			tell({ seeks: state.seeks + 1, waiting: !isLoaded(Math.floor(time)) });
 			paint();
 		},
+		/** More of the race has arrived: a clock that stands still shows it too. */
+		arrived() {
+			if (state.waiting && isLoaded(Math.floor(time))) tell({ waiting: false });
+			paint();
+		},
 		/** Picking a speed takes over from the Director. */
 		setSpeed(speed) {
 			rate = null;

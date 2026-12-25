@@ -26,6 +26,9 @@ export function tyreWord(letter) {
 	return words ?? 'new tyres';
 }
 
+/** A pit stop or a car standing on track that isn't over yet, so nobody knows how long it takes. */
+export const goingOn = (event, second) => (event.kind === 'pit' || event.kind === 'stop') && Boolean(event.sec) && second < event.t + event.sec;
+
 /** { title, detail } for one event. */
 export function describe(event, race) {
 	const name = (car) => race.drivers[car]?.surname ?? car;

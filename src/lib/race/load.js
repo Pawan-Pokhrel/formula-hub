@@ -4,6 +4,9 @@ import { createRace } from './race.js';
 /** The packed races: our API, or any plain file host with the same folders. */
 export const REPLAYS_URL = process.env.NEXT_PUBLIC_REPLAYS_URL || '/api/races';
 
+const RETRY_MOST_MS = 30_000;
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
 export const replayUrl = (year, round) => `${REPLAYS_URL}/${year}/${round}/replay.json`;
 export const versionUrl = (year, round, version, name) => `${REPLAYS_URL}/${year}/${round}/${version}/${name}`;
 const fileUrl = (race, name) => versionUrl(race.year, race.round, race.header.version, name);
@@ -26,7 +29,7 @@ async function get(url, signal) {
 
 /**
  * The race with the minutes around `start` (a second, or a function that finds it in the race):
- * enough to play. `onPart` hears about the rest.
+ * enough to play. `onPart` hears about the rest, and `rest` fails only when `signal` stops it.
  */
 export async function loadRace(year, round, { signal, start = 0, onPart }) {
 	const header = await (await get(replayUrl(year, round), signal)).json();
@@ -35,17 +38,25 @@ export async function loadRace(year, round, { signal, start = 0, onPart }) {
 	const waiting = header.parts.map((_, i) => i);
 
 	const load = async (part) => {
-		waiting.splice(waiting.indexOf(part), 1);
 		race.add(part, await (await get(fileUrl(race, `${part}.bin`), signal)).arrayBuffer());
+		waiting.splice(waiting.indexOf(part), 1);
 		onPart?.();
 	};
 	let wanted = partOf(header, Math.min(typeof start === 'function' ? start(race) : start, header.seconds - 1));
 	await load(wanted);
 
 	const rest = (async () => {
+		let missed = 0;
 		while (waiting.length) {
 			const next = waiting.includes(wanted) ? wanted : (waiting.find((part) => part > wanted) ?? waiting[0]);
-			await load(next);
+			try {
+				await load(next);
+				missed = 0;
+			} catch (error) {
+				if (signal?.aborted) throw error;
+				// A bad connection for a moment: ask again, each time a little later.
+				await pause(Math.min(RETRY_MOST_MS, 1000 * 2 ** missed++));
+			}
 		}
 	})();
 	return {

@@ -353,7 +353,7 @@ export function createPainter({ back, front, race, faces, font, onHits }) {
 	/** A small card beside an incident: who, what and why. */
 	function drawCard(one, x, y, paint, stopped) {
 		const driver = race.drivers[one.car];
-		const detail = one.reason || (stopped ? 'Drives on soon' : driver.team);
+		const detail = one.reason || (stopped ? 'Standing still' : driver.team);
 		const width = Math.max(150, measure(driver.surname, 700, 15) + 40, measure(detail, 500, 12) + 30);
 		const card = sprite(`card ${one.id}`, width + 4, 66, (pen) => {
 			pen.beginPath();

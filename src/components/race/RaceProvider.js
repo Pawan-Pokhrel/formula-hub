@@ -16,15 +16,17 @@ const RESULTS_KEY = 'fh-results';
 const MAX_CHOSEN = 4;
 const ADDRESS_MS = 400;
 
-/** What the address asks for: ?t=5026 or ?lap=60, and ?drivers=HAM,VER. */
-function fromAddress() {
-	const query = new URLSearchParams(location.search);
+/** What an address asks for: ?t=5026 or ?lap=60, and ?drivers=HAM,VER. */
+function fromAddress(search) {
+	const query = new URLSearchParams(search);
 	return {
-		second: Number(query.get('t')) || 0,
+		second: Math.max(0, Number(query.get('t')) || 0),
 		lap: Number(query.get('lap')) || 0,
 		cars: (query.get('drivers') ?? query.get('car') ?? '').toUpperCase().split(',').filter(Boolean),
 	};
 }
+const startOf = (race, { second, lap }) => second || (lap > 1 ? Math.ceil(race.lapStarts[Math.min(lap, race.totalLaps) - 1] ?? 0) : 0);
+const carsOf = (race, { cars }) => cars.filter((car) => race.cars.includes(car)).slice(0, MAX_CHOSEN);
 
 /**
  * Keeps this second and these cars in the address while the race stands still, so what you see
@@ -46,7 +48,9 @@ function useAddress({ replay, clock, chosen, remember }) {
 			if (second > 0) query.set('t', second);
 			if (cars) query.set('drivers', cars);
 			const text = query.toString().replaceAll('%2C', ',');
-			history.replaceState(null, '', text ? `?${text}` : path);
+			// With the state Next keeps there, it leaves the address to us. Told of a change, it would
+			// drop a page that is just being opened, and the press on that link would do nothing.
+			history.replaceState(history.state, '', text ? `?${text}` : location.pathname);
 		};
 		let { seeks, playing } = clock.state;
 		const later = () => {
@@ -70,6 +74,36 @@ function useAddress({ replay, clock, chosen, remember }) {
 }
 
 /**
+ * A link to a moment of the race that is already open, such as one in the Races menu, and Back
+ * from it: the page stays, so the clock and the cars have to follow the address.
+ */
+function useLinks({ replay, clock, setChosen }) {
+	const path = usePathname();
+	useEffect(() => {
+		if (!clock) return undefined;
+		const follow = (search) => {
+			const wanted = fromAddress(search);
+			clock.seek(startOf(replay, wanted));
+			setChosen(carsOf(replay, wanted));
+		};
+		const onClick = (event) => {
+			if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+			const link = event.target.closest?.('a[href]');
+			const here = link?.origin === location.origin && link.pathname.startsWith(`/races/${replay.year}/${replay.round}/`);
+			if (here && link.search && !link.target) follow(link.search);
+		};
+		// Between the four pages Back only changes the page.
+		const onBack = () => location.pathname === path && follow(location.search);
+		document.addEventListener('click', onClick);
+		addEventListener('popstate', onBack);
+		return () => {
+			document.removeEventListener('click', onClick);
+			removeEventListener('popstate', onBack);
+		};
+	}, [replay, clock, path, setChosen]);
+}
+
+/**
  * One race for its four pages: the data, the clock and the chosen cars stay the same when you
  * move between Replay, Laps, Strategy and Forecast. `race` becomes a new object whenever more of
  * it has loaded; `replay` is the same race and never changes, for work that must start only once.
@@ -87,18 +121,20 @@ export function RaceProvider({ year, round, row, children }) {
 	useEffect(() => {
 		const stop = new AbortController();
 		let clock;
-		const wanted = fromAddress();
+		const wanted = fromAddress(location.search);
 		(async () => {
 			try {
-				const startOf = (race) => wanted.second || (wanted.lap > 1 ? Math.ceil(race.lapStarts[Math.min(wanted.lap, race.totalLaps) - 1] ?? 0) : 0);
 				const { race, rest, want } = await loadRace(year, round, {
 					signal: stop.signal,
-					start: startOf,
+					start: (race) => startOf(race, wanted),
 					// More of the race is known: a new object, so everything that asked it asks again.
-					onPart: () => setState((now) => (now.race ? { ...now, race: { ...now.race } } : now)),
+					onPart: () => {
+						setState((now) => (now.race ? { ...now, race: { ...now.race } } : now));
+						clock?.arrived();
+					},
 				});
 				clock = createClock({ end: race.end, isLoaded: race.isLoaded });
-				const start = startOf(race);
+				const start = startOf(race, wanted);
 				if (start) clock.seek(start);
 				let seeks = -1;
 				clock.subscribe(() => {
@@ -107,11 +143,9 @@ export function RaceProvider({ year, round, row, children }) {
 					want(clock.time);
 				});
 				want(clock.time);
-				setChosen(wanted.cars.filter((car) => race.cars.includes(car)).slice(0, MAX_CHOSEN));
+				setChosen(carsOf(race, wanted));
 				setState({ phase: 'ready', race, replay: race, clock });
-				rest.catch((error) => {
-					if (!stop.signal.aborted) setState((now) => ({ ...now, partError: error }));
-				});
+				rest.catch(() => {}); // only when this page is left
 			} catch (error) {
 				if (!stop.signal.aborted) setState({ phase: error.status === 404 ? 'missing' : 'failed', error });
 			}
@@ -133,6 +167,7 @@ export function RaceProvider({ year, round, row, children }) {
 		if (replay) remember((was) => ({ year: replay.year, round: replay.round, name: replay.name, second: was.year === replay.year && was.round === replay.round ? was.second : 0 }));
 	}, [replay, remember]);
 	useAddress({ replay, clock, chosen, remember });
+	useLinks({ replay, clock, setChosen });
 	useEffect(() => {
 		if (phase !== 'ready' || !isAuthenticated) return;
 		logActivity(null, {

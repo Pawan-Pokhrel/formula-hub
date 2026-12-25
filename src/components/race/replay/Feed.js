@@ -9,8 +9,11 @@ const ICONS = { start: FaFlag, pass: FaExchangeAlt, lead: FaCrown, pit: FaTools,
 const TINT = { start: 'text-emerald-300', flag: 'text-flag-sc', stop: 'text-flag-sc', out: 'text-[#ff7a73]', fastest: 'text-best' };
 const SHOWN = 80;
 
-/** What has happened so far, newest first. Press a line to watch it. */
-export default function Feed({ count }) {
+/** What a stop says until it is over: how long it takes and what comes after are still to come. */
+const NOW = { pit: 'In the pit lane now', stop: 'Standing still' };
+
+/** What has happened so far, newest first. Press a line to watch it. `open` are the stops still going on. */
+export default function Feed({ count, open }) {
 	const { race, clock, choose, car } = useRace();
 	const [filter, setFilter] = useState('all');
 	const seen = race.events.slice(0, count).filter((event) => inFeed(event, filter)).slice(-SHOWN).reverse();
@@ -34,7 +37,8 @@ export default function Feed({ count }) {
 				<p className="px-4 py-6 text-[15px] text-text-2">{count <= 1 ? 'Press Play. What happens in the race appears here.' : 'Nothing of this kind so far.'}</p>
 			:	<ol className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
 					{seen.map((event) => {
-						const { title, detail } = describe(event, race);
+						const words = describe(event, race);
+						const detail = open.split(' ').includes(`${event.kind}-${event.t}-${event.car}`) ? NOW[event.kind] : words.detail;
 						const Icon = ICONS[event.kind];
 						const driver = race.drivers[event.car];
 						return (
@@ -51,7 +55,7 @@ export default function Feed({ count }) {
 									<span aria-hidden className="absolute inset-y-2 left-1 w-1 rounded-full" style={{ background: driver?.color ?? 'rgb(255 255 255 / 0.3)' }} />
 									<Icon aria-hidden className={`mt-1 shrink-0 text-[13px] ${TINT[event.kind] ?? 'text-white/75'}`} />
 									<span className="min-w-0 flex-1">
-										<span className={`block text-sm leading-snug ${event.m ? 'font-bold' : 'font-medium'}`}>{title}</span>
+										<span className={`block text-sm leading-snug ${event.m ? 'font-bold' : 'font-medium'}`}>{words.title}</span>
 										{detail && <span className="block text-[13px] leading-snug text-text-2">{detail}</span>}
 									</span>
 									<span className="shrink-0 text-[13px] text-text-2 tabular-nums">Lap {event.lap}</span>
