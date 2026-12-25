@@ -14,12 +14,18 @@ import {
 } from '@/lib/api/scheduleApi';
 import {
   getComparisonDataset,
-  getConstructorCareerStats,
   getConstructorComparison,
-  getDriverCareerStats,
   getDriverComparison,
 } from '@/lib/api/standingsApi';
 import { getSessionData } from '@/lib/api/trackApi';
+import {
+  finishLabel,
+  gridLabel,
+  isClassified,
+  pickPair,
+  raceGap,
+  winner,
+} from '@/lib/compare/compare';
 import { DRIVER_CATALOG } from '@/lib/data/driversCatalog';
 import { useAuth } from '@/providers/AuthProvider';
 import Image from 'next/image';
@@ -202,13 +208,21 @@ function parseRaceDate(race) {
 	return parsed;
 }
 
+/** A number, or null when the server has no value: a missing value is not a zero. */
+function num(v) {
+	return v == null || v === '' ? null : Number(v);
+}
+
+function rate(part, whole) {
+	return part == null || !whole ? null : part / whole;
+}
+
 function pct(a, b) {
 	const total = (a || 0) + (b || 0);
 	return total <= 0 ? 50 : Math.round(((a || 0) / total) * 100);
 }
 
 function normalize(metric, val, opp) {
-	if (!Number.isFinite(val) || !Number.isFinite(opp)) return 50;
 	if (metric.higherIsBetter) {
 		const mx = Math.max(val, opp, 1);
 		return (val / mx) * 100;
@@ -217,49 +231,35 @@ function normalize(metric, val, opp) {
 	return ((mx - val) / mx) * 100;
 }
 
-function winner(m) {
-	if (m.lv === m.rv) return 'tie';
-	return (
-		m.higherIsBetter ?
-			m.lv > m.rv ?
-				'left'
-			:	'right'
-		: m.lv < m.rv ? 'left'
-		: 'right'
-	);
-}
-
 /* ─────────────────────────────────────────────────────────────────────────────
    METRICS BUILDERS
 ───────────────────────────────────────────────────────────────────────────── */
 
 function buildSeasonMetrics(left, right, type) {
 	if (!left || !right) return [];
-	const races = Math.max(left.races_entered || left.top10_finishes || 1, 1);
-	const rracesR = Math.max(right.races_entered || right.top10_finishes || 1, 1);
-
-	const lWinRate = left.wins && races ? (left.wins / races) * 100 : 0;
-	const rWinRate = right.wins && rracesR ? (right.wins / rracesR) * 100 : 0;
-	const lPodRate = left.podiums && races ? (left.podiums / races) * 100 : 0;
-	const rPodRate =
-		right.podiums && rracesR ? (right.podiums / rracesR) * 100 : 0;
+	const teams = type === 'constructors';
+	const lWinRate = rate(left.wins, left.races_entered);
+	const rWinRate = rate(right.wins, right.races_entered);
+	const lPodRate = rate(left.podiums, left.races_entered);
+	const rPodRate = rate(right.podiums, right.races_entered);
+	const percent = (v) => `${(v * 100).toFixed(1)}%`;
 
 	return [
 		{
 			id: 'points',
 			label: 'Championship Pts',
 			shortLabel: 'PTS',
-			lv: Number(left.points || 0),
-			rv: Number(right.points || 0),
-			fmt: (v) => toFixed(v, 0),
+			lv: num(left.points),
+			rv: num(right.points),
+			fmt: (v) => toFixed(v), // half points exist
 			higherIsBetter: true,
 		},
 		{
 			id: 'wins',
 			label: type === 'drivers' ? 'Race Wins' : 'Team Wins',
 			shortLabel: 'WIN',
-			lv: Number(left.wins || 0),
-			rv: Number(right.wins || 0),
+			lv: num(left.wins),
+			rv: num(right.wins),
 			fmt: (v) => String(v),
 			higherIsBetter: true,
 		},
@@ -267,8 +267,8 @@ function buildSeasonMetrics(left, right, type) {
 			id: 'podiums',
 			label: 'Podiums',
 			shortLabel: 'POD',
-			lv: Number(left.podiums || 0),
-			rv: Number(right.podiums || 0),
+			lv: num(left.podiums),
+			rv: num(right.podiums),
 			fmt: (v) => String(v),
 			higherIsBetter: true,
 		},
@@ -276,8 +276,8 @@ function buildSeasonMetrics(left, right, type) {
 			id: 'poles',
 			label: 'Pole Positions',
 			shortLabel: 'POL',
-			lv: Number(left.poles || 0),
-			rv: Number(right.poles || 0),
+			lv: num(left.poles),
+			rv: num(right.poles),
 			fmt: (v) => String(v),
 			higherIsBetter: true,
 		},
@@ -285,8 +285,8 @@ function buildSeasonMetrics(left, right, type) {
 			id: 'top10',
 			label: 'Top 10 Finishes',
 			shortLabel: 'T10',
-			lv: Number(left.top10_finishes || 0),
-			rv: Number(right.top10_finishes || 0),
+			lv: num(left.top10_finishes),
+			rv: num(right.top10_finishes),
 			fmt: (v) => String(v),
 			higherIsBetter: true,
 		},
@@ -296,33 +296,33 @@ function buildSeasonMetrics(left, right, type) {
 			shortLabel: 'W%',
 			lv: lWinRate,
 			rv: rWinRate,
-			fmt: (v) => `${v.toFixed(1)}%`,
+			fmt: percent,
 			higherIsBetter: true,
 		},
 		{
 			id: 'podrate',
-			label: 'Podium Rate',
+			label: teams ? 'Podiums per Race' : 'Podium Rate',
 			shortLabel: 'P%',
 			lv: lPodRate,
 			rv: rPodRate,
-			fmt: (v) => `${v.toFixed(1)}%`,
+			fmt: teams ? (v) => v.toFixed(2) : percent, // two cars can both reach it
 			higherIsBetter: true,
 		},
 		{
 			id: 'avg',
 			label: 'Avg Finish',
 			shortLabel: 'AVG',
-			lv: Number(left.avg_finish || 99),
-			rv: Number(right.avg_finish || 99),
-			fmt: (v) => (Number.isFinite(v) && v < 99 ? `P${v.toFixed(1)}` : 'N/A'),
+			lv: num(left.avg_finish),
+			rv: num(right.avg_finish),
+			fmt: (v) => `P${v.toFixed(1)}`,
 			higherIsBetter: false,
 		},
 		{
 			id: 'dnf',
 			label: 'DNFs',
 			shortLabel: 'DNF',
-			lv: Number(left.dnf_count || 0),
-			rv: Number(right.dnf_count || 0),
+			lv: num(left.dnf_count),
+			rv: num(right.dnf_count),
 			fmt: (v) => String(v),
 			higherIsBetter: false,
 		},
@@ -331,24 +331,22 @@ function buildSeasonMetrics(left, right, type) {
 
 function buildCareerMetrics(leftCat, rightCat) {
 	if (!leftCat || !rightCat) return [];
-	const ls = Math.max(leftCat.careerStarts || 1, 1);
-	const rs = Math.max(rightCat.careerStarts || 1, 1);
 	return [
 		{
 			id: 'cp',
 			label: 'Career Points',
 			shortLabel: 'PTS',
-			lv: Number(leftCat.careerPoints || 0),
-			rv: Number(rightCat.careerPoints || 0),
-			fmt: (v) => toFixed(v, 0),
+			lv: num(leftCat.careerPoints),
+			rv: num(rightCat.careerPoints),
+			fmt: (v) => toFixed(v), // half points exist
 			higherIsBetter: true,
 		},
 		{
 			id: 'cw',
 			label: 'Career Wins',
 			shortLabel: 'WIN',
-			lv: Number(leftCat.careerWins || 0),
-			rv: Number(rightCat.careerWins || 0),
+			lv: num(leftCat.careerWins),
+			rv: num(rightCat.careerWins),
 			fmt: (v) => String(v),
 			higherIsBetter: true,
 		},
@@ -356,8 +354,8 @@ function buildCareerMetrics(leftCat, rightCat) {
 			id: 'cpod',
 			label: 'Career Podiums',
 			shortLabel: 'POD',
-			lv: Number(leftCat.careerPodiums || 0),
-			rv: Number(rightCat.careerPodiums || 0),
+			lv: num(leftCat.careerPodiums),
+			rv: num(rightCat.careerPodiums),
 			fmt: (v) => String(v),
 			higherIsBetter: true,
 		},
@@ -365,8 +363,8 @@ function buildCareerMetrics(leftCat, rightCat) {
 			id: 'cpol',
 			label: 'Pole Positions',
 			shortLabel: 'POL',
-			lv: Number(leftCat.careerPoles || 0),
-			rv: Number(rightCat.careerPoles || 0),
+			lv: num(leftCat.careerPoles),
+			rv: num(rightCat.careerPoles),
 			fmt: (v) => String(v),
 			higherIsBetter: true,
 		},
@@ -374,8 +372,8 @@ function buildCareerMetrics(leftCat, rightCat) {
 			id: 'cfl',
 			label: 'Fastest Laps',
 			shortLabel: 'FL',
-			lv: Number(leftCat.careerFastestLaps || 0),
-			rv: Number(rightCat.careerFastestLaps || 0),
+			lv: num(leftCat.careerFastestLaps),
+			rv: num(rightCat.careerFastestLaps),
 			fmt: (v) => String(v),
 			higherIsBetter: true,
 		},
@@ -383,8 +381,8 @@ function buildCareerMetrics(leftCat, rightCat) {
 			id: 'wdc',
 			label: 'Championships',
 			shortLabel: 'WDC',
-			lv: Number(leftCat.worldChampionships || 0),
-			rv: Number(rightCat.worldChampionships || 0),
+			lv: num(leftCat.worldChampionships),
+			rv: num(rightCat.worldChampionships),
 			fmt: (v) => String(v),
 			higherIsBetter: true,
 		},
@@ -392,8 +390,8 @@ function buildCareerMetrics(leftCat, rightCat) {
 			id: 'starts',
 			label: 'Race Starts',
 			shortLabel: 'RCS',
-			lv: Number(leftCat.careerStarts || 0),
-			rv: Number(rightCat.careerStarts || 0),
+			lv: num(leftCat.careerStarts),
+			rv: num(rightCat.careerStarts),
 			fmt: (v) => String(v),
 			higherIsBetter: true,
 		},
@@ -401,18 +399,18 @@ function buildCareerMetrics(leftCat, rightCat) {
 			id: 'wr',
 			label: 'Win Rate',
 			shortLabel: 'W%',
-			lv: leftCat.careerWins ? (leftCat.careerWins / ls) * 100 : 0,
-			rv: rightCat.careerWins ? (rightCat.careerWins / rs) * 100 : 0,
-			fmt: (v) => `${v.toFixed(2)}%`,
+			lv: rate(leftCat.careerWins, leftCat.careerStarts),
+			rv: rate(rightCat.careerWins, rightCat.careerStarts),
+			fmt: (v) => `${(v * 100).toFixed(2)}%`,
 			higherIsBetter: true,
 		},
 		{
 			id: 'pr',
 			label: 'Podium Rate',
 			shortLabel: 'P%',
-			lv: leftCat.careerPodiums ? (leftCat.careerPodiums / ls) * 100 : 0,
-			rv: rightCat.careerPodiums ? (rightCat.careerPodiums / rs) * 100 : 0,
-			fmt: (v) => `${v.toFixed(1)}%`,
+			lv: rate(leftCat.careerPodiums, leftCat.careerStarts),
+			rv: rate(rightCat.careerPodiums, rightCat.careerStarts),
+			fmt: (v) => `${(v * 100).toFixed(1)}%`,
 			higherIsBetter: true,
 		},
 	];
@@ -929,8 +927,12 @@ function IdentityCard({
 				{ label: 'Career Wins', value: careerCat.careerWins || 0 },
 			]
 		:	[
-				{ label: 'Pos', value: `P${entity.position}` },
-				{ label: 'Points', value: toFixed(entity.points || 0, 0) },
+				{
+					label: 'Pos',
+					value:
+						entity.position_text ? finishLabel(entity) : `P${entity.position}`,
+				},
+				{ label: 'Points', value: entity.points == null ? '–' : toFixed(entity.points) },
 				{ label: 'Wins', value: entity.wins ?? 0 },
 			];
 
@@ -1065,7 +1067,7 @@ function MetricRow({ metric, lc, rc }) {
 					className="text-xl font-semibold leading-tight"
 					style={{ color: w === 'left' ? lc : 'rgba(255,255,255,0.65)' }}
 				>
-					{metric.fmt(metric.lv)}
+					{metric.lv == null ? '–' : metric.fmt(metric.lv)}
 				</span>
 				{w === 'left' && (
 					<span
@@ -1107,7 +1109,7 @@ function MetricRow({ metric, lc, rc }) {
 					className="text-xl font-semibold leading-tight"
 					style={{ color: w === 'right' ? rc : 'rgba(255,255,255,0.65)' }}
 				>
-					{metric.fmt(metric.rv)}
+					{metric.rv == null ? '–' : metric.fmt(metric.rv)}
 				</span>
 				{w === 'right' && (
 					<span
@@ -1251,68 +1253,6 @@ function parseTimeToMs(timeStr) {
 	return isNaN(ms) ? null : ms;
 }
 
-function formatTimeDiff(ms) {
-	if (ms == null || isNaN(ms)) return null;
-	const absMs = Math.abs(ms);
-	const mins = Math.floor(absMs / 60000);
-	const secs = ((absMs % 60000) / 1000).toFixed(3);
-	if (mins > 0) {
-		return `+ ${mins}m ${secs}s`;
-	}
-	return `+ ${secs}s`;
-}
-
-function calculateGap(rowA, rowB) {
-	if (!rowA || !rowB) return '-';
-	if (rowA.position === rowB.position) return 'Same';
-
-	const posA = parseInt(rowA.position);
-	const posB = parseInt(rowB.position);
-
-	if (isNaN(posA) || isNaN(posB)) {
-		if (isNaN(posA) && !isNaN(posB)) return 'DNF';
-		if (!isNaN(posA) && isNaN(posB)) return 'DNF (Behind)';
-		return '-';
-	}
-
-	const leader = posA < posB ? rowA : rowB;
-	const trailer = posA < posB ? rowB : rowA;
-
-	if (trailer.time?.includes('Lap') || trailer.time?.includes('lap')) {
-		const laps = parseInt(trailer.time.replace(/[^\d]/g, '')) || 1;
-		return `+ ${laps} ${laps === 1 ? 'lap' : 'laps'} ahead (${posB - posA} pos)`;
-	}
-
-	const isLeaderWinner = leader.position == 1;
-
-	// If one is P1...
-	if (isLeaderWinner) {
-		if (!trailer.time) return `+ ${posB - posA} pos`;
-		const ms = parseTimeToMs(trailer.time);
-		if (ms !== null) {
-			return formatTimeDiff(ms);
-		}
-		return trailer.time.startsWith('+') ? trailer.time : `+ ${trailer.time}`;
-	}
-
-	// Calculate gap between non-winners
-	const msA = parseTimeToMs(leader.time);
-	const msB = parseTimeToMs(trailer.time);
-
-	if (
-		msA !== null &&
-		msB !== null &&
-		(trailer.time?.startsWith('+') || leader.time?.startsWith('+'))
-	) {
-		const diff = Math.abs(msA - msB);
-		return formatTimeDiff(diff);
-	}
-
-	// Fallback
-	const posDiff = posB - posA;
-	return `+ ${posDiff} pos`;
-}
-
 function formatLapSeconds(sec) {
 	if (!Number.isFinite(sec)) return '--:--.---';
 	const mins = Math.floor(sec / 60);
@@ -1334,7 +1274,7 @@ function quantile(sortedValues, q) {
 }
 
 function parseDurationToSec(value) {
-	if (Number.isFinite(Number(value))) return Number(value);
+	if (Number.isFinite(num(value))) return Number(value);
 	if (typeof value !== 'string' || !value.trim()) return null;
 	const ms = parseTimeToMs(value);
 	if (!Number.isFinite(ms)) return null;
@@ -1353,7 +1293,7 @@ function filterAnomalousLaps(laps) {
 		.map((lap) => ({
 			lap: Number(lap.lap ?? lap.lap_number ?? lap.lapNumber),
 			lap_time_sec: pickFirstFinite(
-				Number(lap.lap_time_sec),
+				num(lap.lap_time_sec),
 				Number(lap.time),
 				parseDurationToSec(lap.lap_time),
 				parseDurationToSec(lap.time_str)
@@ -1422,7 +1362,7 @@ function buildChartLaps(laps) {
 		.map((lap) => ({
 			lap: Number(lap.lap ?? lap.lap_number ?? lap.lapNumber),
 			lap_time_sec: pickFirstFinite(
-				Number(lap.lap_time_sec),
+				num(lap.lap_time_sec),
 				Number(lap.time),
 				parseDurationToSec(lap.lap_time),
 				parseDurationToSec(lap.time_str)
@@ -1448,48 +1388,17 @@ function estimateRacePace(laps) {
 	const safe = Array.isArray(laps) ? laps : [];
 	const cleanNoPit = safe
 		.filter((lap) => !lap.pit_in && !lap.pit_out && lap.is_clean !== false)
-		.map((lap) => Number(lap.lap_time_sec))
+		.map((lap) => num(lap.lap_time_sec))
 		.filter(Number.isFinite)
 		.sort((a, b) => a - b);
 	const fallback = safe
 		.filter((lap) => !lap.pit_in && !lap.pit_out)
-		.map((lap) => Number(lap.lap_time_sec))
+		.map((lap) => num(lap.lap_time_sec))
 		.filter(Number.isFinite)
 		.sort((a, b) => a - b);
 	const source = cleanNoPit.length >= 3 ? cleanNoPit : fallback;
 	if (!source.length) return null;
 	return quantile(source, 0.5);
-}
-
-function calculateComparableLapGapMs(leftLaps, rightLaps) {
-	const left = Array.isArray(leftLaps) ? leftLaps : [];
-	const right = Array.isArray(rightLaps) ? rightLaps : [];
-	if (!left.length || !right.length) return null;
-
-	const rightByLap = new Map(
-		right.map((lap) => [Number(lap?.lap), Number(lap?.lap_time_sec)])
-	);
-
-	let leftTotalSec = 0;
-	let rightTotalSec = 0;
-	let commonCount = 0;
-
-	for (const lap of left) {
-		const lapNum = Number(lap?.lap);
-		const leftSec = Number(lap?.lap_time_sec);
-		const rightSec = Number(rightByLap.get(lapNum));
-		if (!Number.isFinite(lapNum)) continue;
-		if (!Number.isFinite(leftSec) || !Number.isFinite(rightSec)) continue;
-		leftTotalSec += leftSec;
-		rightTotalSec += rightSec;
-		commonCount += 1;
-	}
-
-	const minLaps = Math.min(left.length, right.length);
-	const requiredCommon = Math.max(3, Math.floor(minLaps * 0.6));
-	if (commonCount < requiredCommon || commonCount === 0) return null;
-
-	return (rightTotalSec - leftTotalSec) * 1000;
 }
 
 function formatSectorSeconds(sec) {
@@ -1502,8 +1411,8 @@ function traceBestLapSec(trace) {
 	const values = laps
 		.map((lap) =>
 			pickFirstFinite(
-				Number(lap?.lap_time_sec),
-				Number(lap?.time),
+				num(lap?.lap_time_sec),
+				num(lap?.time),
 				parseDurationToSec(lap?.lap_time),
 				parseDurationToSec(lap?.time_str),
 				parseDurationToSec(lap?.time)
@@ -1513,33 +1422,41 @@ function traceBestLapSec(trace) {
 	return values.length ? Math.min(...values) : null;
 }
 
-function selectFastestTeamTrace(lapTraces, teamName) {
-	const traces = (Array.isArray(lapTraces) ? lapTraces : []).filter((trace) => {
-		const traceTeam = String(trace?.team_name || '').toLowerCase();
-		const targetTeam = String(teamName || '').toLowerCase();
-		if (!traceTeam || !targetTeam) return false;
-		return traceTeam === targetTeam;
-	});
+/** Fastest lap of a car: from the replay if there is one, else from the timing data. */
+function bestLapSec(code, trackData, telemetry) {
+	if (!code) return null;
+	const measured = Object.values(trackData?.lap_times?.[code] || {})
+		.map(Number)
+		.filter(Number.isFinite);
+	if (measured.length) return Math.min(...measured);
+	const trace = telemetry.lap_traces?.find((t) => t.driver_code === code);
+	return (
+		traceBestLapSec(trace) ??
+		parseDurationToSec(
+			telemetry.rows?.find((r) => r.driver_code === code)?.best_lap
+		)
+	);
+}
 
-	if (!traces.length) return null;
-
-	let bestTrace = null;
-	let bestLap = Number.POSITIVE_INFINITY;
-	for (const trace of traces) {
-		const best = traceBestLapSec(trace);
-		if (Number.isFinite(best) && best < bestLap) {
-			bestLap = best;
-			bestTrace = trace;
-		}
-	}
-
-	return bestTrace || traces[0];
+/** The official result of one side: one car, or both cars of a team. */
+function raceSide(entity, trackData, telemetry) {
+	const cars = entity.cars || [entity];
+	// A team's lap chart follows its fastest car.
+	const [fastest] = cars
+		.map((car) => ({
+			code: car.driver_code,
+			best: bestLapSec(car.driver_code, trackData, telemetry),
+		}))
+		.sort((a, b) => (a.best ?? Infinity) - (b.best ?? Infinity));
+	return { cars, code: fastest.code, best: fastest.best };
 }
 
 function RaceWeekendDashboard({
 	telemetry,
 	trackData,
 	trackGenStatus,
+	lapsLoading,
+	trackHref,
 	leftEntity,
 	rightEntity,
 	lName,
@@ -1550,61 +1467,10 @@ function RaceWeekendDashboard({
 }) {
 	const safeTelemetry = telemetry || { rows: [], lap_traces: [] };
 	const isConstructorComparison = comparisonType === 'constructors';
-	const leftCode = leftEntity?.driver_code || leftEntity?.team_name || lName;
-	const rightCode = rightEntity?.driver_code || rightEntity?.team_name || rName;
-	const leftDriverCode = leftEntity?.driver_code;
-	const rightDriverCode = rightEntity?.driver_code;
-
-	const leftTrackDriver =
-		leftDriverCode ? trackData?.drivers?.[leftDriverCode] : null;
-	const rightTrackDriver =
-		rightDriverCode ? trackData?.drivers?.[rightDriverCode] : null;
-
-	const leftTrackBest = (() => {
-		if (!leftDriverCode) return null;
-		const values = Object.values(trackData?.lap_times?.[leftDriverCode] || {})
-			.map(Number)
-			.filter(Number.isFinite);
-		return values.length ? Math.min(...values) : null;
-	})();
-	const rightTrackBest = (() => {
-		if (!rightDriverCode) return null;
-		const values = Object.values(trackData?.lap_times?.[rightDriverCode] || {})
-			.map(Number)
-			.filter(Number.isFinite);
-		return values.length ? Math.min(...values) : null;
-	})();
-
-	const lRow =
-		safeTelemetry.rows?.find(
-			(r) =>
-				r.driver_code === leftCode ||
-				r.team_name === leftCode ||
-				r.driver_name?.includes(leftCode)
-		) ||
-		(leftTrackDriver ?
-			{
-				position: leftTrackDriver.finish_position,
-				grid_position: leftTrackDriver.grid_position,
-				best_lap: formatLapSeconds(leftTrackBest),
-				time: leftTrackDriver.status_detail || leftTrackDriver.status,
-			}
-		:	null);
-	const rRow =
-		safeTelemetry.rows?.find(
-			(r) =>
-				r.driver_code === rightCode ||
-				r.team_name === rightCode ||
-				r.driver_name?.includes(rightCode)
-		) ||
-		(rightTrackDriver ?
-			{
-				position: rightTrackDriver.finish_position,
-				grid_position: rightTrackDriver.grid_position,
-				best_lap: formatLapSeconds(rightTrackBest),
-				time: rightTrackDriver.status_detail || rightTrackDriver.status,
-			}
-		:	null);
+	const left = raceSide(leftEntity, trackData, safeTelemetry);
+	const right = raceSide(rightEntity, trackData, safeTelemetry);
+	const leftDriverCode = left.code;
+	const rightDriverCode = right.code;
 
 	const leftTrackLaps =
 		leftDriverCode ?
@@ -1615,66 +1481,14 @@ function RaceWeekendDashboard({
 			trackData?.strategy_driver_laps?.[rightDriverCode] || []
 		:	[];
 
-	const leftTelemetryTrace =
-		isConstructorComparison ?
-			selectFastestTeamTrace(safeTelemetry.lap_traces, leftCode)
-		:	safeTelemetry.lap_traces?.find(
-				(t) =>
-					t.driver_code === leftCode ||
-					t.driver_name?.toLowerCase().includes(leftCode?.toLowerCase()) ||
-					t.team_name === leftCode
-			);
-	const rightTelemetryTrace =
-		isConstructorComparison ?
-			selectFastestTeamTrace(safeTelemetry.lap_traces, rightCode)
-		:	safeTelemetry.lap_traces?.find(
-				(t) =>
-					t.driver_code === rightCode ||
-					t.driver_name?.toLowerCase().includes(rightCode?.toLowerCase()) ||
-					t.team_name === rightCode
-			);
-
-	const leftTelemetryLaps = leftTelemetryTrace?.laps || [];
-	const rightTelemetryLaps = rightTelemetryTrace?.laps || [];
-
-	const leftTelemetryBestLapSec = (() => {
-		const values = leftTelemetryLaps
-			.map((lap) =>
-				pickFirstFinite(
-					Number(lap?.lap_time_sec),
-					Number(lap?.time),
-					parseDurationToSec(lap?.lap_time),
-					parseDurationToSec(lap?.time_str),
-					parseDurationToSec(lap?.time)
-				)
-			)
-			.filter(Number.isFinite);
-		return values.length ? Math.min(...values) : null;
-	})();
-
-	const rightTelemetryBestLapSec = (() => {
-		const values = rightTelemetryLaps
-			.map((lap) =>
-				pickFirstFinite(
-					Number(lap?.lap_time_sec),
-					Number(lap?.time),
-					parseDurationToSec(lap?.lap_time),
-					parseDurationToSec(lap?.time_str),
-					parseDurationToSec(lap?.time)
-				)
-			)
-			.filter(Number.isFinite);
-		return values.length ? Math.min(...values) : null;
-	})();
-
-	const leftBestLapDisplay =
-		Number.isFinite(leftTelemetryBestLapSec) ?
-			formatLapSeconds(leftTelemetryBestLapSec)
-		:	lRow?.best_lap || '--:--.---';
-	const rightBestLapDisplay =
-		Number.isFinite(rightTelemetryBestLapSec) ?
-			formatLapSeconds(rightTelemetryBestLapSec)
-		:	rRow?.best_lap || '--:--.---';
+	const traceOf = (code) =>
+		code ?
+			safeTelemetry.lap_traces?.find((t) => t.driver_code === code)?.laps || []
+		:	[];
+	const leftTelemetryLaps = traceOf(leftDriverCode);
+	const rightTelemetryLaps = traceOf(rightDriverCode);
+	const leftBestLapDisplay = formatLapSeconds(left.best);
+	const rightBestLapDisplay = formatLapSeconds(right.best);
 
 	const leftRawLaps =
 		leftTrackLaps.length > 0 ?
@@ -1707,11 +1521,6 @@ function RaceWeekendDashboard({
 	const rightLapData = filterAnomalousLaps(rightRawLaps);
 	const leftChartLaps = buildChartLaps(leftRawLaps);
 	const rightChartLaps = buildChartLaps(rightRawLaps);
-	const comparableLapGapMs = calculateComparableLapGapMs(
-		leftChartLaps,
-		rightChartLaps
-	);
-
 	const leftLapMap = new Map(leftLapData.map((lap) => [lap.lap, lap]));
 	const rightLapMap = new Map(rightLapData.map((lap) => [lap.lap, lap]));
 	const leftChartLapMap = new Map(leftChartLaps.map((lap) => [lap.lap, lap]));
@@ -1731,8 +1540,8 @@ function RaceWeekendDashboard({
 	for (let i = 1; i <= maxLaps; i++) {
 		const leftLap = leftChartLapMap.get(i);
 		const rightLap = rightChartLapMap.get(i);
-		const leftTime = Number(leftLap?.lap_time_sec);
-		const rightTime = Number(rightLap?.lap_time_sec);
+		const leftTime = num(leftLap?.lap_time_sec);
+		const rightTime = num(rightLap?.lap_time_sec);
 		const leftHasTime = Number.isFinite(leftTime);
 		const rightHasTime = Number.isFinite(rightTime);
 		const pitLap =
@@ -1961,8 +1770,8 @@ function RaceWeekendDashboard({
 				isAverageSelection ? rightAverageLap : selectedRightLap?.lap_time_sec,
 		},
 	].map((metric) => {
-		const left = Number(metric.left);
-		const right = Number(metric.right);
+		const left = num(metric.left);
+		const right = num(metric.right);
 		const hasData = Number.isFinite(left) && Number.isFinite(right);
 		if (!hasData) {
 			return {
@@ -2029,8 +1838,8 @@ function RaceWeekendDashboard({
 			};
 		}
 
-		const leftValue = Number(metric.left);
-		const rightValue = Number(metric.right);
+		const leftValue = num(metric.left);
+		const rightValue = num(metric.right);
 		const value = side === 'left' ? leftValue : rightValue;
 		const opponentValue = side === 'left' ? rightValue : leftValue;
 		const diff = value - opponentValue;
@@ -2086,20 +1895,20 @@ function RaceWeekendDashboard({
 						<div className="grid grid-cols-3 gap-2 items-center border-b border-white/5 pb-2">
 							<span className="text-xs text-white/60">Starting Position</span>
 							<span className="text-center text-sm font-medium">
-								{lRow?.grid_position ? `P${lRow.grid_position}` : '-'}
+								{left.cars.map(gridLabel).join(' · ')}
 							</span>
 							<span className="text-center text-sm font-medium">
-								{rRow?.grid_position ? `P${rRow.grid_position}` : '-'}
+								{right.cars.map(gridLabel).join(' · ')}
 							</span>
 						</div>
 
 						<div className="grid grid-cols-3 gap-2 items-center border-b border-white/5 pb-2">
 							<span className="text-xs text-white/60">Finish Position</span>
 							<span className="text-center text-sm font-medium">
-								{lRow?.position ? `P${lRow.position}` : 'DNF'}
+								{left.cars.map(finishLabel).join(' · ')}
 							</span>
 							<span className="text-center text-sm font-medium">
-								{rRow?.position ? `P${rRow.position}` : 'DNF'}
+								{right.cars.map(finishLabel).join(' · ')}
 							</span>
 						</div>
 
@@ -2115,41 +1924,32 @@ function RaceWeekendDashboard({
 
 						<div className="mt-4 p-3 bg-white/5 rounded-xl flex flex-col items-center justify-center space-y-1">
 							<span className="text-[10px] text-white/50 uppercase tracking-wider">
-								Head-to-Head Gap
+								{isConstructorComparison ?
+									'Gap Between Best Cars'
+								:	'Head-to-Head Gap'}
 							</span>
 							<div className="text-sm font-semibold flex items-center space-x-3 mt-1 text-amber-400">
 								{(() => {
-									if (!lRow || !rRow) return <span>N/A</span>;
-									const pA = parseInt(lRow.position);
-									const pB = parseInt(rRow.position);
-									if (isNaN(pA) && isNaN(pB)) return <span>Both DNF</span>;
-									if (isNaN(pA))
+									// Results list classified cars first, so the first is the best.
+									const [carA] = left.cars;
+									const [carB] = right.cars;
+									const okA = isClassified(carA);
+									const okB = isClassified(carB);
+									if (!okA && !okB) return <span>Neither finished</span>;
+									if (!okA || !okB)
 										return (
 											<span>
-												{rName} finished (DNF for {lName})
+												{okA ? lName : rName} finished (
+												{finishLabel(okA ? carB : carA)} for{' '}
+												{okA ? rName : lName})
 											</span>
 										);
-									if (isNaN(pB))
-										return (
-											<span>
-												{lName} finished (DNF for {rName})
-											</span>
-										);
-									if (pA === pB) return <span>Same Position</span>;
-
-									const ahead = pA < pB ? lName : rName;
-									const gapStr =
-										Number.isFinite(comparableLapGapMs) ?
-											formatTimeDiff(Math.abs(comparableLapGapMs)).replace(
-												'+ ',
-												''
-											)
-										:	calculateGap(lRow, rRow).replace('+ ', '');
+									const aAhead = carA.position < carB.position;
 									return (
 										<>
-											<span>{ahead} ahead by</span>
+											<span>{aAhead ? lName : rName} ahead by</span>
 											<span className="text-white px-2 py-0.5 rounded-md bg-white/10">
-												{gapStr}
+												{aAhead ? raceGap(carA, carB) : raceGap(carB, carA)}
 											</span>
 										</>
 									);
@@ -2165,9 +1965,10 @@ function RaceWeekendDashboard({
 						<h2 className="text-sm font-semibold text-white">
 							Race Lap Traces
 						</h2>
-						{trackGenStatus?.status === 'generating' && (
-							<span className="text-[10px] uppercase tracking-[0.16em] text-amber-300/70">
-								Enriched track data generating...
+						{isConstructorComparison && lapChartData.length > 0 && (
+							<span className="text-[10px] text-white/45">
+								Each team&apos;s fastest car: {leftDriverCode} and{' '}
+								{rightDriverCode}
 							</span>
 						)}
 					</div>
@@ -2356,10 +2157,20 @@ function RaceWeekendDashboard({
 						</>
 					:	<div className="flex-1 border border-white/5 rounded-2xl flex flex-col items-center justify-center bg-white/1">
 							<span className="text-white/20 text-xs uppercase tracking-widest text-center px-4">
-								{safeTelemetry.lap_traces?.length > 0 ?
+								{lapsLoading ?
+									'Loading lap times...'
+								: safeTelemetry.lap_traces?.length > 0 ?
 									'No Laps for selected drivers'
 								:	'Lap Traces Unavailable'}
 							</span>
+							{!lapsLoading && trackGenStatus?.status === 'none' && (
+								<Link
+									href={trackHref}
+									className="mt-3 rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs text-white/70 transition hover:bg-white/6 hover:text-white"
+								>
+									Build this race&apos;s replay in Track
+								</Link>
+							)}
 						</div>
 					}
 				</div>
@@ -2646,14 +2457,9 @@ export default function DriverComparisonPageClient() {
 		constructors: [],
 		rounds: 0,
 	});
-	const [comparisonData, setComparisonData] = useState({
-		scope: 'season',
-		round: null,
-		rounds: 0,
-		race_name: null,
-		drivers: [],
-		constructors: [],
-	});
+	// Rows belong to one exact question, so an old answer is never shown under a new one.
+	const [comparison, setComparison] = useState({ key: '', rows: [] });
+	const [comparisonTry, setComparisonTry] = useState(0);
 	const [loading, setLoading] = useState(true);
 
 	const [schedule, setSchedule] = useState([]);
@@ -2663,11 +2469,6 @@ export default function DriverComparisonPageClient() {
 	const [telemetryLoading, setTelemetryLoading] = useState(false);
 	const [trackData, setTrackData] = useState(null);
 	const [trackGenStatus, setTrackGenStatus] = useState(null);
-	const [dbCareerStats, setDbCareerStats] = useState({
-		drivers: [],
-		constructors: [],
-	});
-
 	// Seed from URL params once — state owns selection from here on
 	const [leftKey, setLeftKey] = useState(() => {
 		const p = searchParams.get('a') || '';
@@ -2678,7 +2479,6 @@ export default function DriverComparisonPageClient() {
 		return requestedType === 'drivers' ? p.trim().toUpperCase() : p.trim();
 	});
 	const [hasUserInteracted, setHasUserInteracted] = useState(false);
-	const hasHydratedYearRef = useRef(false);
 	const markUserInteraction = useCallback(() => {
 		setHasUserInteracted(true);
 	}, []);
@@ -2736,11 +2536,6 @@ export default function DriverComparisonPageClient() {
 					rounds: Number(data?.rounds || 0),
 				});
 				setSchedule(Array.isArray(scheduleData) ? scheduleData : []);
-				if (hasHydratedYearRef.current) {
-					setSelectedRace('all'); // Reset race when user changes year
-				} else {
-					hasHydratedYearRef.current = true;
-				}
 			})
 			.finally(() => {
 				clearTimeout(scheduleTimeout);
@@ -2752,38 +2547,6 @@ export default function DriverComparisonPageClient() {
 			scheduleController.abort();
 		};
 	}, [year]);
-
-	useEffect(() => {
-		Promise.allSettled([
-			getDriverCareerStats(),
-			getConstructorCareerStats(),
-		]).then(([resD, resC]) => {
-			const mapKeysToCamel = (obj) => {
-				if (!obj) return {};
-				return {
-					...obj,
-					worldChampionships: obj.world_championships || 0,
-					careerEntries: obj.career_entries || 0,
-					careerStarts: obj.career_starts || 0,
-					careerWins: obj.career_wins || 0,
-					careerPodiums: obj.career_podiums || 0,
-					careerPoles: obj.career_poles || 0,
-					careerFastestLaps: obj.career_fastest_laps || 0,
-					careerPoints: obj.career_points || 0,
-				};
-			};
-			setDbCareerStats({
-				drivers:
-					resD.status === 'fulfilled' && Array.isArray(resD.value) ?
-						resD.value.map(mapKeysToCamel)
-					:	[],
-				constructors:
-					resC.status === 'fulfilled' && Array.isArray(resC.value) ?
-						resC.value.map(mapKeysToCamel)
-					:	[],
-			});
-		});
-	}, []);
 
 	useEffect(() => {
 		if (selectedRace === 'all' || availableSchedule.length === 0) return;
@@ -2801,14 +2564,13 @@ export default function DriverComparisonPageClient() {
 
 		let active = true;
 		const controller = new AbortController();
-		const timeout = setTimeout(() => {
-			controller.abort();
-		}, OPTIONAL_FETCH_TIMEOUT_MS);
+		setRaceTelemetry(null);
 		setTelemetryLoading(true);
 
 		getTelemetrySessionSnapshot({
 			year,
 			round: effectiveSelectedRace,
+			session: 'Race',
 			signal: controller.signal,
 		})
 			.then((data) => {
@@ -2824,13 +2586,11 @@ export default function DriverComparisonPageClient() {
 				if (active) setRaceTelemetry(null);
 			})
 			.finally(() => {
-				clearTimeout(timeout);
 				if (active) setTelemetryLoading(false);
 			});
 
 		return () => {
 			active = false;
-			clearTimeout(timeout);
 			controller.abort();
 		};
 	}, [year, effectiveSelectedRace]);
@@ -2847,24 +2607,22 @@ export default function DriverComparisonPageClient() {
 		setTrackData(null);
 		setTrackGenStatus({
 			status: 'loading',
-			message: 'Checking enriched track dataset...',
+			message: 'Loading lap times...',
 		});
 
+		// Only a replay that is already stored: building one is a heavy job nobody asked for here.
 		getSessionData(year, effectiveSelectedRace, {
 			signal: controller.signal,
-			onStatus: (status) => {
-				if (!active) return;
-				setTrackGenStatus(status || null);
-			},
+			build: false,
 		})
 			.then((data) => {
 				if (!active) return;
 				setTrackData(data);
-				setTrackGenStatus({ status: 'ready', message: 'Track dataset ready' });
+				setTrackGenStatus({ status: data ? 'ready' : 'none' });
 			})
 			.catch((err) => {
-				if (!active || err?.name === 'AbortError') return;
-				if (err?.response?.status === 401 || err?.response?.status === 403) {
+				if (!active || isRequestCanceled(err)) return;
+				if (err?.status === 401 || err?.status === 403) {
 					setTrackData(null);
 					setTrackGenStatus({
 						status: 'auth_required',
@@ -2876,7 +2634,7 @@ export default function DriverComparisonPageClient() {
 				setTrackData(null);
 				setTrackGenStatus({
 					status: 'error',
-					message: err?.message || 'Track data generation failed',
+					message: err?.message || 'Lap times could not be loaded.',
 				});
 			});
 
@@ -2885,11 +2643,6 @@ export default function DriverComparisonPageClient() {
 			controller.abort();
 		};
 	}, [year, effectiveSelectedRace]);
-
-	// Force season mode if career isn't available
-	useEffect(() => {
-		// Only forcefully reset to season if we know career stats are fully loaded but none matched
-	}, [comparisonType, viewMode]);
 
 	const entities = useMemo(() => {
 		if (comparisonType === 'drivers')
@@ -2902,96 +2655,63 @@ export default function DriverComparisonPageClient() {
 		[entities, comparisonType]
 	);
 
-	useEffect(() => {
-		if (!validKeys.length) return;
-		const nextLeft = validKeys[0];
-		const nextRight = validKeys.find((k) => k !== nextLeft) || nextLeft;
-
-		if (!leftKey || !validKeys.includes(leftKey)) {
-			setLeftKey(nextLeft);
-		}
-		if (!rightKey || !validKeys.includes(rightKey) || rightKey === nextLeft) {
-			setRightKey(nextRight);
-		}
-	}, [validKeys, leftKey, rightKey]);
-
-	// Resolution: state-first, no URL params after initial seed
-	const resolvedLeft = useMemo(() => {
-		if (!validKeys.length) return '';
-		if (validKeys.includes(leftKey)) return leftKey;
-		return validKeys[0];
-	}, [validKeys, leftKey]);
-
-	const resolvedRight = useMemo(() => {
-		if (!validKeys.length) return '';
-		if (validKeys.includes(rightKey) && rightKey !== resolvedLeft)
-			return rightKey;
-		return validKeys.find((k) => k !== resolvedLeft) || resolvedLeft;
-	}, [validKeys, rightKey, resolvedLeft]);
+	const [resolvedLeft, resolvedRight] = useMemo(
+		() => pickPair(validKeys, leftKey, rightKey),
+		[validKeys, leftKey, rightKey]
+	);
 
 	const comparisonScope = useMemo(() => {
 		if (viewMode === 'career') return 'career';
 		return effectiveSelectedRace === 'all' ? 'season' : 'race';
 	}, [viewMode, effectiveSelectedRace]);
 
+	const comparisonKey = [
+		comparisonType,
+		comparisonScope,
+		comparisonScope === 'career' ? '' : year,
+		effectiveSelectedRace,
+		resolvedLeft,
+		resolvedRight,
+	].join('|');
+	const hasPair = Boolean(resolvedLeft && resolvedRight);
+
 	useEffect(() => {
-		if (!resolvedLeft || !resolvedRight) {
-			setComparisonData((prev) => ({
-				...prev,
-				scope: comparisonScope,
-				drivers: [],
-				constructors: [],
-			}));
-			return;
-		}
+		// While a season loads, the pair still belongs to the season before it.
+		if (loading || !hasPair) return undefined;
 
 		let active = true;
+		const drivers = comparisonType === 'drivers';
 		const loadComparison =
-			comparisonType === 'drivers' ?
-				getDriverComparison
-			:	getConstructorComparison;
+			drivers ? getDriverComparison : getConstructorComparison;
 
 		loadComparison(year, {
 			left: resolvedLeft,
 			right: resolvedRight,
 			scope: comparisonScope,
 			round:
-				comparisonScope === 'race' ?
-					Number(effectiveSelectedRace)
-				:	undefined,
+				comparisonScope === 'race' ? Number(effectiveSelectedRace) : undefined,
 		})
 			.then((data) => {
 				if (!active) return;
-				setComparisonData({
-					scope: data?.scope || comparisonScope,
-					round: data?.round ?? null,
-					rounds: Number(data?.rounds || 0),
-					race_name: data?.race_name || null,
-					drivers: Array.isArray(data?.drivers) ? data.drivers : [],
-					constructors:
-						Array.isArray(data?.constructors) ? data.constructors : [],
+				setComparison({
+					key: comparisonKey,
+					rows: drivers ? data.drivers : data.constructors,
+					rounds: data.rounds,
 				});
 			})
 			.catch((error) => {
 				if (!active) return;
-				console.error('Failed to fetch comparison data', error);
-				setComparisonData({
-					scope: comparisonScope,
-					round:
-						comparisonScope === 'race' ?
-							Number(effectiveSelectedRace)
-						:	null,
-					rounds: 0,
-					race_name: null,
-					drivers: [],
-					constructors: [],
-				});
+				setComparison({ key: comparisonKey, rows: [], error: error.message });
 			});
 
 		return () => {
 			active = false;
 		};
 	}, [
+		loading,
+		hasPair,
+		comparisonKey,
+		comparisonTry,
 		comparisonType,
 		year,
 		comparisonScope,
@@ -3000,71 +2720,23 @@ export default function DriverComparisonPageClient() {
 		resolvedRight,
 	]);
 
-	const comparisonRows = useMemo(() => {
-		return comparisonType === 'drivers' ?
-				(Array.isArray(comparisonData.drivers) ? comparisonData.drivers : [])
-			:	(Array.isArray(comparisonData.constructors) ?
-					comparisonData.constructors
-				:	[]);
-	}, [comparisonData, comparisonType]);
-
-	const leftEntity = useMemo(() => {
-		const compared =
-			comparisonRows.find((e) => getKey(e, comparisonType) === resolvedLeft) ||
-			null;
-		return (
-			compared ||
-			entities.find((e) => getKey(e, comparisonType) === resolvedLeft) ||
-			null
-		);
-	}, [comparisonRows, entities, comparisonType, resolvedLeft]);
-	const rightEntity = useMemo(() => {
-		const compared =
-			comparisonRows.find((e) => getKey(e, comparisonType) === resolvedRight) ||
-			null;
-		return (
-			compared ||
-			entities.find((e) => getKey(e, comparisonType) === resolvedRight) ||
-			null
-		);
-	}, [comparisonRows, entities, comparisonType, resolvedRight]);
-
-	// Career catalog entries
-	const leftCat = useMemo(() => {
-		if (viewMode === 'career' && leftEntity) return leftEntity;
-		if (comparisonType === 'drivers') {
-			const dbD = dbCareerStats.drivers.find(
-				(d) =>
-					d.driver_code === leftEntity?.driver_code ||
-					d.driver_name === leftEntity?.driver_name
-			);
-			return dbD || driverCatalog(leftEntity?.driver_code);
-		} else {
-			return (
-				dbCareerStats.constructors.find(
-					(c) => c.team_name === leftEntity?.team_name
-				) || null
-			);
-		}
-	}, [leftEntity, comparisonType, dbCareerStats, viewMode]);
-
-	const rightCat = useMemo(() => {
-		if (viewMode === 'career' && rightEntity) return rightEntity;
-		if (comparisonType === 'drivers') {
-			const dbD = dbCareerStats.drivers.find(
-				(d) =>
-					d.driver_code === rightEntity?.driver_code ||
-					d.driver_name === rightEntity?.driver_name
-			);
-			return dbD || driverCatalog(rightEntity?.driver_code);
-		} else {
-			return (
-				dbCareerStats.constructors.find(
-					(c) => c.team_name === rightEntity?.team_name
-				) || null
-			);
-		}
-	}, [rightEntity, comparisonType, dbCareerStats, viewMode]);
+	const comparisonReady = comparison.key === comparisonKey;
+	const comparedEntity = (key) =>
+		(comparisonReady &&
+			comparison.rows.find((row) => getKey(row, comparisonType) === key)) ||
+		null;
+	const leftEntity = comparedEntity(resolvedLeft);
+	const rightEntity = comparedEntity(resolvedRight);
+	const missingNames = [
+		[resolvedLeft, leftEntity],
+		[resolvedRight, rightEntity],
+	]
+		.filter(([, row]) => !row)
+		.map(([key]) => {
+			const known = entities.find((e) => getKey(e, comparisonType) === key);
+			return known?.driver_name || known?.team_name || key;
+		})
+		.join(' and ');
 
 	const { lc, rc } = useMemo(
 		() => resolveColors(leftEntity, rightEntity),
@@ -3188,26 +2860,30 @@ export default function DriverComparisonPageClient() {
 		:	rightEntity?.team_name;
 
 	const metrics = useMemo(() => {
-		if (viewMode === 'career' && leftCat && rightCat)
-			return buildCareerMetrics(leftCat, rightCat);
+		if (viewMode === 'career')
+			return buildCareerMetrics(leftEntity, rightEntity);
 		return buildSeasonMetrics(leftEntity, rightEntity, comparisonType);
-	}, [viewMode, leftCat, rightCat, leftEntity, rightEntity, comparisonType]);
+	}, [viewMode, leftEntity, rightEntity, comparisonType]);
 
 	const radarData = useMemo(
 		() =>
-			metrics.map((m) => ({
-				metric: m.shortLabel,
-				[lName || 'A']: normalize(m, m.lv, m.rv),
-				[rName || 'B']: normalize(m, m.rv, m.lv),
-			})),
+			metrics
+				.filter((m) => winner(m))
+				.map((m) => ({
+					metric: m.shortLabel,
+					[lName || 'A']: normalize(m, m.lv, m.rv),
+					[rName || 'B']: normalize(m, m.rv, m.lv),
+				})),
 		[metrics, lName, rName]
 	);
 
 	const verdict = useMemo(() => {
 		let lw = 0,
-			rw = 0;
+			rw = 0,
+			compared = 0;
 		metrics.forEach((m) => {
 			const w = winner(m);
+			if (w) compared++;
 			if (w === 'left') lw++;
 			if (w === 'right') rw++;
 		});
@@ -3218,17 +2894,11 @@ export default function DriverComparisonPageClient() {
 				: 'right',
 			lw,
 			rw,
+			compared,
 		};
 	}, [metrics]);
 
 	const canCompare = Boolean(leftEntity && rightEntity);
-	const careerAvailable =
-		(comparisonType === 'drivers' || comparisonType === 'constructors') &&
-		leftCat &&
-		rightCat;
-	const displayedRounds =
-		Number(comparisonData?.rounds || 0) || Number(dataset?.rounds || 0);
-
 	return (
 		<div className="relative min-h-screen bg-[#060607] bg-[url('/images/FormulaHub-BG.png')] bg-cover bg-fixed bg-center px-4 pb-10 pt-24 text-[15px] text-white sm:px-5 sm:pt-28 md:px-8 xl:px-12">
 			<div className="fixed inset-0 z-0 bg-black/90" />
@@ -3294,8 +2964,7 @@ export default function DriverComparisonPageClient() {
 									markUserInteraction();
 									setViewMode('career');
 								}}
-								disabled={!careerAvailable}
-								className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium uppercase tracking-[0.12em] transition-all duration-200 ${viewMode === 'career' ? 'bg-white/12 text-white' : 'text-white/35 hover:text-white/70'} disabled:opacity-25 disabled:cursor-not-allowed`}
+								className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-medium uppercase tracking-[0.12em] transition-all duration-200 ${viewMode === 'career' ? 'bg-white/12 text-white' : 'text-white/35 hover:text-white/70'}`}
 							>
 								<FaTrophy size={9} /> Career
 							</button>
@@ -3312,7 +2981,9 @@ export default function DriverComparisonPageClient() {
 						value={resolvedLeft}
 						onChange={(k) => {
 							markUserInteraction();
+							// Picking the other side's choice swaps the two.
 							setLeftKey(k);
+							setRightKey(k === resolvedRight ? resolvedLeft : resolvedRight);
 						}}
 						entities={entities}
 						comparisonType={comparisonType}
@@ -3327,7 +2998,8 @@ export default function DriverComparisonPageClient() {
 								setLeftKey(resolvedRight);
 								setRightKey(resolvedLeft);
 							}}
-							disabled={!canCompare}
+							disabled={!hasPair}
+							aria-label="Swap sides"
 							className="h-10 w-10 rounded-full border border-white/10 bg-white/4 text-white/35 transition hover:bg-white/8 hover:text-white disabled:opacity-20"
 						>
 							<FaExchangeAlt
@@ -3343,6 +3015,7 @@ export default function DriverComparisonPageClient() {
 						onChange={(k) => {
 							markUserInteraction();
 							setRightKey(k);
+							setLeftKey(k === resolvedLeft ? resolvedRight : resolvedLeft);
 						}}
 						entities={entities}
 						comparisonType={comparisonType}
@@ -3361,6 +3034,7 @@ export default function DriverComparisonPageClient() {
 										markUserInteraction();
 										setLoading(true);
 										setYear(Number(v));
+										setSelectedRace('all');
 									}}
 									years={years}
 									disabled={loading}
@@ -3393,11 +3067,36 @@ export default function DriverComparisonPageClient() {
 					</p>
 				)}
 
-				{loading && <Skeleton />}
+				{(loading || (hasPair && !comparisonReady)) && <Skeleton />}
 
 				{!loading && entities.length < 2 && (
 					<div className="rounded-2xl border border-amber-400/12 bg-amber-500/5 p-5 text-sm text-amber-200/60">
 						Not enough data for this season.
+					</div>
+				)}
+
+				{!loading && hasPair && comparisonReady && !canCompare && (
+					<div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/12 bg-amber-500/5 p-5 text-sm text-amber-200/80">
+						{comparison.error ?
+							<>
+								<span>{comparison.error}</span>
+								<button
+									type="button"
+									onClick={() => {
+										setComparison({ key: '', rows: [] });
+										setComparisonTry((n) => n + 1);
+									}}
+									className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-xs text-white/80 transition hover:bg-white/6"
+								>
+									Try again
+								</button>
+							</>
+						:	<span>
+								{viewMode === 'career' ?
+									`No career record for ${missingNames} yet.`
+								:	`${missingNames} did not take part in this race.`}
+							</span>
+						}
 					</div>
 				)}
 
@@ -3410,14 +3109,14 @@ export default function DriverComparisonPageClient() {
 								comparisonType={comparisonType}
 								accentColor={lc}
 								viewMode={viewMode}
-								careerCat={leftCat}
+								careerCat={leftEntity}
 							/>
 							<IdentityCard
 								entity={rightEntity}
 								comparisonType={comparisonType}
 								accentColor={rc}
 								viewMode={viewMode}
-								careerCat={rightCat}
+								careerCat={rightEntity}
 							/>
 						</div>
 
@@ -3530,10 +3229,10 @@ export default function DriverComparisonPageClient() {
 								</div>
 
 								{/* Career bar chart (career mode) */}
-								{viewMode === 'career' && leftCat && rightCat && (
+								{viewMode === 'career' && (
 									<CareerBarChart
-										leftCat={leftCat}
-										rightCat={rightCat}
+										leftCat={leftEntity}
+										rightCat={rightEntity}
 										lName={lName}
 										rName={rName}
 										lc={lc}
@@ -3553,8 +3252,8 @@ export default function DriverComparisonPageClient() {
 											{verdict.winner === 'tie' ?
 												'Evenly Matched'
 											: verdict.winner === 'left' ?
-												`${lName} leads on ${verdict.lw} of ${metrics.length} metrics`
-											:	`${rName} leads on ${verdict.rw} of ${metrics.length} metrics`
+												`${lName} leads on ${verdict.lw} of ${verdict.compared} metrics`
+											:	`${rName} leads on ${verdict.rw} of ${verdict.compared} metrics`
 											}
 										</p>
 										<div className="mt-4 flex items-center gap-3">
@@ -3568,7 +3267,7 @@ export default function DriverComparisonPageClient() {
 												<div
 													className="rounded-l-full"
 													style={{
-														width: `${(verdict.lw / metrics.length) * 100}%`,
+														width: `${(verdict.lw / Math.max(verdict.compared, 1)) * 100}%`,
 														backgroundColor: lc,
 													}}
 												/>
@@ -3586,8 +3285,8 @@ export default function DriverComparisonPageClient() {
 										</div>
 										<p className="mt-2 text-xs text-white/20">
 											{viewMode === 'career' ?
-												`${metrics.length} lifetime metrics compared`
-											:	`${displayedRounds} rounds · ${year} season`}
+												`${verdict.compared} lifetime metrics compared`
+											:	`${comparison.rounds} rounds · ${year} season`}
 										</p>
 									</div>
 
@@ -3618,28 +3317,14 @@ export default function DriverComparisonPageClient() {
 									</div>
 								</div>
 							</>
-						: (
-							(telemetryLoading && !trackData && !raceTelemetry) ||
-							((trackGenStatus?.status === 'generating' ||
-								trackGenStatus?.status === 'loading') &&
-								!trackData &&
-								!raceTelemetry)
-						) ?
-							<div className="rounded-3xl border border-white/10 bg-[#0b0d12]/95 p-8 text-center mt-4">
-								<h2 className="text-xl font-semibold text-white/50 mb-2 animate-pulse">
-									Loading Race Weekend Data...
-								</h2>
-								{trackGenStatus?.message && (
-									<p className="text-xs text-white/35">
-										{trackGenStatus.message}
-									</p>
-								)}
-							</div>
-						: raceTelemetry || trackData ?
-							<RaceWeekendDashboard
+						:	<RaceWeekendDashboard
 								telemetry={raceTelemetry}
 								trackData={trackData}
 								trackGenStatus={trackGenStatus}
+								lapsLoading={
+									telemetryLoading || trackGenStatus?.status === 'loading'
+								}
+								trackHref={`/track?year=${year}&round=${effectiveSelectedRace}`}
 								leftEntity={leftEntity}
 								rightEntity={rightEntity}
 								lName={lName}
@@ -3648,16 +3333,6 @@ export default function DriverComparisonPageClient() {
 								rc={rc}
 								comparisonType={comparisonType}
 							/>
-						:	<div className="rounded-3xl border border-white/10 bg-[#0b0d12]/95 p-8 text-center mt-4">
-								<h2 className="text-xl font-semibold text-white mb-2">
-									Race Weekend Telemetry
-								</h2>
-								<p className="text-white/50 text-sm max-w-lg mx-auto">
-									Comparison dashboard for Round {effectiveSelectedRace} ({year}{' '}
-									season) between {lName} and {rName} is not available. Data may
-									not be fully synced.
-								</p>
-							</div>
 						}
 					</>
 				)}

@@ -1,11 +1,8 @@
 import api from './api';
 
-function toNumber(value, fallback = 0) {
-	const parsed = Number(value);
-	return Number.isFinite(parsed) ? parsed : fallback;
-}
-
+/** Null when there is no value: Number(null) is 0, which would read as a real zero. */
 function toNullableNumber(value) {
+	if (value == null || value === '') return null;
 	const parsed = Number(value);
 	return Number.isFinite(parsed) ? parsed : null;
 }
@@ -24,8 +21,7 @@ function normalizeDriverRows(rows, year) {
 		poles: Number(row?.poles || 0),
 		top10_finishes: Number(row?.top10_finishes || 0),
 		dnf_count: Number(row?.dnf_count || 0),
-		avg_finish:
-			Number.isFinite(Number(row?.avg_finish)) ? Number(row.avg_finish) : null,
+		avg_finish: toNullableNumber(row?.avg_finish),
 	}));
 }
 
@@ -41,8 +37,7 @@ function normalizeConstructorRows(rows, year) {
 		poles: Number(row?.poles || 0),
 		top10_finishes: Number(row?.top10_finishes || 0),
 		dnf_count: Number(row?.dnf_count || 0),
-		avg_finish:
-			Number.isFinite(Number(row?.avg_finish)) ? Number(row.avg_finish) : null,
+		avg_finish: toNullableNumber(row?.avg_finish),
 	}));
 }
 
@@ -51,32 +46,34 @@ function normalizeDriverComparisonRows(rows, year) {
 		year: Number(row?.year || year),
 		round: toNullableNumber(row?.round),
 		race_name: row?.race_name || null,
-		position: toNumber(row?.position, 0),
+		position: toNullableNumber(row?.position),
 		driver_name: row?.driver_name || 'Unknown Driver',
 		driver_code: row?.driver_code || '',
 		team_name: row?.team_name || 'Unknown Team',
-		points: toNumber(row?.points, 0),
-		wins: toNumber(row?.wins, 0),
-		gap_to_leader: toNumber(row?.gap_to_leader, 0),
-		podiums: toNumber(row?.podiums, 0),
-		poles: toNumber(row?.poles, 0),
-		top10_finishes: toNumber(row?.top10_finishes, 0),
-		dnf_count: toNumber(row?.dnf_count, 0),
+		points: toNullableNumber(row?.points),
+		wins: toNullableNumber(row?.wins),
+		gap_to_leader: toNullableNumber(row?.gap_to_leader),
+		podiums: toNullableNumber(row?.podiums),
+		poles: toNullableNumber(row?.poles),
+		top10_finishes: toNullableNumber(row?.top10_finishes),
+		dnf_count: toNullableNumber(row?.dnf_count),
 		avg_finish: toNullableNumber(row?.avg_finish),
-		races_entered: toNumber(row?.races_entered, 0),
+		races_entered: toNullableNumber(row?.races_entered),
 		grid_position: toNullableNumber(row?.grid_position),
 		status: row?.status || null,
 		laps: toNullableNumber(row?.laps),
+		time: row?.time || null,
+		position_text: row?.position_text || null,
 		driver_id: row?.driver_id || null,
 		nationality: row?.nationality || null,
-		worldChampionships: toNumber(row?.world_championships, 0),
-		careerEntries: toNumber(row?.career_entries, 0),
-		careerStarts: toNumber(row?.career_starts, 0),
-		careerWins: toNumber(row?.career_wins, 0),
-		careerPodiums: toNumber(row?.career_podiums, 0),
-		careerPoles: toNumber(row?.career_poles, 0),
-		careerFastestLaps: toNumber(row?.career_fastest_laps, 0),
-		careerPoints: toNumber(row?.career_points, 0),
+		worldChampionships: toNullableNumber(row?.world_championships),
+		careerEntries: toNullableNumber(row?.career_entries),
+		careerStarts: toNullableNumber(row?.career_starts),
+		careerWins: toNullableNumber(row?.career_wins),
+		careerPodiums: toNullableNumber(row?.career_podiums),
+		careerPoles: toNullableNumber(row?.career_poles),
+		careerFastestLaps: toNullableNumber(row?.career_fastest_laps),
+		careerPoints: toNullableNumber(row?.career_points),
 		lastSyncedYear: toNullableNumber(row?.last_synced_year),
 	}));
 }
@@ -86,27 +83,28 @@ function normalizeConstructorComparisonRows(rows, year) {
 		year: Number(row?.year || year),
 		round: toNullableNumber(row?.round),
 		race_name: row?.race_name || null,
-		position: toNumber(row?.position, 0),
+		position: toNullableNumber(row?.position),
 		team_name: row?.team_name || 'Unknown Team',
-		points: toNumber(row?.points, 0),
-		wins: toNumber(row?.wins, 0),
-		gap_to_leader: toNumber(row?.gap_to_leader, 0),
-		podiums: toNumber(row?.podiums, 0),
-		poles: toNumber(row?.poles, 0),
-		top10_finishes: toNumber(row?.top10_finishes, 0),
-		dnf_count: toNumber(row?.dnf_count, 0),
+		points: toNullableNumber(row?.points),
+		wins: toNullableNumber(row?.wins),
+		gap_to_leader: toNullableNumber(row?.gap_to_leader),
+		podiums: toNullableNumber(row?.podiums),
+		poles: toNullableNumber(row?.poles),
+		top10_finishes: toNullableNumber(row?.top10_finishes),
+		dnf_count: toNullableNumber(row?.dnf_count),
 		avg_finish: toNullableNumber(row?.avg_finish),
-		races_entered: toNumber(row?.races_entered, 0),
+		races_entered: toNullableNumber(row?.races_entered),
+		cars: row?.cars, // single race only
 		constructor_id: row?.constructor_id || null,
 		nationality: row?.nationality || null,
-		worldChampionships: toNumber(row?.world_championships, 0),
-		careerEntries: toNumber(row?.career_entries, 0),
-		careerStarts: toNumber(row?.career_starts, 0),
-		careerWins: toNumber(row?.career_wins, 0),
-		careerPodiums: toNumber(row?.career_podiums, 0),
-		careerPoles: toNumber(row?.career_poles, 0),
-		careerFastestLaps: toNumber(row?.career_fastest_laps, 0),
-		careerPoints: toNumber(row?.career_points, 0),
+		worldChampionships: toNullableNumber(row?.world_championships),
+		careerEntries: toNullableNumber(row?.career_entries),
+		careerStarts: toNullableNumber(row?.career_starts),
+		careerWins: toNullableNumber(row?.career_wins),
+		careerPodiums: toNullableNumber(row?.career_podiums),
+		careerPoles: toNullableNumber(row?.career_poles),
+		careerFastestLaps: toNullableNumber(row?.career_fastest_laps),
+		careerPoints: toNullableNumber(row?.career_points),
 		lastSyncedYear: toNullableNumber(row?.last_synced_year),
 	}));
 }
@@ -132,7 +130,7 @@ export const getConstructorStandings = async (year, options = {}) => {
 };
 
 export const getDriverComparison = async (year, options = {}) => {
-	const params = {};
+	const params = { year };
 	if (options.left) params.left = options.left;
 	if (options.right) params.right = options.right;
 	if (options.scope) params.scope = options.scope;
@@ -157,16 +155,12 @@ export const getDriverComparison = async (year, options = {}) => {
 			drivers: normalizeDriverComparisonRows(payload.drivers, year),
 		};
 	} catch (error) {
-		throw new Error(
-			error.response?.data?.detail ||
-				error.response?.data?.message ||
-				'Failed to fetch driver comparison'
-		);
+		throw error; // already readable, from normalizeApiError
 	}
 };
 
 export const getConstructorComparison = async (year, options = {}) => {
-	const params = {};
+	const params = { year };
 	if (options.left) params.left = options.left;
 	if (options.right) params.right = options.right;
 	if (options.scope) params.scope = options.scope;
@@ -196,11 +190,7 @@ export const getConstructorComparison = async (year, options = {}) => {
 			),
 		};
 	} catch (error) {
-		throw new Error(
-			error.response?.data?.detail ||
-				error.response?.data?.message ||
-				'Failed to fetch constructor comparison'
-		);
+		throw error; // already readable, from normalizeApiError
 	}
 };
 

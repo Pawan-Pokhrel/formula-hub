@@ -59,14 +59,19 @@ export const getYearSchedule = async (year, { forceRefresh = false } = {}) => {
 export const getSessionData = async (
 	year,
 	round,
-	{ onStatus, signal } = {}
+	{ onStatus, signal, build = true } = {}
 ) => {
 	// First request — may return 200 (ready) or 202 (generating)
-	const res = await api.get(`/track/session/${year}/${round}`, { signal });
+	// With build = false a race that isn't stored gives null, and no job is started.
+	const res = await api.get(`/track/session/${year}/${round}`, {
+		signal,
+		params: build ? undefined : { build: false },
+	});
 
 	if (res.status === 200 && res.data?.track) {
 		return res.data; // ready
 	}
+	if (res.status === 204) return null;
 
 	// 202 or json with status "generating" — poll until ready
 	if (onStatus) onStatus(res.data?.data || { status: 'generating' });
