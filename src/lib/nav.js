@@ -16,6 +16,7 @@ export const MAIN_LINKS = [
 ];
 
 export const LEGAL_LINKS = [
+	{ href: '/models', label: 'How good the models are' },
 	{ href: '/privacy', label: 'Privacy' },
 	{ href: '/terms', label: 'Terms' },
 	{ href: '/sources', label: 'Data and credits' },
