@@ -2,7 +2,6 @@
 
 import TyreIcon from '@/components/common/TyreIcon';
 import {
-  getCurrentTelemetrySnapshot,
   getSchedule,
   getTelemetryHistoryEvents,
   getTelemetrySessionSnapshot,
@@ -23,79 +22,7 @@ import DriverBandsPagination from './DriverBandsPagination';
 import { getTelemetryDriverImage } from './telemetryUiUtils';
 import { getTeamLogoPath } from '@/lib/teams';
 import { getCountryCode } from '@/lib/circuits';
-
-function buildContextQuery(snapshot) {
-	const event = snapshot?.event;
-	const session = snapshot?.session;
-	if (!event) return '';
-
-	const params = new URLSearchParams({
-		year: String(event.year),
-		round: String(event.round),
-	});
-	if (session?.name) params.set('session', session.name);
-	if (session?.session_type) params.set('sessionType', session.session_type);
-	return params.toString();
-}
-
-function buildFallbackHistoryEvents(scheduleRows, selectedYear) {
-	const now = new Date();
-
-	return (Array.isArray(scheduleRows) ? scheduleRows : [])
-		.filter((race) => {
-			const raceDate = new Date(race?.date || '');
-			return !Number.isNaN(raceDate.getTime()) && raceDate < now;
-		})
-		.map((race) => ({
-			year: selectedYear,
-			round: Number(race?.round || 0),
-			event: race?.race_name || race?.event || `Round ${race?.round || '?'}`,
-			country: race?.circuit?.country || race?.country || 'Unknown',
-			location: race?.circuit?.location || race?.location || 'Unknown',
-			race_date_utc: race?.date || null,
-			sessions: [
-				{
-					name: 'Race',
-					session_type: 'race',
-					start_utc: race?.date || null,
-					status: 'completed',
-				},
-			],
-		}))
-		.filter((race) => race.round > 0)
-		.sort((a, b) => b.round - a.round);
-}
-
-function getPreferredSessionName(eventItem, preferredSession = '') {
-	const sessions = Array.isArray(eventItem?.sessions) ? eventItem.sessions : [];
-	if (!sessions.length) return preferredSession || '';
-
-	const normalizedPreferred = String(preferredSession || '')
-		.trim()
-		.toLowerCase();
-	if (normalizedPreferred) {
-		const preferredMatch = sessions.find(
-			(session) =>
-				String(session?.name || '')
-					.trim()
-					.toLowerCase() === normalizedPreferred
-		);
-		if (preferredMatch?.name) return preferredMatch.name;
-	}
-
-	const raceSession = sessions.find((session) => {
-		const byType = String(session?.session_type || '')
-			.trim()
-			.toLowerCase();
-		const byName = String(session?.name || '')
-			.trim()
-			.toLowerCase();
-		return byType === 'race' || byName === 'race';
-	});
-	if (raceSession?.name) return raceSession.name;
-
-	return sessions[sessions.length - 1]?.name || preferredSession || '';
-}
+import { defaultSession, isAnswerFor, listEvents } from '@/lib/telemetry';
 
 const TYRE_COMPOUND_META = {
 	S: { label: 'Soft' },
@@ -266,27 +193,39 @@ export default function TelemetryPageClient() {
 	const currentYear = new Date().getFullYear();
 	const queryYear = Number(searchParams.get('year'));
 	const queryRound = Number(searchParams.get('round'));
-	const querySession = String(searchParams.get('session') || '').trim();
-	const initialYear =
-		Number.isFinite(queryYear) && queryYear >= 2018 ? queryYear : currentYear;
-	const initialQueryRoundRef = useRef(
-		Number.isFinite(queryRound) && queryRound > 0 ? queryRound : null
-	);
-	const initialQuerySessionRef = useRef(querySession);
 
-	const [snapshot, setSnapshot] = useState(null);
-	const [loading, setLoading] = useState(true);
-	const [historyLoading, setHistoryLoading] = useState(true);
-	const [selectedYear, setSelectedYear] = useState(initialYear);
-	const [historyEvents, setHistoryEvents] = useState([]);
-	const [selectedRound, setSelectedRound] = useState(
-		Number.isFinite(queryRound) && queryRound > 0 ? queryRound : null
+	const [selectedYear, setSelectedYear] = useState(
+		queryYear >= 2018 && queryYear <= currentYear ? queryYear : currentYear
 	);
-	const [selectedSession, setSelectedSession] = useState(querySession);
+	const [selectedRound, setSelectedRound] = useState(
+		queryRound > 0 ? queryRound : null
+	);
+	const [selectedSession, setSelectedSession] = useState(
+		String(searchParams.get('session') || '').trim()
+	);
 	const [selectedDriverCode, setSelectedDriverCode] = useState('');
-	const [error, setError] = useState(null);
-	const hasConsumedInitialQueryRef = useRef(false);
-	const skipNextSessionFetchRef = useRef(false);
+	// Without a season in the link, a year with no session yet gives way to the one before.
+	const mayStepBackRef = useRef(!queryYear);
+
+	// Each answer is kept with the choice it belongs to, and is shown only while that is
+	// still the choice. So a slow or failed request can never leave another race on screen.
+	const [season, setSeason] = useState({ key: '' });
+	const [answer, setAnswer] = useState({ key: '' });
+	const [attempt, setAttempt] = useState(0);
+	const seasonKey = `${selectedYear}|${attempt}`;
+	const answerKey = `${selectedYear}|${selectedRound}|${selectedSession}|${attempt}`;
+	const seasonReady = season.key === seasonKey;
+	const historyEvents = useMemo(
+		() => (seasonReady ? season.events : []),
+		[seasonReady, season]
+	);
+	const snapshot = answer.key === answerKey ? answer.snapshot || null : null;
+	const historyLoading = !seasonReady;
+	const error =
+		answer.key === answerKey ? answer.error || null
+		: seasonReady && !selectedRound ? season.error
+		: null;
+	const loading = !snapshot && !error;
 
 	const yearOptions = useMemo(
 		() =>
@@ -300,118 +239,74 @@ export default function TelemetryPageClient() {
 	useEffect(() => {
 		let active = true;
 
-		const hasQueryRound =
-			Number.isFinite(initialQueryRoundRef.current) &&
-			Number(initialQueryRoundRef.current) > 0;
-		const useInitialQuerySnapshot =
-			hasQueryRound && !hasConsumedInitialQueryRef.current;
-
-		const snapshotPromise =
-			useInitialQuerySnapshot ?
-				getTelemetrySessionSnapshot({
-					year: selectedYear,
-					round: Number(initialQueryRoundRef.current),
-					session: initialQuerySessionRef.current || undefined,
-				})
-			:	getCurrentTelemetrySnapshot();
-
-		Promise.all([
-			snapshotPromise,
-			getTelemetryHistoryEvents(selectedYear, 32).catch(() => []),
-			getSchedule(selectedYear).catch(() => []),
-		])
-			.then(([snapshotData, historyData, scheduleData]) => {
-				if (!active) return;
-
-				const telemetryHistory = Array.isArray(historyData) ? historyData : [];
-				const fallbackHistory = buildFallbackHistoryEvents(
-					scheduleData,
-					selectedYear
-				);
-				const history =
-					telemetryHistory.length > 0 ? telemetryHistory : fallbackHistory;
-
-				setSnapshot(snapshotData || null);
-				setHistoryEvents(history);
-
-				const initialRound =
-					useInitialQuerySnapshot ? Number(initialQueryRoundRef.current) : null;
-				const rounds = history;
-				const matching = rounds.find(
-					(event) => Number(event.round) === initialRound
-				);
-				const selectedEvent = matching || rounds[0] || null;
-				if (selectedEvent) {
-					setSelectedRound(Number(selectedEvent.round));
-					const fallbackSession =
-						(useInitialQuerySnapshot ? initialQuerySessionRef.current : '') ||
-						getPreferredSessionName(
-							selectedEvent,
-							snapshotData?.session?.name || ''
-						);
-					setSelectedSession(fallbackSession);
-				}
-
-				if (useInitialQuerySnapshot) {
-					skipNextSessionFetchRef.current = true;
-				}
-
-				const firstDriverCode =
-					snapshotData?.lap_traces?.[0]?.driver_code || '';
-				setSelectedDriverCode(firstDriverCode);
-			})
-			.catch((err) => {
-				if (!active) return;
-				setError(err?.message || 'Unable to load telemetry.');
-			})
-			.finally(() => {
-				if (!active) return;
-				hasConsumedInitialQueryRef.current = true;
-				setLoading(false);
-				setHistoryLoading(false);
+		Promise.allSettled([
+			getTelemetryHistoryEvents(selectedYear, 32),
+			getSchedule(selectedYear),
+		]).then(([history, schedule]) => {
+			if (!active) return;
+			const events = listEvents(history.value, schedule.value, selectedYear);
+			if (!events.length && mayStepBackRef.current) {
+				mayStepBackRef.current = false;
+				setSelectedYear(selectedYear - 1);
+				return;
+			}
+			mayStepBackRef.current = false;
+			setSeason({
+				key: seasonKey,
+				events,
+				error:
+					events.length ? null
+					: schedule.status === 'rejected' ?
+						`The ${selectedYear} races could not be loaded.`
+					:	`There are no finished sessions for ${selectedYear} yet.`,
 			});
+		});
 
 		return () => {
 			active = false;
 		};
-	}, [selectedYear]);
+	}, [selectedYear, seasonKey]);
+
+	// Fill in what the visitor has not chosen: the latest race, and its main session.
+	if (seasonReady && !selectedRound && historyEvents.length) {
+		setSelectedRound(Number(historyEvents[0].round));
+		setSelectedSession(defaultSession(historyEvents[0]));
+	} else if (seasonReady && selectedRound && !selectedSession) {
+		setSelectedSession(
+			defaultSession(
+				historyEvents.find((item) => Number(item.round) === selectedRound)
+			)
+		);
+	}
 
 	useEffect(() => {
-		if (!selectedRound) return;
-		if (skipNextSessionFetchRef.current) {
-			skipNextSessionFetchRef.current = false;
-			return;
-		}
-		let active = true;
-
-		getTelemetrySessionSnapshot({
+		if (!selectedRound || !selectedSession) return undefined;
+		const controller = new AbortController();
+		const choice = {
 			year: selectedYear,
 			round: selectedRound,
-			session: selectedSession || undefined,
-		})
+			session: selectedSession,
+		};
+
+		getTelemetrySessionSnapshot({ ...choice, signal: controller.signal })
 			.then((data) => {
-				if (!active || !data) return;
-				setSnapshot(data);
-				setError(null);
-				setSelectedDriverCode((prev) => {
-					const traces = Array.isArray(data?.lap_traces) ? data.lap_traces : [];
-					if (!traces.length) return '';
-					if (traces.some((trace) => trace.driver_code === prev)) return prev;
-					return traces[0].driver_code || '';
-				});
+				if (controller.signal.aborted) return;
+				setAnswer(
+					isAnswerFor(data, choice) ?
+						{ key: answerKey, snapshot: data }
+					:	{ key: answerKey, error: 'There is no data for this session yet.' }
+				);
 			})
 			.catch((err) => {
-				if (!active) return;
-				setError(err?.message || 'Unable to load telemetry session.');
-			})
-			.finally(() => {
-				if (active) setLoading(false);
+				if (controller.signal.aborted) return;
+				setAnswer({
+					key: answerKey,
+					error: err?.message || 'This session could not be loaded.',
+				});
 			});
 
-		return () => {
-			active = false;
-		};
-	}, [selectedYear, selectedRound, selectedSession]);
+		return () => controller.abort();
+	}, [selectedYear, selectedRound, selectedSession, answerKey]);
 
 	useEffect(() => {
 		if (!selectedRound) return;
@@ -444,7 +339,6 @@ export default function TelemetryPageClient() {
 
 	const event = snapshot?.event;
 	const session = snapshot?.session;
-	const contextQuery = useMemo(() => buildContextQuery(snapshot), [snapshot]);
 	const countryCode = getCountryCode(event?.country || '');
 	const lapTraces = useMemo(
 		() => (Array.isArray(snapshot?.lap_traces) ? snapshot.lap_traces : []),
@@ -469,6 +363,22 @@ export default function TelemetryPageClient() {
 			Array.isArray(selectedEvent?.sessions) ? selectedEvent.sessions : [],
 		[selectedEvent]
 	);
+
+	// The links to other pages carry the choice itself, so they work while it still loads.
+	const contextQuery = useMemo(() => {
+		if (!selectedRound) return '';
+		const params = new URLSearchParams({
+			year: String(selectedYear),
+			round: String(selectedRound),
+		});
+		if (selectedSession) params.set('session', selectedSession);
+		const type =
+			session?.session_type ||
+			completedSessions.find((item) => item.name === selectedSession)
+				?.session_type;
+		if (type) params.set('sessionType', type);
+		return params.toString();
+	}, [selectedYear, selectedRound, selectedSession, session, completedSessions]);
 
 	const seasonOptions = useMemo(
 		() =>
@@ -655,8 +565,7 @@ export default function TelemetryPageClient() {
 							<CustomSelect
 								value={String(selectedYear)}
 								onChange={(nextValue) => {
-									setLoading(true);
-									setHistoryLoading(true);
+									if (Number(nextValue) === selectedYear) return;
 									setSelectedRound(null);
 									setSelectedSession('');
 									setSelectedYear(Number(nextValue));
@@ -676,13 +585,13 @@ export default function TelemetryPageClient() {
 									const nextEvent = historyEvents.find(
 										(item) => Number(item.round) === round
 									);
-									setLoading(true);
+									if (round === selectedRound) return;
 									setSelectedRound(round);
-									setSelectedSession(getPreferredSessionName(nextEvent));
+									setSelectedSession(defaultSession(nextEvent));
 								}}
 								options={raceOptions}
 								disabled={historyLoading || raceOptions.length === 0}
-								placeholder="Select Race"
+								placeholder={historyLoading ? 'Loading races…' : 'Select Race'}
 								renderOption={renderRaceOption}
 								renderValue={renderRaceValue}
 							/>
@@ -693,10 +602,7 @@ export default function TelemetryPageClient() {
 							</label>
 							<CustomSelect
 								value={selectedSession}
-								onChange={(nextValue) => {
-									setLoading(true);
-									setSelectedSession(String(nextValue));
-								}}
+								onChange={(nextValue) => setSelectedSession(String(nextValue))}
 								options={sessionOptions}
 								disabled={sessionOptions.length === 0}
 								placeholder="Select Session"
@@ -710,7 +616,19 @@ export default function TelemetryPageClient() {
 							<div className="h-4 w-72 rounded bg-white/10" />
 						</div>
 					: error ?
-						<p className="mt-3 text-sm text-red-300">{error}</p>
+						<div
+							role="status"
+							className="mt-4 flex flex-wrap items-center gap-3 text-sm text-red-200"
+						>
+							{error}
+							<button
+								type="button"
+								onClick={() => setAttempt((count) => count + 1)}
+								className="rounded-full border border-white/25 px-3 py-1 font-semibold text-white hover:bg-white/10"
+							>
+								Try again
+							</button>
+						</div>
 					:	<div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-zinc-300">
 							{event?.event && (
 								<span className="font-semibold text-white">{event.event}</span>
