@@ -50,6 +50,7 @@ const nextConfig = {
 		return [
 			{ source: '/schedule', destination: '/races', permanent: true },
 			{ source: '/dashboard', destination: '/', permanent: true },
+			{ source: '/races/:year(\\d{4})/:round(\\d{1,2})', destination: '/races/:year/:round/replay', permanent: false },
 			...Object.entries(OLD_RACE_PAGES).flatMap(([source, view]) => [
 				{ source, has: YEAR_AND_ROUND, destination: `/races/:year/:round/${view}`, permanent: true },
 				{ source, destination: '/races', permanent: true },

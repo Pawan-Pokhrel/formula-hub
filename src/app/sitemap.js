@@ -20,7 +20,7 @@ export default async function sitemap() {
 	const races = seasons
 		.flatMap((list) => list ?? [])
 		.filter((race) => new Date(race.date) < new Date())
-		.flatMap(({ year, round, state }) => [raceHref(year, round), ...(['ready', 'estimated'].includes(state) ? VIEWS.map((view) => raceHref(year, round, view)) : [])]);
+		.flatMap(({ year, round, state }) => (['ready', 'estimated'].includes(state) ? VIEWS : ['laps']).map((view) => raceHref(year, round, view)));
 	return [
 		...PAGES,
 		...CURRENT_DRIVERS.map(({ slug }) => `/drivers/${slug}`),

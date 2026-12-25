@@ -4,7 +4,7 @@ import Button from '@/components/ui/Button';
 import Circuit from '@/components/ui/Circuit';
 import { Failed } from '@/components/ui/State';
 import { NO_POSITIONS } from '@/lib/races/find';
-import { loginHref } from '@/lib/nav';
+import { loginHref, raceHref } from '@/lib/nav';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePathname } from 'next/navigation';
 import { usePrepareRace } from '../races/usePrepareRace';
@@ -81,7 +81,10 @@ export function Missing() {
 						{isAuthenticated ?
 							<Button look="red" onClick={start}>{error ? 'Try again' : 'Prepare this race'}</Button>
 						:	<Button look="red" href={loginHref(path)}>Sign in to prepare it</Button>}
-						<Button look="quiet" href="/races">Choose another race</Button>
+						<div className="flex flex-wrap justify-center gap-2">
+							{!path.endsWith('/laps') && <Button href={raceHref(year, round, 'laps')}>See the result</Button>}
+							<Button look="quiet" href="/races">Choose another race</Button>
+						</div>
 					</>
 				}
 			</div>

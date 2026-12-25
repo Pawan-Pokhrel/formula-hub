@@ -43,11 +43,6 @@
 		"css": 26,
 		"fonts": 39
 	},
-	"/races/[year]/[round]": {
-		"js": 197,
-		"css": 26,
-		"fonts": 39
-	},
 	"/races/[year]/[round]/forecast": {
 		"js": 236,
 		"css": 26,
