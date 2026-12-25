@@ -8,7 +8,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 
 const AUTH_PAGES = ['/login', '/register'];
-const NEEDS_ACCOUNT = ['/profile', '/track', '/predict', '/strategy', '/telemetry', '/compare'];
+const NEEDS_ACCOUNT = ['/profile', '/track', '/predict', '/strategy', '/telemetry'];
 
 const under = (path, list) => list.some((at) => path === at || path.startsWith(`${at}/`));
 

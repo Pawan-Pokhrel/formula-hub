@@ -1,9 +1,9 @@
 /**
  * Two sides on shared rows, growing from a line down the middle. `rows` are
  * { label, a, b, text?: [a, b], lowWins? }. The better side is bright and the other dimmed;
- * a value we don't have is a dash without a bar.
+ * a value we don't have is a dash without a bar. `valueClass` gives long figures more width.
  */
-export default function PairedBars({ a, b, rows, className = '' }) {
+export default function PairedBars({ a, b, rows, valueClass = 'w-12', className = '' }) {
 	const known = (value) => value !== null && value !== undefined;
 	return (
 		<table className={`w-full border-collapse ${className}`}>
@@ -34,7 +34,7 @@ export default function PairedBars({ a, b, rows, className = '' }) {
 										/>
 									)}
 								</div>
-								<span className={`w-12 text-[15px] tabular-nums ${isLeft ? 'text-left' : 'text-right'} ${level || wins ? 'font-bold text-white' : 'text-white/70'}`}>
+								<span className={`${valueClass} shrink-0 text-[15px] tabular-nums ${isLeft ? 'text-left' : 'text-right'} ${level || wins ? 'font-bold text-white' : 'text-white/70'}`}>
 									{known(value) ? (text ?? value) : '–'}
 								</span>
 							</div>
