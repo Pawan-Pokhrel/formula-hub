@@ -3,6 +3,7 @@
 import Button from '@/components/ui/Button';
 import Circuit from '@/components/ui/Circuit';
 import { Failed } from '@/components/ui/State';
+import { NO_POSITIONS } from '@/lib/races/find';
 import { loginHref } from '@/lib/nav';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePathname } from 'next/navigation';
@@ -49,7 +50,7 @@ export function Missing() {
 	const path = usePathname();
 	const { busy, message, error, start } = usePrepareRace({ year, round, state: row?.state }, retry);
 	const upcoming = row?.state === 'upcoming';
-	const possible = !row || ['possible', 'preparing', 'ready', 'estimated'].includes(row.state);
+	const possible = !row || ['possible', 'guess', 'preparing', 'ready', 'estimated'].includes(row.state);
 	return (
 		<Middle>
 			<div className="panel grid w-full max-w-2xl place-items-center gap-4 px-6 py-12 text-center">
@@ -75,7 +76,7 @@ export function Missing() {
 				:	<>
 						<h2 className="text-xl font-bold">This race isn’t ready yet</h2>
 						<p className="max-w-md text-[15px] text-text-2">
-							{error ? error.message : 'It has to be prepared once, which takes a few minutes. After that it opens at once for everyone.'}
+							{error ? error.message : row?.state === 'guess' ? NO_POSITIONS : 'It has to be prepared once, which takes a few minutes. After that it opens at once for everyone.'}
 						</p>
 						{isAuthenticated ?
 							<Button look="red" onClick={start}>{error ? 'Try again' : 'Prepare this race'}</Button>

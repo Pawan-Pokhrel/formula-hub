@@ -7,7 +7,7 @@ import { useStored } from '@/lib/useStored';
 import { useState } from 'react';
 import { FaKeyboard } from 'react-icons/fa';
 import KeyHelp from './KeyHelp';
-import Player from './Player';
+import Player, { LapBox } from './Player';
 import { useClock, useRace, useSecond } from './RaceProvider';
 import RaceTower, { TowerModes } from './RaceTower';
 import { useRaceKeys } from './useRaceKeys';
@@ -47,19 +47,19 @@ export default function RaceDesk({ parts, children, keys, keyList, action, lamps
 	const board = race.board(second);
 	const tower = (large) =>
 		board && <RaceTower race={race} board={board} second={second} mode={mode} car={car} onChoose={choose} fast={fast} jump={seeks} large={large} />;
-	const modes = <TowerModes mode={mode} onMode={setMode} />;
+	const modes = <TowerModes mode={mode} onMode={setMode} large={!desktop} />;
 
 	if (!desktop) {
 		const items = [...parts.map(({ value, label }) => ({ value, label })), { value: 'order', label: 'Order' }];
 		return (
 			<div className="page-lamps relative flex-1 pb-52" style={lamps}>
+				<LapBox id="desk-lap" className="px-4 pt-3 sm:hidden" />
 				<div className="px-3 pt-3">
 					<Tabs label="Parts of this page" items={items} value={tab} onChange={setTab} panel="desk-panel" className="stretch-tabs" />
 				</div>
 				<div id="desk-panel" role="tabpanel" className="space-y-4 px-3 pt-4">
 					{tab === 'order' ?
 						<>
-							<LapLine second={second} fast={fast} />
 							{modes}
 							{tower(true)}
 						</>

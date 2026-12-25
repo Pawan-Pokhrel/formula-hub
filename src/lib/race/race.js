@@ -245,6 +245,7 @@ export function createRace(header) {
 		lapAt,
 		lapOf,
 		lapsOf,
+		lapEnd,
 		tyreOn,
 		inPit,
 		flagsAt,

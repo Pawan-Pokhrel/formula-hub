@@ -19,7 +19,7 @@ export default function Feed({ count, open }) {
 	const seen = race.events.slice(0, count).filter((event) => inFeed(event, filter)).slice(-SHOWN).reverse();
 	return (
 		<div className="flex h-full min-h-0 flex-col">
-			<div role="radiogroup" aria-label="Show in the feed" className="flex shrink-0 gap-1 overflow-x-auto px-2 py-2.5 [scrollbar-width:none]">
+			<div role="radiogroup" aria-label="Show in the feed" className="flex shrink-0 gap-1 overflow-x-auto px-2 py-2.5 [scrollbar-width:none] lg:justify-between lg:gap-0.5">
 				{FEED_KINDS.map(({ value, label }) => (
 					<button
 						key={value}
@@ -27,7 +27,7 @@ export default function Feed({ count, open }) {
 						role="radio"
 						aria-checked={filter === value}
 						onClick={() => setFilter(value)}
-						className={`h-8 shrink-0 rounded-full border px-2 text-[13px] font-semibold transition-colors max-lg:h-10 max-lg:px-3.5 ${filter === value ? 'border-white bg-white text-black' : 'border-white/15 bg-white/5 text-white/80 hover:border-white/40'}`}
+						className={`h-8 shrink-0 rounded-full border px-2 text-[13px] lg:max-[1799px]:px-1.5 lg:max-[1799px]:text-xs font-semibold transition-colors max-lg:h-10 max-lg:px-3.5 ${filter === value ? 'border-white bg-white text-black' : 'border-white/15 bg-white/5 text-white/80 hover:border-white/40'}`}
 					>
 						{label}
 					</button>

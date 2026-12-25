@@ -1,12 +1,12 @@
 import Link from '@/components/common/IntentLink';
-import { LEGAL_LINKS, MAIN_LINKS, YOUR_CALL } from '@/lib/nav';
+import { LEGAL_LINKS, MAIN_LINKS, SOURCE_CODE, YOUR_CALL } from '@/lib/nav';
 import MotionSwitch from './MotionSwitch';
 import RaceLinks from './RaceLinks';
 
 const LINK = 'inline-flex min-h-9 items-center text-[15px] text-text-2 hover:text-white';
 
 /** Without `links` it lists the pages of the race you had open last. */
-function Links({ title, links }) {
+function Links({ title, links, children }) {
 	return (
 		<nav aria-label={title}>
 			<h2 className="text-sm font-semibold text-white">{title}</h2>
@@ -18,6 +18,7 @@ function Links({ title, links }) {
 						</li>
 					))
 				:	<RaceLinks className={LINK} />}
+				{children}
 			</ul>
 		</nav>
 	);
@@ -37,7 +38,11 @@ export default function Footer() {
 					</div>
 					<Links title="Explore" links={[...MAIN_LINKS, YOUR_CALL]} />
 					<Links title="Open a race" />
-					<Links title="About" links={LEGAL_LINKS} />
+					<Links title="About" links={LEGAL_LINKS}>
+						<li>
+							<a href={SOURCE_CODE} target="_blank" rel="noopener noreferrer" className={LINK}>Source code</a>
+						</li>
+					</Links>
 				</div>
 				<p className="mt-10 max-w-4xl border-t border-white/10 pt-6 text-[13px] leading-relaxed text-text-2">
 					This website is unofficial and is not associated in any way with the Formula 1 companies. F1, FORMULA ONE,

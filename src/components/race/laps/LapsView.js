@@ -23,6 +23,17 @@ const PHONE_TABS = [
 	{ value: 'laps', label: 'Laps' },
 ];
 const MOST = 4;
+const RACE = 'Race';
+
+/** ?session=Qualifying, so a link opens what you were looking at. */
+const sessionAsked = () => (typeof window !== 'undefined' && new URLSearchParams(location.search).get('session')) || RACE;
+function keepSession(name) {
+	const query = new URLSearchParams(location.search);
+	if (name === RACE) query.delete('session');
+	else query.set('session', name);
+	const text = query.toString().replaceAll('%2C', ',');
+	history.replaceState(history.state, '', text ? `?${text}` : location.pathname);
+}
 
 function Panel({ title, lead, children, className = '' }) {
 	return (
@@ -40,7 +51,7 @@ export default function LapsView() {
 	const router = useRouter();
 	const wide = useMedia('(min-width: 1100px)');
 	const weekend = useWeekend();
-	const [name, setName] = useState('Race');
+	const [name, setName] = useState(sessionAsked);
 	const [tab, setTab] = useState('result');
 	const { session, error, retry } = useSession(name);
 	const traces = useTraces(name === 'Race');
@@ -52,7 +63,10 @@ export default function LapsView() {
 	if (error?.status === 404 && name === 'Race') return <Missing />;
 
 	const picker = weekend.length > 1 && (
-		<Select label="Session" hideLabel value={name} options={weekend.map((value) => ({ value, label: value }))} onChange={setName} className="w-52" />
+		<Select label="Session" hideLabel value={name} options={weekend.map((value) => ({ value, label: value }))} onChange={(value) => {
+			setName(value);
+			keepSession(value);
+		}} className="w-52" />
 	);
 	const head = (
 		<div className="mb-5 flex flex-wrap items-center justify-between gap-4">
@@ -111,6 +125,8 @@ export default function LapsView() {
 							'Our source has not published lap times for this race yet, so there is only the result.'
 						: year < 2018 ?
 							`There are no lap times for ${year}: the timing data starts in 2018.`
+						: row?.state === 'guess' ?
+							'The source gives the lap times of this race only to paid accounts, which this site doesn’t have.'
 						: row?.state === 'possible' ?
 							'Lap times appear here once this race has been prepared for the replay.'
 						:	'The source has no lap times for this session.'}{' '}

@@ -13,7 +13,7 @@ import { raceHref } from '@/lib/nav';
 import { FaCloudRain, FaCompress, FaCrosshairs, FaExpand, FaEye, FaEyeSlash, FaFilm, FaKeyboard, FaListOl, FaShareAlt, FaStream } from 'react-icons/fa';
 import KeyHelp from '../KeyHelp';
 import PitBoard from '../PitBoard';
-import Player from '../Player';
+import Player, { LapBox } from '../Player';
 import { useClock, useRace, useSecond } from '../RaceProvider';
 import RaceTower, { TowerModes } from '../RaceTower';
 import { useRaceKeys } from '../useRaceKeys';
@@ -60,7 +60,7 @@ function Tool({ label, on, onClick, children, className = '' }) {
 	);
 }
 
-function Weather({ now, hide }) {
+function Weather({ now, hide, all = false }) {
 	if (!now) return null;
 	const facts = [
 		['Track', now.track, '°C'],
@@ -79,7 +79,7 @@ function Weather({ now, hide }) {
 			{facts
 				.filter(([, value]) => value !== null && value !== undefined)
 				.map(([label, value, unit], i) => (
-					<div key={label} className={`flex h-7 items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 ${i > 1 ? 'max-xl:hidden' : ''}`}>
+					<div key={label} className={`flex h-7 items-center gap-1.5 rounded-full border border-white/15 bg-black/60 px-3 ${i > 1 && !all ? 'max-xl:hidden' : ''}`}>
 						<dt className="text-text-2">{label}</dt>
 						<dd className="font-semibold tabular-nums">
 							{Math.round(value)}
@@ -92,7 +92,7 @@ function Weather({ now, hide }) {
 }
 
 /** The map with everything that lies on it. */
-function Stage({ battle, second, fast, follow, setFollow, showBoard, insets, tools, director, children }) {
+function Stage({ battle, second, fast, follow, setFollow, showBoard, insets, tools, corner, director, children }) {
 	const { race, car, chosen, year, round } = useRace();
 	const playing = useClock((now) => now.playing);
 	const share = () => shareLink(raceHref(year, round, 'replay', { t: second, drivers: chosen.join(',') }), `${race.name} ${year}`);
@@ -110,7 +110,7 @@ function Stage({ battle, second, fast, follow, setFollow, showBoard, insets, too
 			<TrackMap battle={battle} follow={follow && Boolean(car)} insets={insets} />
 			<StartLights />
 			<div className="pointer-events-none absolute inset-x-3 top-3 flex items-start justify-between gap-3">
-				{showBoard ? <PitBoard race={race} car={car} second={second} fast={fast} /> : <span />}
+				{showBoard ? <PitBoard race={race} car={car} second={second} fast={fast} /> : corner}
 				<div className="pointer-events-auto flex gap-2">
 					{car && (
 						<Tool label="Camera on this car" on={follow} onClick={() => setFollow(!follow)}><FaCrosshairs aria-hidden /></Tool>
@@ -247,20 +247,24 @@ export default function ReplayView() {
 		const items = [{ value: 'order', label: 'Order' }, ...SIDE_TABS];
 		return (
 			<div className="flex flex-1 flex-col pb-36">
-				<div className="sticky top-[69px] z-10 h-[44dvh] min-h-72 border-b border-white/12">
-					<Stage battle={battle} second={second} fast={fast} follow={follow} setFollow={setFollow} director={director} insets={{ top: 34, right: 30, bottom: second === 0 ? 96 : 50, left: 30 }} />
+				<div className="sticky top-[69px] z-10 h-[37dvh] min-h-64 border-b border-white/12">
+					<Stage battle={battle} second={second} fast={fast} follow={follow} setFollow={setFollow} director={director} insets={{ top: 62, right: 34, bottom: second === 0 ? 96 : 50, left: 34 }}
+						corner={
+							<div className="space-y-2">
+								<LapBox id="map-lap" className="pointer-events-auto h-11 rounded-full border border-white/20 bg-black/60 pr-4 pl-4 backdrop-blur-xs" />
+								{car && <PitBoard race={race} car={car} second={second} fast={fast} small />}
+							</div>
+						}
+					/>
 				</div>
 				{director.on && second < race.end && <DirectorCard director={director} className="mx-3 mt-3" />}
-				<div className="flex items-center justify-between gap-3 px-4 pt-3">
-					{lapLine}
-					<PitBoard race={race} car={car} second={second} fast={fast} small />
-				</div>
 				<PhoneTabs items={items} value={side} onChange={setSide} />
 				<div id="race-panel" role="tabpanel" className="px-1">
 					{side === 'order' ?
 						<div className="space-y-2 px-3">
-							<TowerModes mode={mode} onMode={(value) => set({ mode: value })} />
+							<TowerModes mode={mode} onMode={(value) => set({ mode: value })} large />
 							{tower(true)}
+							<div className="pt-3 pb-2"><Weather now={race.weatherAt(second)} all /></div>
 						</div>
 					:	panel[side]}
 				</div>

@@ -190,7 +190,7 @@ export default function RaceTower({ race, board, second, mode, car, onChoose, ba
 }
 
 /** Interval, leader, tyre age or places: one row of small choices above the tower. */
-export function TowerModes({ mode, onMode }) {
+export function TowerModes({ mode, onMode, large = false }) {
 	return (
 		<div role="radiogroup" aria-label="What the tower shows" className="flex gap-px overflow-hidden rounded-lg bg-white/12">
 			{MODES.map((item) => (
@@ -201,7 +201,7 @@ export function TowerModes({ mode, onMode }) {
 					aria-checked={mode === item.value}
 					title={item.title}
 					onClick={() => onMode(item.value)}
-					className={`h-8 flex-1 px-1 text-xs font-semibold whitespace-nowrap transition-colors ${mode === item.value ? 'bg-white text-black' : 'bg-black/60 text-white/75 hover:text-white'}`}
+					className={`${large ? 'h-11 text-[13px]' : 'h-8 text-xs'} flex-1 px-1 font-semibold whitespace-nowrap transition-colors ${mode === item.value ? 'bg-white text-black' : 'bg-black/60 text-white/75 hover:text-white'}`}
 				>
 					{item.label}
 				</button>

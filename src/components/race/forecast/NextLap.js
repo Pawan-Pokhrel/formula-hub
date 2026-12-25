@@ -23,7 +23,7 @@ function Range({ guess, spread, last }) {
 const miss = (seconds) => (seconds < 0.05 ? 'spot on' : `${seconds.toFixed(1)} s off`);
 
 /** Two guesses for the lap being driven: the model's, and simply the last lap again. */
-export default function NextLap({ race, car, next, spread, warning, verdict, still }) {
+export default function NextLap({ race, car, next, spread, warning, verdict, still, go }) {
 	const driver = race.drivers[car];
 	const [first] = driver.name.split(' ');
 	const { guess, last } = next;
@@ -52,6 +52,7 @@ export default function NextLap({ race, car, next, spread, warning, verdict, sti
 						<p className="mt-3 max-w-xl text-[15px] text-white/90">
 							{next.over ? `${driver.surname} has no lap left to predict. Go back to any lap to see what the model said then.` : next.odd ? 'The last lap was nothing like a normal one, and the model’s answer for this lap is one nobody could drive. It is back after a normal lap.' : 'The model looks at the last five laps, so its first forecast is for lap 6. Play the race, or go to a later lap.'}
 						</p>
+						{go && <div className="mt-4 [&>div]:text-white">{go}</div>}
 					</>
 				}
 			</TeamSurface>

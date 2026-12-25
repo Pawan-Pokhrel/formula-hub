@@ -32,7 +32,7 @@ function Side({ row, year, isTeam, right, career }) {
 			className={`versus-side ${isTeam ? 'h-[200px]' : 'h-[330px]'} !rounded-none md:h-[440px] min-[1800px]:h-[520px] ${right ? 'versus-right' : 'versus-left'}`}
 			bodyClass="@container !border-0"
 			ghost={isTeam && row.position ? row.position : badgeOf(row, isTeam)}
-			ghostClass={`${(isTeam ? !row.position : !row.number) ? 'text-[84px] md:text-[210px] min-[1800px]:text-[270px]' : 'text-[150px] md:text-[380px]'} top-5 ${right ? 'right-3 md:right-6' : 'left-3 md:left-6'}`}
+			ghostClass={`${(isTeam ? !row.position : !row.number) ? 'text-[62px] md:text-[210px] min-[1800px]:text-[270px]' : 'text-[150px] md:text-[380px]'} top-5 ${right ? 'right-3 md:right-6' : 'left-3 md:left-6'}`}
 		>
 			{picture && (
 				<Morph name={key} part="photo">

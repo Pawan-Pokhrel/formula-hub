@@ -9,7 +9,7 @@ import Photo from '@/components/ui/Photo';
 import { getCountryCode } from '@/lib/circuits';
 import { teamVars } from '@/lib/color';
 import { RACE_VIEWS, loginHref, raceHref } from '@/lib/nav';
-import { canWatch, resultTime } from '@/lib/races/find';
+import { NO_POSITIONS, canPrepare, canWatch, resultTime } from '@/lib/races/find';
 import { shortRace } from '@/lib/season';
 import { CURRENT_SEASON } from '@/lib/teams';
 import { useAuth } from '@/providers/AuthProvider';
@@ -25,6 +25,7 @@ const WHY = {
 	estimated: 'Nobody publishes every car’s position for this race, so its replay is worked out from the lap times and the result.',
 	preparing: 'We are fetching every car’s position for every second. This takes a few minutes.',
 	possible: 'It has to be prepared once, which takes a few minutes. After that it opens at once for everyone.',
+	guess: NO_POSITIONS,
 	none: 'Replays need every car’s position for every second, and those exist from 2018 on. The result is all there is.',
 	upcoming: 'The replay can be prepared a few hours after the finish.',
 };
@@ -85,7 +86,7 @@ function Prepare({ race, onReady }) {
 	);
 }
 
-function Details({ race, onReady }) {
+function Details({ race, onReady, onSave }) {
 	return (
 		<div id={`${rowId(race)}-more`} className="grid gap-5 border-t border-white/12 bg-black/35 p-4 md:p-6">
 			{race.podium.length > 0 && <Podium race={race} />}
@@ -105,7 +106,12 @@ function Details({ race, onReady }) {
 								{view.label}
 							</Button>
 						))}
-					{(race.state === 'possible' || race.state === 'preparing') && <Prepare race={race} onReady={onReady} />}
+					{(canPrepare(race) || race.state === 'preparing') && <Prepare race={race} onReady={onReady} />}
+					{(canWatch(race) || race.saved) && (
+						<Button onClick={onSave} aria-pressed={race.saved} className="sm:hidden">
+							{race.saved ? <FaStar aria-hidden className="text-gold" /> : <FaRegStar aria-hidden />} {race.saved ? 'Saved' : 'Save'}
+						</Button>
+					)}
 					{race.podium.length > 0 && (
 						<Button look="quiet" href={`/standings?season=${race.year}&round=${race.round}`}>
 							Standings after it
@@ -188,7 +194,7 @@ export default function RaceRow({ race, open, onToggle, onSave, onReady }) {
 					</button>
 				</div>
 			</div>
-			{open && <Details race={race} onReady={onReady} />}
+			{open && <Details race={race} onReady={onReady} onSave={onSave} />}
 		</li>
 	);
 }

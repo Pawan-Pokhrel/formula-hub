@@ -9,6 +9,7 @@ import { clearHistory, deleteHistoryItem, getHistory } from '@/lib/api/historyAp
 import { teamVars } from '@/lib/color';
 import { timeAgo } from '@/lib/timeAgo';
 import toast from '@/lib/toast';
+import { ACTIVITY } from '@/lib/useLastRace';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { FaList, FaThLarge, FaTrashAlt } from 'react-icons/fa';
@@ -19,12 +20,11 @@ const VIEWS = [
 	{ value: 'cards', label: 'Cards', icon: <FaThLarge aria-hidden /> },
 	{ value: 'list', label: 'List', icon: <FaList aria-hidden /> },
 ];
-const KINDS = { Comparison: 'Comparison', Prediction: 'Forecast', Simulation: 'Replay', Strategy: 'Strategy' };
 const GRID = 'grid gap-4 sm:grid-cols-2 min-[1500px]:grid-cols-3';
 
 function Item({ item, view, onDelete }) {
 	const cards = view === 'cards';
-	const kind = KINDS[item.activity_type] ?? item.activity_type;
+	const kind = ACTIVITY[item.activity_type] ?? item.activity_type;
 	return (
 		<li
 			style={teamVars(item.color_hex)}

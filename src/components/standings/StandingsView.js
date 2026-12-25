@@ -24,7 +24,7 @@ const TABLES = [
 	{ value: 'drivers', label: 'Drivers' },
 	{ value: 'teams', label: 'Teams' },
 ];
-const COLUMNS = 'grid grid-cols-[40px_40px_minmax(0,1fr)_auto] items-center gap-x-3 md:grid-cols-[48px_44px_minmax(0,1fr)_172px_52px_76px_84px] md:gap-x-4';
+const COLUMNS = 'grid grid-cols-[40px_40px_minmax(0,1fr)_auto] items-center gap-x-3 md:grid-cols-[48px_44px_minmax(0,1fr)_64px_76px_84px] md:gap-x-4 lg:grid-cols-[48px_44px_minmax(0,1fr)_172px_52px_64px_76px_84px]';
 
 function Podium() {
 	return (
@@ -53,11 +53,15 @@ function Row({ row, isTeam, href }) {
 				</span>
 			:	<Photo code={row.face ? row.code : null} number={row.number ?? row.code ?? row.name.split(' ').at(-1).slice(0, 3).toUpperCase()} color={row.color} />}
 			<span className="min-w-0">
-				<span className="block truncate text-[15px] font-bold md:text-[17px]">{row.name}</span>
+				<span className="block truncate text-[15px] font-bold md:text-[17px]">
+					{row.name}
+					{!isTeam && row.code && <span className="ml-2 text-[13px] font-semibold text-white/75 max-md:hidden">{row.code}</span>}
+				</span>
 				{!isTeam && <span className="block truncate text-[13px] text-white/75">{row.teamName}</span>}
 			</span>
-			<RecentResults items={row.recent} className="max-md:hidden" />
-			<span className="text-right text-[15px] tabular-nums max-md:hidden">{row.winsSoFar}</span>
+			<RecentResults items={row.recent} className="max-lg:hidden" />
+			<span className="text-right text-[15px] tabular-nums max-lg:hidden">{row.winsSoFar}</span>
+			<span className="text-right text-[15px] text-white/80 tabular-nums max-md:hidden">{row.place === 1 ? '–' : points(row.ahead)}</span>
 			<span className="text-right text-[15px] text-white/80 tabular-nums max-md:hidden">{row.place === 1 ? '–' : `−${points(row.gap)}`}</span>
 			<span className="text-right">
 				<span className="block text-lg font-black tabular-nums">{points(row.total)}</span>
@@ -136,7 +140,8 @@ export default function StandingsView({ year, years, story, start }) {
 			<PageHeader
 				title={`${year} standings`}
 				lead={
-					champion ? 'The final table. Move the slider to see how the season got there.'
+					champion && canReplay ? 'The final table. Move the slider to see how the season got there.'
+					: champion ? 'The final table.'
 					: story ? 'The championship so far, after every round.'
 					: undefined
 				}
@@ -185,9 +190,10 @@ export default function StandingsView({ year, years, story, start }) {
 								<span className="text-center">Place</span>
 								<span />
 								<span>{isTeam ? 'Team' : 'Driver'}</span>
-								<span>{isTeam ? 'Best car, last five' : 'Last five races'}</span>
-								<span className="text-right">Wins</span>
-								<span className="text-right">Gap</span>
+								<span className="max-lg:hidden">{isTeam ? 'Best car, last five' : 'Last five races'}</span>
+								<span className="text-right max-lg:hidden">Wins</span>
+								<span className="text-right">To next</span>
+								<span className="text-right">To first</span>
 								<span className="text-right">Points</span>
 							</div>
 							<Tower rows={standings} rowHeight={66} label={`${year} ${isTeam ? 'teams' : 'drivers'} championship`}>

@@ -20,6 +20,7 @@ export const RACE_STATES = {
 	estimated: { label: 'Estimated replay', look: 'text-amber-200' },
 	preparing: { label: 'Being prepared', look: 'text-sky-300' },
 	possible: { label: 'Can be prepared', look: 'text-white/70' },
+	guess: { label: 'Can be estimated', look: 'text-white/70' },
 	none: { label: 'No timing data', look: 'text-white/60' },
 	upcoming: { label: 'Still to come', look: 'text-white/60' },
 };

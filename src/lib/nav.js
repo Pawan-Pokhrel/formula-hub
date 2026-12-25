@@ -25,6 +25,8 @@ export const LEGAL_LINKS = [
 	{ href: '/sources', label: 'Data and credits' },
 ];
 
+export const SOURCE_CODE = 'https://github.com/Pawan-Pokhrel/formula-hub';
+
 /** Pages with their own full-screen layout: no footer under them. */
 const NO_FOOTER = ['/login', '/register'];
 

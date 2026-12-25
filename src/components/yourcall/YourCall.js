@@ -201,7 +201,7 @@ export default function YourCall({ call }) {
 		<PageShell lamps={['0 210 190', '225 6 0']}>
 			<div data-grows style={teamVars(colorOf(call.driver, call.year))} className="pit-call -mx-4 border-y border-white/15 px-4 py-7 sm:mx-0 sm:rounded-3xl sm:border sm:p-8 lg:p-10">
 				<p className="text-sm font-semibold text-white/90">You make the call. {wall.short}, on the {wall.wall} pit wall</p>
-				<h1 ref={question} tabIndex={-1} className="mt-3 text-[34px] leading-[1.02] font-bold tracking-[-0.025em] text-balance outline-none md:text-[58px]">{wall.title}</h1>
+				<h1 ref={question} tabIndex={-1} className="mt-3 text-[34px] leading-[1.02] font-bold tracking-[-0.03em] text-balance outline-none md:text-[52px] min-[1800px]:text-[60px]">{wall.title}</h1>
 				<p className="mt-4 max-w-3xl text-base leading-relaxed text-pretty text-white/90 md:text-lg">{wall.scene}</p>
 				<div className="mt-7 grid gap-5">
 					<LastMinute call={call} wall={wall} />

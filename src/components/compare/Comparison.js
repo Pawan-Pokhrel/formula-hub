@@ -25,7 +25,7 @@ function Meeting() {
 	);
 }
 
-const Header = () => <PageHeader title="Compare" lead="Two drivers or two teams, side by side: one race, a season or whole careers." motif={<Meeting />} className="!mb-6" />;
+const Header = () => <PageHeader title="Compare" lead="Two drivers or two teams, side by side: one race, a season or whole careers." motif={<Meeting />} />;
 
 /** Only what the choice lists draw goes to the browser. */
 const forList = (row) => ({

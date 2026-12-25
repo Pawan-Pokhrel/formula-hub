@@ -8,6 +8,7 @@ import { doubt, neutralLaps, nextLap, scoreSoFar } from '@/lib/race/forecast';
 import { ordinal } from '@/lib/race/names';
 import { useMemo } from 'react';
 import { Loading } from '../RaceGate';
+import GoToLap from '../GoToLap';
 import RaceDesk, { Card } from '../RaceDesk';
 import { useClock, useRace, useSecond } from '../RaceProvider';
 import { DriverChart, Inputs, RaceErrors } from './Charts';
@@ -45,7 +46,8 @@ export default function ForecastView() {
 	const vars = teamVars(driver.color);
 
 	const picker = <Select label="Driver" value={car} options={(board ?? []).map((one) => ({ value: one.id, label: race.drivers[one.id].surname, note: one.active ? ordinal(one.position) : 'Out' }))} onChange={pick} className="w-full max-w-60" />;
-	const hero = <NextLap race={race} car={car} next={next} spread={spread} warning={next.guess ? doubt(race, next, second) : null} verdict={score.list.at(-1)} still={fast} />;
+	const early = !next.guess && !next.out && !next.odd;
+	const hero = <NextLap race={race} car={car} next={next} spread={spread} warning={next.guess ? doubt(race, next, second) : null} verdict={score.list.at(-1)} still={fast} go={early && <GoToLap />} />;
 	const chart = (
 		<Card
 			title={`${driver.surname}, lap by lap`}
@@ -70,7 +72,8 @@ export default function ForecastView() {
 			<Link href="/models" className="mt-3 inline-flex min-h-9 items-center font-semibold underline underline-offset-4">Every model and its marks</Link>
 		</Card>
 	);
-	const everyone = board && (
+	// Before the first forecast this would be a table of dashes.
+	const everyone = board && race.lapAt(second) > 5 && (
 		<Card title="Every driver" lead="Press a column to sort by it. Misses are in seconds.">
 			<Everyone race={race} board={board} forecast={forecast} second={second} neutral={neutral} car={car} onChoose={pick} />
 		</Card>
@@ -92,7 +95,7 @@ export default function ForecastView() {
 			parts={[
 				{ value: 'next', label: 'Next', body: <>{picker}{hero}{own}</> },
 				{ value: 'chart', label: 'Chart', body: <>{chart}{inputs}{errors}</> },
-				{ value: 'all', label: 'All', body: everyone },
+				{ value: 'all', label: 'All', body: everyone || <p className="panel px-5 py-8 text-center text-[15px] text-text-2">The first forecasts are for lap 6.</p> },
 			]}
 		>
 			<div className="mb-4">{picker}</div>
@@ -102,9 +105,9 @@ export default function ForecastView() {
 				{inputs}
 			</div>
 			<div className="mt-5 grid items-start gap-5 min-[1280px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-				{everyone}
+				{everyone || errors}
 				<div className="space-y-5">
-					{errors}
+					{everyone && errors}
 					{own}
 				</div>
 			</div>

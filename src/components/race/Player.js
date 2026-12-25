@@ -189,7 +189,7 @@ function Speed() {
 }
 
 /** Lap counter that is also "go to lap". */
-function LapBox() {
+export function LapBox({ id = 'player-lap', className = '' }) {
 	const { race } = useRace();
 	const second = useSecond();
 	const { toLap } = usePlayerActions();
@@ -203,11 +203,11 @@ function LapBox() {
 				setTyped(null);
 				event.target.querySelector('input').blur();
 			}}
-			className="flex items-baseline gap-1.5 text-[15px] font-semibold whitespace-nowrap"
+			className={`flex items-baseline gap-1.5 text-[15px] font-semibold whitespace-nowrap ${className}`}
 		>
-			<label htmlFor="player-lap" className="text-text-2">Lap</label>
+			<label htmlFor={id} className="text-text-2">Lap</label>
 			<input
-				id="player-lap"
+				id={id}
 				inputMode="numeric"
 				autoComplete="off"
 				value={typed ?? lap}

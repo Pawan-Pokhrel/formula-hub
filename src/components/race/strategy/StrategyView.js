@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { FaHeadset } from 'react-icons/fa';
 import RaceDesk, { Card } from '../RaceDesk';
 import { useClock, useRace, useSecond } from '../RaceProvider';
-import { usePlayerActions } from '../Player';
+import GoToLap from '../GoToLap';
 import Call from './Call';
 import Details from './Details';
 import FullPlan from './FullPlan';
@@ -29,7 +29,6 @@ export default function StrategyView() {
 	const { race, clock, car: chosenCar, chosen, setChosen, choose } = useRace();
 	const second = useSecond();
 	const playing = useClock((now) => now.playing);
-	const actions = usePlayerActions();
 	const [planName, setPlanName] = useState(null);
 
 	const board = race.board(second);
@@ -63,7 +62,6 @@ export default function StrategyView() {
 	const old = answer && answer.decision_lap !== lap;
 	const loss = answer?.model?.pit_loss_now_s ?? answer?.model?.pit_loss_s;
 	const rejoin = !over && second > 0 ? rejoinAt(board, car, loss ?? NORMAL_STOP) : null;
-	const quarters = [0.3, 0.5, 0.7].map((share) => Math.round(race.totalLaps * share)).filter((to) => to > 1);
 	const idle =
 		over ? { title: 'The race is over', text: 'Go back to any lap and ask what the car should do next.' }
 		: !row?.active ? { title: 'Out of the race', text: `${name(car)} is no longer driving. Choose another car in the order.` }
@@ -87,14 +85,7 @@ export default function StrategyView() {
 	const call = (
 		<>
 			<Call race={race} car={car} row={row} answer={answer} error={error} busy={busy} idle={idle} />
-			{(lap < 1 || over) && quarters.length > 0 && (
-				<div className="mt-3 flex flex-wrap items-center gap-2 text-[15px] text-text-2">
-					Go to
-					{quarters.map((to) => (
-						<Button key={to} size="sm" onClick={() => actions.toLap(to)}>Lap {to}</Button>
-					))}
-				</div>
-			)}
+			{(lap < 1 || over) && <div className="mt-3"><GoToLap /></div>}
 			{rejoin && (
 				<p className="mt-3 text-[15px] text-text-2">
 					<span className="font-semibold text-white">Stopping this moment:</span> back out {ordinal(rejoin.place)}

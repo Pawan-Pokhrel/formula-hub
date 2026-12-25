@@ -36,6 +36,9 @@ function useDismiss(open, close, box) {
 	}, [open, close, box]);
 }
 
+/** Tab out of an open menu closes it: it would lie over what has the focus now. */
+const closeOnLeave = (close) => (event) => event.relatedTarget && !event.currentTarget.contains(event.relatedTarget) && close();
+
 /** Up and Down walk through the links of an open menu. */
 function walkLinks(event) {
 	const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
@@ -74,6 +77,7 @@ function MainMenu({ path, teamOrder }) {
 			className="hidden justify-self-center min-[1200px]:block"
 			onPointerEnter={() => clearTimeout(timer.current)}
 			onPointerLeave={leave}
+			onBlur={closeOnLeave(close)}
 		>
 			<ul className="flex items-center gap-1 rounded-2xl border border-white/10 bg-white/5 p-1.5">
 				{MAIN_LINKS.map((item) => {
@@ -153,7 +157,7 @@ function Account({ user, logout }) {
 	useDismiss(open, close, box);
 	const row = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium hover:bg-white/10';
 	return (
-		<div ref={box} className="relative hidden sm:block">
+		<div ref={box} onBlur={closeOnLeave(close)} className="relative hidden sm:block">
 			<button type="button" aria-expanded={open} aria-label="Your account" onClick={() => setOpen(!open)} className="block rounded-full">
 				<Avatar user={user} />
 			</button>
@@ -291,7 +295,7 @@ export default function Navbar({ teamOrder = [], season = null }) {
 				</div>
 				<MainMenu path={path} teamOrder={teamOrder} />
 				<div className="flex min-w-11 items-center justify-end gap-3 justify-self-end">
-					<SeasonLine season={season} className="mr-2 hidden min-[1360px]:block" />
+					<SeasonLine season={season} className={`mr-2 hidden ${isAuthenticated ? 'min-[1360px]:block' : 'min-[1520px]:block'}`} />
 					{inBrowser &&
 						(isAuthenticated ? <Account user={user} logout={logout} />
 						: !isLoading && (

@@ -17,7 +17,7 @@ export default function MotionSwitch({ className = '' }) {
 							type="button"
 							aria-pressed={on}
 							onClick={() => setMotion(value)}
-							className={`h-9 rounded-full px-4 font-semibold capitalize transition-colors ${on ? 'bg-white text-black' : 'text-white/75 hover:text-white'}`}
+							className={`h-9 rounded-full px-4 max-sm:h-11 font-semibold capitalize transition-colors ${on ? 'bg-white text-black' : 'text-white/75 hover:text-white'}`}
 						>
 							{value}
 						</button>

@@ -15,6 +15,8 @@ const RaceContext = createContext(null);
 const RESULTS_KEY = 'fh-results';
 const MAX_CHOSEN = 4;
 const ADDRESS_MS = 400;
+/** The end of the address, and how the list of what you opened names it. */
+const VIEWS = { replay: 'Simulation', laps: 'Laps', strategy: 'Strategy', forecast: 'Prediction' };
 
 /** What an address asks for: ?t=5026 or ?lap=60, and ?drivers=HAM,VER. */
 function fromAddress(search) {
@@ -25,12 +27,18 @@ function fromAddress(search) {
 		cars: (query.get('drivers') ?? query.get('car') ?? '').toUpperCase().split(',').filter(Boolean),
 	};
 }
-const startOf = (race, { second, lap }) => second || (lap > 1 ? Math.ceil(race.lapStarts[Math.min(lap, race.totalLaps) - 1] ?? 0) : 0);
+/** A lap starts when the leader starts it, or the first car asked for. */
+const startOf = (race, { second, lap: asked, cars }) => {
+	const lap = Math.min(asked, race.totalLaps);
+	if (second || lap <= 1) return second;
+	const own = race.lapEnd(cars[0], lap - 1);
+	return Math.ceil(Number.isFinite(own) ? own : (race.lapStarts[lap - 1] ?? 0));
+};
 const carsOf = (race, { cars }) => cars.filter((car) => race.cars.includes(car)).slice(0, MAX_CHOSEN);
 
 /**
  * Keeps this second and these cars in the address while the race stands still, so what you see
- * can be sent to somebody, and remembers the second for "Continue". Laps has an address of its own.
+ * can be sent to somebody, and remembers the second for "Continue". Laps has no second, only cars.
  */
 function useAddress({ replay, clock, chosen, remember }) {
 	const path = usePathname();
@@ -38,14 +46,13 @@ function useAddress({ replay, clock, chosen, remember }) {
 	useEffect(() => {
 		if (!clock) return undefined;
 		let timer;
-		const note = () => remember({ year: replay.year, round: replay.round, name: replay.name, second: clock.time < replay.end ? Math.floor(clock.time) : 0 });
+		const note = () => remember({ year: replay.year, round: replay.round, name: replay.name, second: clock.time < replay.end ? Math.floor(clock.time) : 0, lap: replay.lapAt(clock.time) });
 		const write = () => {
 			const second = Math.floor(clock.time);
 			note();
-			if (path.endsWith('/laps')) return;
 			const query = new URLSearchParams(location.search);
 			for (const key of ['lap', 'car', 'director', 't', 'drivers']) query.delete(key);
-			if (second > 0) query.set('t', second);
+			if (second > 0 && !path.endsWith('/laps')) query.set('t', second);
 			if (cars) query.set('drivers', cars);
 			const text = query.toString().replaceAll('%2C', ',');
 			// With the state Next keeps there, it leaves the address to us. Told of a change, it would
@@ -62,7 +69,7 @@ function useAddress({ replay, clock, chosen, remember }) {
 			if (now.seeks !== seeks || (playing && !now.playing)) later();
 			({ seeks, playing } = now);
 		});
-		if (cars || clock.time > 0) later();
+		if (cars || clock.time > 0 || location.search.includes('drivers=')) later();
 		addEventListener('pagehide', note);
 		return () => {
 			stop();
@@ -162,23 +169,25 @@ export function RaceProvider({ year, round, row, children }) {
 	}, []);
 
 	const { replay, phase, clock } = state;
+	const path = usePathname();
 	const [, remember] = useLastRace();
 	useEffect(() => {
-		if (replay) remember((was) => ({ year: replay.year, round: replay.round, name: replay.name, second: was.year === replay.year && was.round === replay.round ? was.second : 0 }));
+		if (replay) remember((was) => ({ year: replay.year, round: replay.round, name: replay.name, ...(was.year === replay.year && was.round === replay.round ? { second: was.second, lap: was.lap } : { second: 0 }) }));
 	}, [replay, remember]);
 	useAddress({ replay, clock, chosen, remember });
 	useLinks({ replay, clock, setChosen });
 	useEffect(() => {
-		if (phase !== 'ready' || !isAuthenticated) return;
+		const view = VIEWS[path.split('/').at(-1)];
+		if (phase !== 'ready' || !isAuthenticated || !view) return;
 		logActivity(null, {
-			activity_type: 'Simulation',
-			title: `Race replay: ${replay.name}`,
+			activity_type: view,
+			title: replay.name,
 			subtitle: `${replay.year}, round ${replay.round}`,
 			image_url: null,
 			color_hex: replay.drivers[replay.grid[0]]?.color,
-			reference_url: `/races/${replay.year}/${replay.round}/replay`,
+			reference_url: path,
 		}).catch(() => {}); // the list of recent races is not worth an error message
-	}, [phase, isAuthenticated, replay]);
+	}, [phase, isAuthenticated, replay, path]);
 
 	/** Follows this car; pressed again, or without a car, nobody. */
 	const choose = useCallback((car) => {

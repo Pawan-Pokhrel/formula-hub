@@ -18,7 +18,7 @@ import { raceHref } from '@/lib/nav';
 import { clockTime } from '@/lib/race/names';
 import { CURRENT_SEASON } from '@/lib/teams';
 import { timeAgo } from '@/lib/timeAgo';
-import { useLastRace } from '@/lib/useLastRace';
+import { ACTIVITY, useLastRace } from '@/lib/useLastRace';
 import { useAuth } from '@/providers/AuthProvider';
 import { useEffect, useState } from 'react';
 import { FaArrowDown, FaArrowRight, FaArrowUp, FaEye, FaEyeSlash, FaExchangeAlt, FaPen, FaPlus, FaSlidersH } from 'react-icons/fa';
@@ -133,15 +133,13 @@ function YourFavourites({ favourites, change, retry, saving, plates }) {
 	);
 }
 
-const KINDS = { Comparison: 'Comparison', Prediction: 'Forecast', Simulation: 'Replay', Strategy: 'Strategy' };
-
 /** The last three different things you opened. */
 function Continue() {
 	const ask = useAsk();
 	const [last] = useLastRace();
-	const lastReplay = raceHref(last.year, last.round, 'replay');
+	const lastRace = raceHref(last.year, last.round);
 	/** The race this device had open last goes on where it stopped. */
-	const goesOn = (item) => item.reference_url === lastReplay && last.second > 0;
+	const goesOn = (item) => item.reference_url.startsWith(`${lastRace}/`) && !item.reference_url.endsWith('/laps') && last.second > 0;
 	const [items, setItems] = useState(null);
 	const [error, setError] = useState(null);
 	const [attempt, setAttempt] = useState(0);
@@ -191,10 +189,10 @@ function Continue() {
 						<Link href={goesOn(item) ? `${item.reference_url}?t=${last.second}` : item.reference_url} style={teamVars(item.color_hex)} className="group standing flex min-h-[78px] items-center gap-4 rounded-2xl border border-white/12 px-5 py-3 transition-ui hover:border-white/50">
 							<span className="min-w-0 flex-1">
 								<span className="block text-[13px] text-white/90">
-									{KINDS[item.activity_type] ?? item.activity_type}, {timeAgo(item.created_at)}
+									{ACTIVITY[item.activity_type] ?? item.activity_type}, {timeAgo(item.created_at)}
 								</span>
 								<span className="block truncate text-base font-bold">{item.title}</span>
-								<span className="block truncate text-[13px] text-white/90">{goesOn(item) ? `Go on from ${clockTime(last.second)}` : item.subtitle}</span>
+								<span className="block truncate text-[13px] text-white/90">{goesOn(item) ? `${last.year}. Go on from ${last.lap ? `lap ${last.lap}` : clockTime(last.second)}` : item.subtitle}</span>
 							</span>
 							<FaArrowRight aria-hidden className="shrink-0 text-sm text-white/80" />
 						</Link>

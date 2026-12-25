@@ -33,7 +33,7 @@ export default function PitCall() {
 						Lap 41. Stay out, or box?
 					</h2>
 					<p className="mt-4 max-w-xl text-base text-pretty text-white/85">
-						25 laps to go. Hamilton is within a second of Verstappen and can’t get past. A stop costs him 22 seconds in the pit lane.
+						25 laps to go. Hamilton is within a second of Verstappen and can’t get past. A stop costs him about 24 seconds.
 					</p>
 					<div className="mt-7 min-h-[150px]" aria-live="polite">
 						{answer ?
@@ -48,10 +48,10 @@ export default function PitCall() {
 								</div>
 							</div>
 						:	<div className="flex flex-wrap gap-3">
-								<button type="button" onClick={() => setCall('stay')} className="press h-16 min-w-36 rounded-2xl border border-white/35 bg-black/50 px-7 text-xl font-bold transition-colors hover:border-white hover:bg-black/70">
+								<button type="button" onClick={() => setCall('stay')} className="press h-16 min-w-36 rounded-full border border-white/35 bg-black/50 px-7 text-xl font-bold transition-colors hover:border-white hover:bg-black/70">
 									Stay out
 								</button>
-								<button type="button" onClick={() => setCall('box')} className="press h-16 min-w-36 rounded-2xl bg-red px-7 text-xl font-bold shadow-[0_14px_40px_-12px_rgb(225_6_0/0.9)] transition-colors hover:bg-[#f31a13]">
+								<button type="button" onClick={() => setCall('box')} className="press h-16 min-w-36 rounded-full bg-red px-7 text-xl font-bold shadow-[0_14px_40px_-12px_rgb(225_6_0/0.9)] transition-colors hover:bg-[#f31a13]">
 									Box
 								</button>
 							</div>
