@@ -11,7 +11,7 @@ import LineChart from '@/components/ui/chart/LineChart';
 import { onBlack, teamVars } from '@/lib/color';
 import { getDriverName } from '@/lib/drivers';
 import { percent } from '@/lib/marks';
-import { isCalm } from '@/lib/motion/motion';
+import { glideTo } from '@/lib/motion/motion';
 import { raceHref } from '@/lib/nav';
 import { setQuery, useQuery } from '@/lib/query';
 import { WALLS, WALL_IDS, answersOf, gapLines, judge } from '@/lib/race/yourCalls';
@@ -24,6 +24,7 @@ const COLORS = { HAM: ['Mercedes', 'Hamilton'], VER: ['Red Bull', 'Verstappen'] 
 const colorOf = (code, year) => getTeamColor(COLORS[code]?.[0], year);
 const surname = (code) => COLORS[code]?.[1] ?? getDriverName(code);
 
+const BELOW_MENU = 100;
 const still = { subscribe: () => () => {}, state: { second: 0, playing: false } };
 
 /** The last minute before the decision, as it was. It stops where the question is asked. */
@@ -152,7 +153,7 @@ function Outcome({ call, wall, mine, onAgain }) {
 	const heading = useRef(null);
 	useEffect(() => {
 		heading.current.focus({ preventScroll: true });
-		heading.current.scrollIntoView({ block: 'start', behavior: isCalm() ? 'auto' : 'smooth' });
+		return glideTo(document.scrollingElement, heading.current.getBoundingClientRect().top + scrollY - BELOW_MENU, 520, 'scrollTop');
 	}, [mine]);
 	const plan = call.options.find((one) => one.id === mine);
 	const next = WALL_IDS[(WALL_IDS.indexOf(call.id) + 1) % WALL_IDS.length];
