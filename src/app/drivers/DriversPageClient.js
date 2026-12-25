@@ -368,8 +368,8 @@ export default function DriversPage() {
 				Number.MAX_SAFE_INTEGER;
 			if (teamRankA !== teamRankB) return teamRankA - teamRankB;
 
-			const pointsA = Number(driverPointsBySlug[a.slug] ?? a.careerPoints ?? 0);
-			const pointsB = Number(driverPointsBySlug[b.slug] ?? b.careerPoints ?? 0);
+			const pointsA = Number(driverPointsBySlug[a.slug] ?? 0);
+			const pointsB = Number(driverPointsBySlug[b.slug] ?? 0);
 			if (pointsA !== pointsB) return pointsB - pointsA;
 
 			return a.fullName.localeCompare(b.fullName);

@@ -309,12 +309,10 @@ export default function TeamsPage() {
 			grouped[key].sort((a, b) => {
 				const pointsA = Number(
 					driverPointsByCode[String(a.code || '').toUpperCase()] ??
-						a.careerPoints ??
 						0
 				);
 				const pointsB = Number(
 					driverPointsByCode[String(b.code || '').toUpperCase()] ??
-						b.careerPoints ??
 						0
 				);
 				if (pointsA !== pointsB) return pointsB - pointsA;

@@ -331,6 +331,7 @@ function buildSeasonMetrics(left, right, type) {
 
 function buildCareerMetrics(leftCat, rightCat) {
 	if (!leftCat || !rightCat) return [];
+	const since = leftCat.fastestLapsSince || rightCat.fastestLapsSince;
 	return [
 		{
 			id: 'cp',
@@ -370,7 +371,8 @@ function buildCareerMetrics(leftCat, rightCat) {
 		},
 		{
 			id: 'cfl',
-			label: 'Fastest Laps',
+			label:
+				since ? `Fastest Laps since ${since}` : 'Fastest Laps',
 			shortLabel: 'FL',
 			lv: num(leftCat.careerFastestLaps),
 			rv: num(rightCat.careerFastestLaps),
@@ -916,15 +918,12 @@ function IdentityCard({
 	const statTiles =
 		viewMode === 'career' && careerCat ?
 			[
+				{ label: 'Seasons', value: careerCat.seasons ?? '–' },
 				{
-					label: 'Seasons',
-					value:
-						careerCat.careerStarts >= 17 ?
-							`${Math.round(careerCat.careerStarts / 17)}`
-						:	'1',
+					label: isDriverCard ? 'WDC' : 'Titles',
+					value: careerCat.worldChampionships ?? '–',
 				},
-				{ label: 'WDC', value: careerCat.worldChampionships || 0 },
-				{ label: 'Career Wins', value: careerCat.careerWins || 0 },
+				{ label: 'Career Wins', value: careerCat.careerWins ?? '–' },
 			]
 		:	[
 				{

@@ -65,7 +65,6 @@ function normalizeDriverComparisonRows(rows, year) {
 		time: row?.time || null,
 		position_text: row?.position_text || null,
 		driver_id: row?.driver_id || null,
-		nationality: row?.nationality || null,
 		worldChampionships: toNullableNumber(row?.world_championships),
 		careerEntries: toNullableNumber(row?.career_entries),
 		careerStarts: toNullableNumber(row?.career_starts),
@@ -74,7 +73,8 @@ function normalizeDriverComparisonRows(rows, year) {
 		careerPoles: toNullableNumber(row?.career_poles),
 		careerFastestLaps: toNullableNumber(row?.career_fastest_laps),
 		careerPoints: toNullableNumber(row?.career_points),
-		lastSyncedYear: toNullableNumber(row?.last_synced_year),
+		seasons: toNullableNumber(row?.seasons),
+		fastestLapsSince: toNullableNumber(row?.fastest_laps_since),
 	}));
 }
 
@@ -96,7 +96,6 @@ function normalizeConstructorComparisonRows(rows, year) {
 		races_entered: toNullableNumber(row?.races_entered),
 		cars: row?.cars, // single race only
 		constructor_id: row?.constructor_id || null,
-		nationality: row?.nationality || null,
 		worldChampionships: toNullableNumber(row?.world_championships),
 		careerEntries: toNullableNumber(row?.career_entries),
 		careerStarts: toNullableNumber(row?.career_starts),
@@ -105,7 +104,8 @@ function normalizeConstructorComparisonRows(rows, year) {
 		careerPoles: toNullableNumber(row?.career_poles),
 		careerFastestLaps: toNullableNumber(row?.career_fastest_laps),
 		careerPoints: toNullableNumber(row?.career_points),
-		lastSyncedYear: toNullableNumber(row?.last_synced_year),
+		seasons: toNullableNumber(row?.seasons),
+		fastestLapsSince: toNullableNumber(row?.fastest_laps_since),
 	}));
 }
 
@@ -237,37 +237,4 @@ export const getComparisonDataset = async (year, options = {}) => {
 	};
 
 	return await buildFallbackFromStandings();
-};
-
-export const getDriverCareerStats = async () => {
-	try {
-		const response = await api.get('/standings/drivers/career');
-		if (response.data.success) {
-			return response.data.data;
-		}
-		throw new Error(
-			response.data.message || 'Failed to fetch driver career stats'
-		);
-	} catch (error) {
-		throw new Error(
-			error.response?.data?.message || 'Failed to fetch driver career stats'
-		);
-	}
-};
-
-export const getConstructorCareerStats = async () => {
-	try {
-		const response = await api.get('/standings/constructors/career');
-		if (response.data.success) {
-			return response.data.data;
-		}
-		throw new Error(
-			response.data.message || 'Failed to fetch constructor career stats'
-		);
-	} catch (error) {
-		throw new Error(
-			error.response?.data?.message ||
-				'Failed to fetch constructor career stats'
-		);
-	}
 };

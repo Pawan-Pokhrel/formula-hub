@@ -3,10 +3,7 @@ import {
 	getTeamCode,
 	getTeamLogoPath,
 } from '@/components/schedule/scheduleHelpers';
-import {
-	buildDriverCareerMap,
-	getDriverCareerStats,
-} from '@/lib/api/driverCareerApi';
+import { getCareers } from '@/lib/api/driverCareerApi';
 import { CURRENT_SEASON, DRIVER_CATALOG } from '@/lib/data/driversCatalog';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -20,7 +17,6 @@ const TEAM_META_BY_KEY = {
 		displayName: 'Mercedes',
 		slug: 'mercedes',
 		base: 'Brackley, United Kingdom',
-		founded: '2010',
 		summary:
 			'Factory precision and long-run consistency remain core Mercedes strengths in modern Formula 1.',
 	},
@@ -28,7 +24,6 @@ const TEAM_META_BY_KEY = {
 		displayName: 'Ferrari',
 		slug: 'ferrari',
 		base: 'Maranello, Italy',
-		founded: '1950',
 		summary:
 			'Ferrari blends heritage and raw pace, with a relentless focus on qualifying speed and race execution.',
 	},
@@ -36,7 +31,6 @@ const TEAM_META_BY_KEY = {
 		displayName: 'RedBull Racing',
 		slug: 'redbull-racing',
 		base: 'Milton Keynes, United Kingdom',
-		founded: '2005',
 		summary:
 			'An aggressive, high-downforce philosophy and elite race operations define RedBull Racing performance.',
 	},
@@ -44,7 +38,6 @@ const TEAM_META_BY_KEY = {
 		displayName: 'McLaren',
 		slug: 'mclaren',
 		base: 'Woking, United Kingdom',
-		founded: '1966',
 		summary:
 			'McLaren combines aerodynamic efficiency and strategic discipline to stay in the front-running battle.',
 	},
@@ -52,7 +45,6 @@ const TEAM_META_BY_KEY = {
 		displayName: 'Haas F1 Team',
 		slug: 'haas',
 		base: 'Kannapolis, United States',
-		founded: '2016',
 		summary:
 			'Haas focuses on maximizing race weekends through efficient setup direction and opportunistic strategy calls.',
 	},
@@ -60,7 +52,6 @@ const TEAM_META_BY_KEY = {
 		displayName: 'Aston Martin',
 		slug: 'aston-martin',
 		base: 'Silverstone, United Kingdom',
-		founded: '2021',
 		summary:
 			'Aston Martin emphasizes balanced race pace and tactical flexibility across varied circuit profiles.',
 	},
@@ -68,7 +59,6 @@ const TEAM_META_BY_KEY = {
 		displayName: 'Williams',
 		slug: 'williams',
 		base: 'Grove, United Kingdom',
-		founded: '1977',
 		summary:
 			'Williams is rebuilding with structured development and steady points-scoring racecraft.',
 	},
@@ -76,7 +66,6 @@ const TEAM_META_BY_KEY = {
 		displayName: 'Racing Bulls',
 		slug: 'racing-bulls',
 		base: 'Faenza, Italy',
-		founded: '2006',
 		summary:
 			'Racing Bulls delivers sharp qualifying sessions and dynamic race-day adaptation from a compact operation.',
 	},
@@ -84,7 +73,6 @@ const TEAM_META_BY_KEY = {
 		displayName: 'Alpine',
 		slug: 'alpine',
 		base: 'Enstone, United Kingdom',
-		founded: '2021',
 		summary:
 			'Alpine continues to evolve with a technical-first approach and incremental gains over full race distance.',
 	},
@@ -92,7 +80,6 @@ const TEAM_META_BY_KEY = {
 		displayName: 'Audi',
 		slug: 'audi',
 		base: 'Hinwil, Switzerland',
-		founded: '2026',
 		summary:
 			'Audi enters the grid with long-term factory ambitions centered on efficient engineering cycles.',
 	},
@@ -100,101 +87,77 @@ const TEAM_META_BY_KEY = {
 		displayName: 'Cadillac',
 		slug: 'cadillac',
 		base: 'United States',
-		founded: '2026',
 		summary:
 			'Cadillac brings a new factory-backed identity, targeting rapid growth in race management and pace.',
 	},
 };
 
-const TEAM_HISTORY_BY_KEY = {
+const CONSTRUCTOR_ID_BY_KEY = {
+	mer: 'mercedes',
+	fer: 'ferrari',
+	rbr: 'red_bull',
+	mcl: 'mclaren',
+	haas: 'haas',
+	ast: 'aston_martin',
+	wil: 'williams',
+	rb: 'rb',
+	alp: 'alpine',
+	aud: 'audi',
+	cad: 'cadillac',
+};
+
+const TEAM_PEOPLE_BY_KEY = {
 	mer: {
-		totalWins: 129,
-		firstWin: '1954 French Grand Prix',
-		totalPoles: 140,
 		teamPrincipal: 'Toto Wolff',
 		ceo: 'Toto Wolff',
 		reserveDrivers: ['Valtteri Bottas', 'Frederik Vesti'],
 	},
 	fer: {
-		totalWins: 248,
-		firstWin: '1951 British Grand Prix',
-		totalPoles: 253,
 		teamPrincipal: 'Frederic Vasseur',
 		ceo: 'Benedetto Vigna',
 		reserveDrivers: ['Antonio Giovinazzi', 'Zhou Guanyu'],
 	},
 	rbr: {
-		totalWins: 122,
-		firstWin: '2009 Chinese Grand Prix',
-		totalPoles: 104,
 		teamPrincipal: 'Christian Horner',
 		ceo: 'Oliver Mintzlaff',
 		reserveDrivers: ['Liam Lawson', 'Ayumu Iwasa'],
 	},
 	mcl: {
-		totalWins: 190,
-		firstWin: '1968 Belgian Grand Prix',
-		totalPoles: 166,
 		teamPrincipal: 'Andrea Stella',
 		ceo: 'Zak Brown',
 		reserveDrivers: ["Pato O'Ward", 'Ryo Hirakawa'],
 	},
 	haas: {
-		totalWins: 0,
-		totalPoles: 0,
-		highestFinish: 4,
-		highestFinishCount: 5,
 		teamPrincipal: 'Ayao Komatsu',
 		ceo: 'Gene Haas',
 		reserveDrivers: ['Pietro Fittipaldi'],
 	},
 	ast: {
-		totalWins: 0,
-		totalPoles: 1,
-		highestFinish: 2,
-		highestFinishCount: 8,
 		teamPrincipal: 'Mike Krack',
 		ceo: 'Martin Whitmarsh',
 		reserveDrivers: ['Felipe Drugovich', 'Stoffel Vandoorne'],
 	},
 	wil: {
-		totalWins: 114,
-		firstWin: '1979 British Grand Prix',
-		totalPoles: 128,
 		teamPrincipal: 'James Vowles',
 		ceo: 'James Vowles',
 		reserveDrivers: ['Franco Colapinto'],
 	},
 	rb: {
-		totalWins: 2,
-		firstWin: '2008 Italian Grand Prix',
-		totalPoles: 1,
 		teamPrincipal: 'Laurent Mekies',
 		ceo: 'Peter Bayer',
 		reserveDrivers: ['Ayumu Iwasa'],
 	},
 	alp: {
-		totalWins: 1,
-		firstWin: '2021 Hungarian Grand Prix',
-		totalPoles: 1,
 		teamPrincipal: 'Oliver Oakes',
 		ceo: 'Luca de Meo',
 		reserveDrivers: ['Jack Doohan', 'Paul Aron'],
 	},
 	aud: {
-		totalWins: 0,
-		totalPoles: 0,
-		highestFinish: null,
-		highestFinishCount: null,
 		teamPrincipal: 'Mattia Binotto',
 		ceo: 'Gernot Dollner',
 		reserveDrivers: ['TBD'],
 	},
 	cad: {
-		totalWins: 0,
-		totalPoles: 0,
-		highestFinish: null,
-		highestFinishCount: null,
 		teamPrincipal: 'Graeme Lowdon',
 		ceo: 'Dan Towriss',
 		reserveDrivers: ['TBD'],
@@ -405,53 +368,20 @@ export default async function TeamDetailPage({ params }) {
 	const selectedTeam = getTeamFromSlug(resolvedParams?.slug);
 	if (!selectedTeam) notFound();
 
-	const { teamKey, displayName, base, founded, summary } = selectedTeam;
-	const baseTeamDrivers = DRIVER_CATALOG.filter(
+	const { teamKey, displayName, base, summary } = selectedTeam;
+	const teamDrivers = DRIVER_CATALOG.filter(
 		(driver) => getTeamKey(driver.teamName) === teamKey
 	).sort((a, b) => Number(a.number || 999) - Number(b.number || 999));
 
-	if (!baseTeamDrivers.length) notFound();
+	if (!teamDrivers.length) notFound();
 
-	const careerRows = await getDriverCareerStats({ year: CURRENT_SEASON });
-	const careerByCode = buildDriverCareerMap(careerRows);
-	const teamDrivers = baseTeamDrivers.map((driver) => {
-		const liveCareer = careerByCode.get(
-			String(driver.code || '').toUpperCase()
-		);
-		if (!liveCareer) return driver;
-
-		return {
-			...driver,
-			worldChampionships: Math.max(
-				Number(driver.worldChampionships || 0),
-				Number(liveCareer.world_championships || 0)
-			),
-			careerStarts: Math.max(
-				Number(driver.careerStarts || 0),
-				Number(liveCareer.career_starts || 0)
-			),
-			careerWins: Math.max(
-				Number(driver.careerWins || 0),
-				Number(liveCareer.career_wins || 0)
-			),
-			careerPodiums: Math.max(
-				Number(driver.careerPodiums || 0),
-				Number(liveCareer.career_podiums || 0)
-			),
-			careerPoles: Math.max(
-				Number(driver.careerPoles || 0),
-				Number(liveCareer.career_poles || 0)
-			),
-			careerFastestLaps: Math.max(
-				Number(driver.careerFastestLaps || 0),
-				Number(liveCareer.career_fastest_laps || 0)
-			),
-			careerPoints: Math.max(
-				Number(driver.careerPoints || 0),
-				Number(liveCareer.career_points || 0)
-			),
-		};
-	});
+	const [driverCareers, teamCareers] = await Promise.all([
+		getCareers('drivers', CURRENT_SEASON),
+		getCareers('constructors', CURRENT_SEASON),
+	]);
+	const teamCareer = teamCareers?.find(
+		(row) => row.constructor_id === CONSTRUCTOR_ID_BY_KEY[teamKey]
+	);
 
 	const sourceTeamName = teamDrivers[0].teamName;
 	const teamColor = teamDrivers[0].teamColor || '#6B7280';
@@ -464,47 +394,45 @@ export default async function TeamDetailPage({ params }) {
 		.slice(0, 2)
 		.map((driver) => splitDriverName(driver.fullName));
 	const activePair = teamDrivers.slice(0, 2);
-	const totalPairChampionships = activePair.reduce(
-		(sum, driver) => sum + Number(driver.worldChampionships || 0),
-		0
+	const pairCareers = activePair.map((driver) =>
+		driverCareers?.find((row) => row.driver_code === driver.code)
 	);
-	const totalPairWins = activePair.reduce(
-		(sum, driver) => sum + Number(driver.careerWins || 0),
-		0
-	);
-	const totalPairPodiums = activePair.reduce(
-		(sum, driver) => sum + Number(driver.careerPodiums || 0),
-		0
-	);
-	const totalPairPoints = activePair.reduce(
-		(sum, driver) => sum + Number(driver.careerPoints || 0),
-		0
-	);
+	const pairTotal = (field) =>
+		pairCareers.every(Boolean) ?
+			pairCareers.reduce((sum, row) => sum + row[field], 0).toLocaleString('en-US')
+		:	'–';
 	const pairCompareHref =
 		activePair.length === 2 ?
 			`/compare?type=drivers&a=${encodeURIComponent(activePair[0].code)}&b=${encodeURIComponent(activePair[1].code)}&year=${CURRENT_SEASON}`
 		:	`/compare?type=drivers&a=${encodeURIComponent(activePair[0]?.code || '')}&year=${CURRENT_SEASON}`;
-	const foundedYear = Number.parseInt(String(founded), 10);
-	const seasonsActive =
-		Number.isFinite(foundedYear) && foundedYear > 0 ?
-			Math.max(1, CURRENT_SEASON - foundedYear + 1)
-		:	null;
-	const teamHistory = TEAM_HISTORY_BY_KEY[teamKey] || {
-		totalWins: 0,
-		totalPoles: 0,
-		highestFinish: null,
-		highestFinishCount: null,
+	const teamPeople = TEAM_PEOPLE_BY_KEY[teamKey] || {
 		teamPrincipal: 'Not listed',
 		ceo: 'Not listed',
 		reserveDrivers: [],
 	};
-	const hasTeamWins = Number(teamHistory.totalWins || 0) > 0;
+	const teamRecord = [
+		['First Season', teamCareer?.debut_year],
+		['Seasons Raced', teamCareer?.seasons],
+		['Championships', teamCareer?.world_championships],
+		['Total Team Wins', teamCareer?.career_wins],
+		...(teamCareer?.first_win ?
+			[['First Team Win', teamCareer.first_win]]
+		:	[
+				[
+					'Best Finish',
+					teamCareer?.best_finish &&
+						`P${teamCareer.best_finish} (${teamCareer.best_finish_count} ${teamCareer.best_finish_count === 1 ? 'time' : 'times'})`,
+				],
+			]),
+		['Total Poles', teamCareer?.career_poles],
+		['Home Base', base],
+	];
 	const reserveDriversLabel =
 		(
-			Array.isArray(teamHistory.reserveDrivers) &&
-			teamHistory.reserveDrivers.length
+			Array.isArray(teamPeople.reserveDrivers) &&
+			teamPeople.reserveDrivers.length
 		) ?
-			teamHistory.reserveDrivers.join(', ')
+			teamPeople.reserveDrivers.join(', ')
 		:	'None listed';
 	const teamRollerItems = Object.entries(TEAM_META_BY_KEY).map(
 		([key, meta]) => {
@@ -622,21 +550,21 @@ export default async function TeamDetailPage({ params }) {
 								<div className="rounded-lg border border-white/12 bg-white/4 px-2.5 py-2">
 									<p className="text-white/65">Championships</p>
 									<p className="font-semibold text-white">
-										{totalPairChampionships}
+										{pairTotal('world_championships')}
 									</p>
 								</div>
 								<div className="rounded-lg border border-white/12 bg-white/4 px-2.5 py-2">
 									<p className="text-white/65">Wins</p>
-									<p className="font-semibold text-white">{totalPairWins}</p>
+									<p className="font-semibold text-white">{pairTotal('career_wins')}</p>
 								</div>
 								<div className="rounded-lg border border-white/12 bg-white/4 px-2.5 py-2">
 									<p className="text-white/65">Podiums</p>
-									<p className="font-semibold text-white">{totalPairPodiums}</p>
+									<p className="font-semibold text-white">{pairTotal('career_podiums')}</p>
 								</div>
 								<div className="rounded-lg border border-white/12 bg-white/4 px-2.5 py-2">
 									<p className="text-white/65">Career Points</p>
 									<p className="font-semibold text-white">
-										{totalPairPoints.toLocaleString()}
+										{pairTotal('career_points')}
 									</p>
 								</div>
 							</div>
@@ -767,84 +695,25 @@ export default async function TeamDetailPage({ params }) {
 							Team Profile
 						</h2>
 						<div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3 text-sm">
-							<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
-								<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-									First Season
-								</span>
-								<span className="text-sm text-white/90 font-medium">
-									{founded}
-								</span>
-							</div>
-							<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
-								<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-									Seasons Active
-								</span>
-								<span className="text-sm text-white/90 font-medium">
-									{seasonsActive ? seasonsActive : 'New entry'}
-								</span>
-							</div>
-							<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
-								<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-									Home Base
-								</span>
-								<span className="text-sm text-white/90 font-medium">
-									{base}
-								</span>
-							</div>
-							<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
-								<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-									Total Team Wins
-								</span>
-								<span className="text-sm text-white/90 font-medium">
-									{teamHistory.totalWins}
-								</span>
-							</div>
-							{hasTeamWins ?
-								<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
+							{teamRecord.map(([label, value]) => (
+								<div
+									key={label}
+									className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5"
+								>
 									<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-										First Team Win
+										{label}
 									</span>
 									<span className="text-sm text-white/90 font-medium">
-										{teamHistory.firstWin}
+										{value ?? '–'}
 									</span>
 								</div>
-							:	<>
-									<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
-										<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-											Best Finish
-										</span>
-										<span className="text-sm text-white/90 font-medium">
-											{teamHistory.highestFinish ?
-												`P${teamHistory.highestFinish}`
-											:	'N/A'}
-										</span>
-									</div>
-									<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
-										<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-											Max Finish Freq
-										</span>
-										<span className="text-sm text-white/90 font-medium">
-											{teamHistory.highestFinishCount ?
-												`${teamHistory.highestFinishCount} times`
-											:	'N/A'}
-										</span>
-									</div>
-								</>
-							}
-							<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
-								<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-									Total Poles
-								</span>
-								<span className="text-sm text-white/90 font-medium">
-									{teamHistory.totalPoles}
-								</span>
-							</div>
+							))}
 							<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
 								<span className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
 									Team Principal
 								</span>
 								<span className="text-sm text-white/90 font-medium">
-									{teamHistory.teamPrincipal}
+									{teamPeople.teamPrincipal}
 								</span>
 							</div>
 							<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5">
@@ -852,7 +721,7 @@ export default async function TeamDetailPage({ params }) {
 									CEO
 								</span>
 								<span className="text-sm text-white/90 font-medium">
-									{teamHistory.ceo}
+									{teamPeople.ceo}
 								</span>
 							</div>
 							<div className="flex flex-col justify-center p-4 rounded-xl bg-white/2 border border-white/5 sm:col-span-2">
@@ -865,6 +734,10 @@ export default async function TeamDetailPage({ params }) {
 							</div>
 						</div>
 						<p className="mt-6 text-sm text-white/50">{summary}</p>
+						<p className="mt-2 text-xs text-white/45">
+							Results count under the {displayName} name only, not under names the
+							team used before.
+						</p>
 					</div>
 				</section>
 			</div>

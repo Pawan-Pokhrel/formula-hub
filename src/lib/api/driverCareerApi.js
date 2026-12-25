@@ -1,65 +1,18 @@
-function normalizeCareerRow(row) {
-	const code = String(row?.driver_code || '')
-		.trim()
-		.toUpperCase();
-	return {
-		driver_id: String(row?.driver_id || '')
-			.trim()
-			.toLowerCase(),
-		driver_code: code || null,
-		driver_name: row?.driver_name || 'Unknown Driver',
-		date_of_birth: row?.date_of_birth || null,
-		nationality: row?.nationality || null,
-		world_championships: Number(row?.world_championships || 0),
-		career_entries: Number(row?.career_entries || 0),
-		career_starts: Number(row?.career_starts || 0),
-		career_wins: Number(row?.career_wins || 0),
-		career_podiums: Number(row?.career_podiums || 0),
-		career_poles: Number(row?.career_poles || 0),
-		career_fastest_laps: Number(row?.career_fastest_laps || 0),
-		career_points: Number(row?.career_points || 0),
-		last_synced_year:
-			row?.last_synced_year == null ? null : Number(row.last_synced_year),
-	};
-}
-
-export async function getDriverCareerStats({ year, refresh } = {}) {
-	const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-	if (!baseUrl) return [];
-
-	const currentYear = new Date().getUTCFullYear();
-	const yearToUse = Number(year || currentYear);
-	const refreshFlag =
-		typeof refresh === 'boolean' ? refresh : yearToUse === currentYear;
-	const query = new URLSearchParams({
-		year: String(yearToUse),
-		refresh: refreshFlag ? 'true' : 'false',
-	});
-
+/**
+ * Career totals of everyone who entered a season, worked out by the server from every
+ * race result. Null if they can't be had, so a page can say so instead of showing zeros.
+ * @param {'drivers' | 'constructors'} kind
+ */
+export async function getCareers(kind, year) {
 	try {
 		const response = await fetch(
-			`${baseUrl}/standings/drivers/career?${query.toString()}`,
-			{
-				cache: 'no-store',
-			}
+			`${process.env.NEXT_PUBLIC_API_URL}/standings/${kind}/career?year=${year}`,
+			{ next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) }
 		);
-		if (!response.ok) return [];
-
-		const payload = await response.json();
-		if (!payload?.success || !Array.isArray(payload?.data)) return [];
-		return payload.data.map(normalizeCareerRow);
+		if (!response.ok) return null;
+		const { data } = await response.json();
+		return Array.isArray(data) && data.length ? data : null;
 	} catch {
-		return [];
+		return null;
 	}
-}
-
-export function buildDriverCareerMap(rows) {
-	const byCode = new Map();
-	for (const row of Array.isArray(rows) ? rows : []) {
-		const normalized = normalizeCareerRow(row);
-		if (normalized.driver_code) {
-			byCode.set(normalized.driver_code, normalized);
-		}
-	}
-	return byCode;
 }

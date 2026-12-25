@@ -4,10 +4,7 @@ import {
 	getTeamCode,
 	getTeamLogoPath,
 } from '@/components/schedule/scheduleHelpers';
-import {
-	buildDriverCareerMap,
-	getDriverCareerStats,
-} from '@/lib/api/driverCareerApi';
+import { getCareers } from '@/lib/api/driverCareerApi';
 import { ROUGH_CONSTRUCTOR_ORDER_2026 } from '@/lib/data/constructorStandingsRough';
 import {
 	CURRENT_SEASON,
@@ -160,19 +157,23 @@ function hexToRgba(hexColor, alpha) {
 	return `rgba(${r},${g},${b},${alpha})`;
 }
 
-function buildTimeline(driver) {
+function buildTimeline(career) {
 	const timeline = [
-		{ label: 'F1 Debut', value: `${driver.debutSeason} (${driver.debutTeam})` },
-		{ label: 'First Podium', value: driver.firstPodiumYear || 'Pending' },
-		{ label: 'First Win', value: driver.firstWinYear || 'Pending' },
-		{ label: 'Best WDC Finish', value: driver.bestChampionshipFinish || 'N/A' },
+		{ label: 'F1 Debut', value: `${career.debut} (${career.debut_team})` },
+		{ label: 'First Podium', value: career.first_podium || 'Not yet' },
+		{ label: 'First Win', value: career.first_win || 'Not yet' },
+		{
+			label: 'Best Race Finish',
+			value: career.best_finish ? `P${career.best_finish}` : 'None yet',
+		},
+		{
+			label: 'Best Championship',
+			value: career.best_championship ? `P${career.best_championship}` : 'First season',
+		},
 	];
 
-	if (driver.titleYears?.length) {
-		timeline.push({
-			label: 'Title Years',
-			value: driver.titleYears.join(', '),
-		});
+	if (career.title_years.length) {
+		timeline.push({ label: 'Title Years', value: career.title_years.join(', ') });
 	}
 
 	return timeline;
@@ -180,50 +181,11 @@ function buildTimeline(driver) {
 
 export default async function DriverDetailPage({ params }) {
 	const resolvedParams = await params;
-	const staticDriver = getDriverBySlug(resolvedParams?.slug);
-	if (!staticDriver) notFound();
+	const driver = getDriverBySlug(resolvedParams?.slug);
+	if (!driver) notFound();
 
-	const careerRows = await getDriverCareerStats({ year: CURRENT_SEASON });
-	const careerByCode = buildDriverCareerMap(careerRows);
-	const liveCareer = careerByCode.get(
-		String(staticDriver.code || '').toUpperCase()
-	);
-	const driver =
-		liveCareer ?
-			{
-				...staticDriver,
-				worldChampionships: Math.max(
-					Number(staticDriver.worldChampionships || 0),
-					Number(liveCareer.world_championships || 0)
-				),
-				careerStarts: Math.max(
-					Number(staticDriver.careerStarts || 0),
-					Number(liveCareer.career_starts || 0)
-				),
-				careerWins: Math.max(
-					Number(staticDriver.careerWins || 0),
-					Number(liveCareer.career_wins || 0)
-				),
-				careerPodiums: Math.max(
-					Number(staticDriver.careerPodiums || 0),
-					Number(liveCareer.career_podiums || 0)
-				),
-				careerPoles: Math.max(
-					Number(staticDriver.careerPoles || 0),
-					Number(liveCareer.career_poles || 0)
-				),
-				careerFastestLaps: Math.max(
-					Number(staticDriver.careerFastestLaps || 0),
-					Number(liveCareer.career_fastest_laps || 0)
-				),
-				careerPoints: Math.max(
-					Number(staticDriver.careerPoints || 0),
-					Number(liveCareer.career_points || 0)
-				),
-				birthDate: liveCareer.date_of_birth || staticDriver.birthDate,
-				nationality: liveCareer.nationality || staticDriver.nationality,
-			}
-		:	staticDriver;
+	const careers = await getCareers('drivers', CURRENT_SEASON);
+	const career = careers?.find((row) => row.driver_code === driver.code);
 
 	const teammate = DRIVER_CATALOG.find(
 		(candidate) =>
@@ -231,8 +193,7 @@ export default async function DriverDetailPage({ params }) {
 	);
 	const driverImage = getDriverImagePath(driver.code);
 	const teamLogo = getTeamLogoPath(driver.teamName);
-	const timeline = buildTimeline(driver);
-	const experience = Math.max(1, 2026 - driver.debutSeason + 1);
+	const timeline = career ? buildTimeline(career) : [];
 	const age = getAgeFromBirthDate(driver.birthDate);
 	const flagCode = getNationalityFlagCode(driver.nationality);
 	const countryName = getCountryNameFromNationality(driver.nationality);
@@ -240,16 +201,25 @@ export default async function DriverDetailPage({ params }) {
 	const darkTeamTone = darkenHexColor(driver.teamColor, 0.36);
 	const midTeamTone = darkenHexColor(driver.teamColor, 0.66);
 	const compareHref = `/compare?type=drivers&a=${encodeURIComponent(driver.code)}&year=${CURRENT_SEASON}`;
-	const careerStats = [
-		{ label: 'Championships', value: driver.worldChampionships },
-		{ label: 'Career Wins', value: driver.careerWins },
-		{ label: 'Career Podiums', value: driver.careerPodiums },
-		{ label: 'Pole Positions', value: driver.careerPoles },
-		{ label: 'Fastest Laps', value: driver.careerFastestLaps },
-		{ label: 'Career Starts', value: driver.careerStarts },
-		{ label: 'Career Points', value: formatCareerPoints(driver.careerPoints) },
-		{ label: 'Experience', value: `${experience} seasons` },
-	];
+	const careerStats =
+		career ?
+			[
+				{ label: 'Championships', value: career.world_championships },
+				{ label: 'Career Wins', value: career.career_wins },
+				{ label: 'Career Podiums', value: career.career_podiums },
+				{ label: 'Pole Positions', value: career.career_poles },
+				{
+					label:
+						career.fastest_laps_since ?
+							`Fastest Laps since ${career.fastest_laps_since}`
+						:	'Fastest Laps',
+					value: career.career_fastest_laps,
+				},
+				{ label: 'Career Starts', value: career.career_starts },
+				{ label: 'Career Points', value: formatCareerPoints(career.career_points) },
+				{ label: 'Seasons', value: career.seasons },
+			]
+		:	[];
 	const constructorOrderByKey = Object.fromEntries(
 		ROUGH_CONSTRUCTOR_ORDER_2026.map((teamName, index) => [
 			getTeamKey(teamName),
@@ -444,6 +414,11 @@ export default async function DriverDetailPage({ params }) {
 							Career Overview
 						</h2>
 
+						{!career && (
+							<p className="text-sm text-white/50">
+								Career totals are not available right now.
+							</p>
+						)}
 						<div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
 							{careerStats.map((item) => (
 								<div
@@ -528,26 +503,28 @@ export default async function DriverDetailPage({ params }) {
 							)}
 						</div>
 
-						<div className="mt-8">
-							<h3 className="text-[10px] uppercase tracking-widest text-amber-500/80 mb-4 font-semibold">
-								Timeline
-							</h3>
-							<div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-								{timeline.map((item) => (
-									<div
-										key={item.label}
-										className="flex flex-col p-3.5 rounded-xl bg-white/2 border border-white/5"
-									>
-										<p className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
-											{item.label}
-										</p>
-										<p className="text-sm text-white/90 font-medium">
-											{item.value}
-										</p>
-									</div>
-								))}
+						{timeline.length > 0 && (
+							<div className="mt-8">
+								<h3 className="text-[10px] uppercase tracking-widest text-amber-500/80 mb-4 font-semibold">
+									Timeline
+								</h3>
+								<div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+									{timeline.map((item) => (
+										<div
+											key={item.label}
+											className="flex flex-col p-3.5 rounded-xl bg-white/2 border border-white/5"
+										>
+											<p className="text-[10px] text-white/40 uppercase tracking-widest mb-1">
+												{item.label}
+											</p>
+											<p className="text-sm text-white/90 font-medium">
+												{item.value}
+											</p>
+										</div>
+									))}
+								</div>
 							</div>
-						</div>
+						)}
 					</div>
 				</section>
 			</div>
