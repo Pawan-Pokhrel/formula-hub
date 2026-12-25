@@ -124,6 +124,7 @@ export default function RaceEngineerPanel({ year, roundNum, driver, lap, totalLa
 
 	const hasTarget = Boolean(result?.target);
 	const plans = result?.plans?.slice(0, 5) || [];
+	const canCall = result?.can_call !== false;
 
 	return (
 		<section className="bg-black/45 backdrop-blur-xl rounded-2xl border border-white/20 p-5 shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
@@ -160,14 +161,19 @@ export default function RaceEngineerPanel({ year, roundNum, driver, lap, totalLa
 
 			{result && (
 				<div className="space-y-4" aria-live="polite">
-					<div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
-						<p className="text-[10px] uppercase tracking-widest text-emerald-400 mb-1">
+					<div
+						className={`rounded-xl border p-3 ${canCall ? 'border-emerald-500/30 bg-emerald-500/10' : 'border-amber-500/40 bg-amber-500/10'}`}
+					>
+						<p
+							className={`text-[10px] uppercase tracking-widest mb-1 ${canCall ? 'text-emerald-400' : 'text-amber-300'}`}
+						>
 							{result.driver}, lap {result.decision_lap}
 							{hasTarget && ` · vs ${result.target}`}
 						</p>
 						<p className="text-sm leading-relaxed text-white">{result.call}</p>
 					</div>
 
+					{canCall && (
 					<div className="overflow-x-auto">
 						<table className="w-full text-xs">
 							<thead>
@@ -189,10 +195,13 @@ export default function RaceEngineerPanel({ year, roundNum, driver, lap, totalLa
 							</tbody>
 						</table>
 					</div>
+					)}
 
 					<ModelFacts model={result.model} />
 
-					<p className="text-[10px] leading-relaxed text-gray-500">{result.method}</p>
+					{result.method && (
+						<p className="text-[10px] leading-relaxed text-gray-500">{result.method}</p>
+					)}
 				</div>
 			)}
 		</section>
