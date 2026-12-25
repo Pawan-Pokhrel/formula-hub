@@ -46,7 +46,7 @@ export default function DriversView({ year, drivers, teams, final, hasStandings 
 					label="Search"
 					type="search"
 					autoComplete="off"
-					placeholder="Name, number, team or country"
+					placeholder="Name, number or country"
 					value={text}
 					onChange={(event) => setQuery({ q: event.target.value })}
 					end={!text && <FaSearch aria-hidden className="mr-3 text-white/70" />}
