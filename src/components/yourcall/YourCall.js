@@ -50,7 +50,7 @@ function LastMinute({ call, wall }) {
 					</div>
 				}
 				{flag && <FlagPanel flag="sc" className="absolute inset-x-0 top-3 mx-auto w-fit min-w-52" />}
-				<Button size="sm" disabled={!clock} onClick={toggle} className="absolute bottom-3 left-3 bg-black/70!">
+				<Button size="sm" disabled={!clock} onClick={toggle} className="absolute right-3 bottom-3 bg-black/70! md:right-auto md:left-3">
 					{playing ?
 						<><FaPause aria-hidden className="text-xs" /> Pause</>
 					: over ?
