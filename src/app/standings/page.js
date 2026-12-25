@@ -14,6 +14,7 @@ export async function generateMetadata({ searchParams }) {
 	return {
 		title: `${year} standings`,
 		description: `The ${year} Formula 1 championship for drivers and teams, after every round.`,
+		alternates: { canonical: year === CURRENT_SEASON ? '/standings' : `/standings?season=${year}` },
 	};
 }
 

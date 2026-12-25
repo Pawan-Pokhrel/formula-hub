@@ -4,6 +4,7 @@ import MotionPrompt from '@/components/shell/MotionPrompt';
 import Navbar from '@/components/shell/Navbar';
 import Toaster from '@/components/ui/Toaster';
 import { MOTION_SCRIPT } from '@/lib/motion/script';
+import { absolute } from '@/lib/site';
 import { getShellData } from '@/lib/server/season';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { Geist_Mono, Poppins, Sora, Yellowtail } from 'next/font/google';
@@ -17,7 +18,12 @@ const script = Yellowtail({ weight: '400', subsets: ['latin'], variable: '--font
 const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono', preload: false });
 
 export const metadata = {
-	metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+	metadataBase: new URL(absolute()),
+	// Every page names itself, without what follows the "?". Pages where that matters say so.
+	alternates: { canonical: './' },
+	applicationName: 'FormulaHub',
+	openGraph: { siteName: 'FormulaHub', type: 'website', locale: 'en_GB' },
+	twitter: { card: 'summary_large_image' },
 	title: { default: 'FormulaHub: replay a race and see where it was decided', template: '%s | FormulaHub' },
 	description:
 		'Watch full race replays with a timing tower, battles and overtake odds, test pit strategy, and compare drivers and teams since 1950.',

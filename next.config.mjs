@@ -1,4 +1,6 @@
 const isDev = process.env.NODE_ENV === 'development';
+// Races kept on another address, if any: src/lib/race/load.js.
+const REPLAYS = process.env.NEXT_PUBLIC_REPLAYS_URL?.startsWith('http') ? ` ${new URL(process.env.NEXT_PUBLIC_REPLAYS_URL).origin}` : '';
 
 /**
  * What a page may load. Pages are built ahead and shared by everyone, and Next.js writes small
@@ -12,7 +14,7 @@ const CSP = {
 	'style-src': "'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
 	'img-src': "'self' data: blob: https://*.googleusercontent.com https://*.supabase.co",
 	'font-src': "'self'",
-	'connect-src': `'self' https://accounts.google.com/gsi/${isDev ? ' ws:' : ''}`,
+	'connect-src': `'self' https://accounts.google.com/gsi/${REPLAYS}${isDev ? ' ws:' : ''}`,
 	'frame-src': 'https://accounts.google.com/gsi/',
 	'worker-src': "'self' blob:",
 	'object-src': "'none'",
@@ -50,6 +52,13 @@ const nextConfig = {
 	},
 	// Next.js would otherwise write an AGENTS.md into the project on every `next dev`.
 	agentRules: false,
+	// The share pictures read these from disk, which the build can't see by itself.
+	outputFileTracingIncludes: Object.fromEntries(
+		['/**/opengraph-image*', '/compare/picture'].map((route) => [
+			route,
+			['./src/lib/share/fonts/*.ttf', './public/images/{drivers,cars}/2026*.avif', './public/images/circuits/*.svg'],
+		])
+	),
 	experimental: {
 		agentUpgrade: false,
 		// Preparing a race can take a while; the usual limit for passed-on calls is 30 seconds.

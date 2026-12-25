@@ -20,7 +20,7 @@ export async function generateMetadata({ searchParams }) {
 				`${a.name} and ${b.name}: titles, wins, podiums, poles and every championship place${yearB !== year ? ', across their eras' : ''}.`
 			:	`${a.name} and ${b.name} side by side: points, wins, poles, and who finished ahead in each race of ${year}.`,
 		alternates: { canonical: Object.keys(query).length ? comparisonHref(choice) : '/compare' },
-		openGraph: { title, images: [picture] },
+		openGraph: { title, siteName: 'FormulaHub', type: 'website', images: [picture] },
 		twitter: { card: 'summary_large_image', images: [picture.url] },
 	};
 }
