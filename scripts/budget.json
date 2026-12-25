@@ -39,7 +39,7 @@
 		"fonts": 39
 	},
 	"/profile": {
-		"js": 208,
+		"js": 209,
 		"css": 26,
 		"fonts": 39
 	},
@@ -49,7 +49,7 @@
 		"fonts": 39
 	},
 	"/races/[year]/[round]/laps": {
-		"js": 220,
+		"js": 221,
 		"css": 26,
 		"fonts": 39
 	},
@@ -74,7 +74,7 @@
 		"fonts": 39
 	},
 	"/teams": {
-		"js": 182,
+		"js": 183,
 		"css": 26,
 		"fonts": 39
 	},
