@@ -14,7 +14,7 @@ export function toggleFavorite(list, item, limit) {
  * Saves favourites to the account, only after the person changed something and only if
  * the account's own list was loaded. Saving over a list that failed to load would wipe it.
  */
-export function useFavoriteSaver() {
+export function useFavoriteSaver(update = updateMyFavorites) {
 	const [saving, setSaving] = useState(false);
 	const loadedRef = useRef(false);
 	const pendingRef = useRef(null);
@@ -27,7 +27,7 @@ export function useFavoriteSaver() {
 			if (!favorites) return;
 			pendingRef.current = null;
 			try {
-				await updateMyFavorites(favorites);
+				await update(favorites);
 			} catch {
 				toast.error('Your favourites could not be saved. Please try again.', { id: 'favorites' });
 			} finally {
@@ -54,7 +54,7 @@ export function useFavoriteSaver() {
 				timerRef.current = setTimeout(send, SAVE_DELAY_MS);
 			},
 		};
-	}, []);
+	}, [update]);
 
 	// Leaving the page right after a change still saves it.
 	useEffect(() => () => void saver.send(), [saver]);

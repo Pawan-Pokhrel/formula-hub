@@ -12,8 +12,8 @@ const SECTIONS = [
 		body: (
 			<>
 				<p>
-					You can watch races, compare drivers and read everything else without telling us who you are. There are no
-					advertising or tracking cookies.
+					You can watch races and read the results without telling us who you are. There are no advertising or tracking
+					cookies.
 				</p>
 				<p>
 					Your browser remembers a few choices, such as Motion: Full or Calm. They stay on your device. Our server
@@ -30,19 +30,33 @@ const SECTIONS = [
 				<ul>
 					<li>your name, email address and, if you add them, a username and a photo</li>
 					<li>your password, as a one-way hash that can’t be turned back into the password</li>
-					<li>your favourite drivers and team, and the races you save</li>
-					<li>a list of what you opened, so you can continue where you stopped</li>
+					<li>your favourite drivers and teams</li>
+					<li>the last 50 things you opened, such as a replay or a comparison, so you can go back to them</li>
 				</ul>
-				<p>We use it to run your account and for nothing else. We don’t sell it or show it to other people.</p>
+				<p>
+					We no longer ask for a phone number. If you gave us one before, your profile shows it with a button to remove it.
+				</p>
+				<p>We use all this to run your account and for nothing else. We don’t sell it or show it to other people.</p>
 			</>
+		),
+	},
+	{
+		title: 'Staying signed in',
+		body: (
+			<p>
+				Signing in puts two cookies in your browser for 30 days. One is the session itself, and scripts can’t read it. The
+				other only says that there is one. Your browser also keeps your name, email and photo address, so the menu can show
+				them at once. Signing out removes all of it.
+			</p>
 		),
 	},
 	{
 		title: 'Signing in with Google',
 		body: (
 			<p>
-				If you choose Google, it tells us your name, email address and photo. We never see your Google password. What
-				Google records is covered by Google’s own privacy policy.
+				The sign-in and register pages load Google’s button script, so Google sees that your browser opened them. If you
+				choose Google, it tells us your name, email address, photo and account number there. We never see your Google
+				password. What Google records is covered by Google’s own privacy policy.
 			</p>
 		),
 	},
@@ -50,8 +64,8 @@ const SECTIONS = [
 		title: 'Emails',
 		body: (
 			<p>
-				We email you a code when you register, change your email address or reset your password. There is no
-				newsletter.
+				We email you a code when you register, change your email address or reset your password, and a short note when your
+				password changes or somebody registers with your address again. There is no newsletter.
 			</p>
 		),
 	},
@@ -59,9 +73,9 @@ const SECTIONS = [
 		title: 'Seeing, changing and deleting it',
 		body: (
 			<p>
-				Everything we store about you is in your <Link href="/profile">profile</Link>. You can change it there, clear
-				your activity, or delete the account. Deleting removes your details, photo, favourites, saved races and
-				activity at once, and it can’t be undone.
+				Everything we store about you is in your <Link href="/profile">profile</Link>. You can change it there, clear your
+				activity, or delete the account. Deleting removes your details, photo, favourites and activity at once, signs you out
+				on every device, and can’t be undone.
 			</p>
 		),
 	},

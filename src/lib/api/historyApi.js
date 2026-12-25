@@ -1,49 +1,22 @@
 import { currentImage } from '@/lib/images';
 import api from './api';
 
-export const getHistory = async (token, limit = 25) => {
-	const response = await api.get('/users/me/history', {
-		params: { limit },
-		headers: { Authorization: `Bearer ${token}` },
-	});
-	const items = response.data?.data ?? response.data;
-	return Array.isArray(items) ?
-			items.map((item) => ({ ...item, image_url: currentImage(item.image_url) }))
-		:	items;
+// The first argument used to be the session. The browser sends that by itself now.
+
+export const getHistory = async (_session, limit = 25) => {
+	const { data } = await api.get('/users/me/history', { params: { limit } });
+	const items = data?.data;
+	return Array.isArray(items) ? items.map((item) => ({ ...item, image_url: currentImage(item.image_url) })) : [];
 };
 
-export const logActivity = async (
-	token,
-	{ activity_type, title, subtitle, image_url, color_hex, reference_url }
-) => {
-	const response = await api.post(
-		'/users/me/history',
-		{ activity_type, title, subtitle, image_url, color_hex, reference_url },
-		{
-			headers: { Authorization: `Bearer ${token}` },
-		}
-	);
-	return response.data?.data ?? response.data;
+export const logActivity = async (_session, { activity_type, title, subtitle, image_url, color_hex, reference_url }) => {
+	const { data } = await api.post('/users/me/history', { activity_type, title, subtitle, image_url, color_hex, reference_url });
+	return data?.data;
 };
 
-export const deleteHistoryItem = async (token, itemId) => {
-	await api.delete(`/users/me/history/${itemId}`, {
-		headers: { Authorization: `Bearer ${token}` },
-	});
-};
+export const deleteHistoryItem = (_session, itemId) => api.delete(`/users/me/history/${itemId}`);
 
-export const clearHistory = async (token) => {
-	const response = await api.delete('/users/me/history', {
-		headers: { Authorization: `Bearer ${token}` },
-	});
-	return response.data?.data ?? response.data;
-};
+export const clearHistory = async () => (await api.delete('/users/me/history')).data?.data;
 
-const historyApi = {
-	getHistory,
-	logActivity,
-	deleteHistoryItem,
-	clearHistory,
-};
-
+const historyApi = { getHistory, logActivity, deleteHistoryItem, clearHistory };
 export default historyApi;

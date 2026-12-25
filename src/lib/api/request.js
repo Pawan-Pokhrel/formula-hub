@@ -37,7 +37,7 @@ export async function request(method, url, { data, params, headers, signal, time
 	try {
 		response = await fetch(withParams(url, params), {
 			method,
-			credentials: 'include',
+			credentials: 'same-origin',
 			headers: {
 				Accept: 'application/json',
 				...(!empty && !isForm && { 'Content-Type': 'application/json' }),

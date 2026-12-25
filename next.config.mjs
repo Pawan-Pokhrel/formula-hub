@@ -1,27 +1,45 @@
+const isDev = process.env.NODE_ENV === 'development';
+
+/**
+ * What a page may load. Pages are built ahead and shared by everyone, and Next.js writes small
+ * scripts into them that differ from page to page. A nonce would need every page to be made
+ * per visit, so inline scripts are allowed and everything else is closed: no script from any
+ * other address, no frames, no plugins, no form that posts elsewhere.
+ */
+const CSP = {
+	'default-src': "'self'",
+	'script-src': `'self' 'unsafe-inline' https://accounts.google.com/gsi/client${isDev ? " 'unsafe-eval'" : ''}`,
+	'style-src': "'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+	'img-src': "'self' data: blob: https://*.googleusercontent.com https://*.supabase.co",
+	'font-src': "'self'",
+	'connect-src': `'self' https://accounts.google.com/gsi/${isDev ? ' ws:' : ''}`,
+	'frame-src': 'https://accounts.google.com/gsi/',
+	'worker-src': "'self' blob:",
+	'object-src': "'none'",
+	'base-uri': "'self'",
+	'form-action': "'self'",
+	'frame-ancestors': "'none'",
+};
+
+const SECURITY_HEADERS = [
+	{ key: 'Content-Security-Policy', value: Object.entries(CSP).map((rule) => rule.join(' ')).join('; ') },
+	{ key: 'X-Content-Type-Options', value: 'nosniff' },
+	{ key: 'X-Frame-Options', value: 'DENY' },
+	{ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+	{ key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+	// The Google window has to be able to answer the page that opened it.
+	{ key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+	...(isDev ? [] : [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]),
+];
+
 /** @type {import('next').NextConfig} */
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || '';
-
-function toRemotePattern(urlValue) {
-	try {
-		const parsed = new URL(urlValue);
-		return {
-			protocol: parsed.protocol.replace(':', ''),
-			hostname: parsed.hostname,
-			port: parsed.port || '',
-			pathname: '/**',
-		};
-	} catch {
-		return null;
-	}
-}
-
-const apiPattern = toRemotePattern(apiUrl);
-
 const nextConfig = {
 	reactCompiler: true,
+	poweredByHeader: false,
 	// Pictures keep their name when they change, so ask again after a day.
 	async headers() {
 		return [
+			{ source: '/:path*', headers: SECURITY_HEADERS },
 			{
 				source: '/images/:path*',
 				headers: [
@@ -34,6 +52,8 @@ const nextConfig = {
 	agentRules: false,
 	experimental: {
 		agentUpgrade: false,
+		// Preparing a race can take a while; the usual limit for passed-on calls is 30 seconds.
+		proxyTimeout: 120_000,
 		staleTimes: {
 			dynamic: 30,
 			static: 180,
@@ -45,11 +65,6 @@ const nextConfig = {
 		remotePatterns: [
 			{
 				protocol: 'https',
-				hostname: 'lh3.googleusercontent.com',
-				pathname: '/**',
-			},
-			{
-				protocol: 'https',
 				hostname: '**.googleusercontent.com',
 				pathname: '/**',
 			},
@@ -58,11 +73,6 @@ const nextConfig = {
 				hostname: '**.formula1.com',
 				pathname: '/**',
 			},
-			{ protocol: 'http', hostname: 'localhost', pathname: '/**' },
-			{ protocol: 'http', hostname: '127.0.0.1', pathname: '/**' },
-			{ protocol: 'https', hostname: 'localhost', pathname: '/**' },
-			{ protocol: 'https', hostname: '127.0.0.1', pathname: '/**' },
-			...(apiPattern ? [apiPattern] : []),
 		],
 	},
 };
