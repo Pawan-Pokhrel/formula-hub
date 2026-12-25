@@ -19,6 +19,11 @@ const SECTIONS = [
 					Your browser remembers a few choices, such as Motion: Full or Calm. They stay on your device. Our server
 					sees your IP address while it answers you, and uses it only to stop one address sending too many requests.
 				</p>
+				<p>
+					When you leave, your browser tells our server how fast the first page was: the kind of page, phone or computer, and
+					three speed figures. We only add them to a daily count, so nothing is kept about you. Browsers with Global Privacy
+					Control on don’t send it.
+				</p>
 			</>
 		),
 	},

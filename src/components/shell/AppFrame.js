@@ -4,8 +4,12 @@ import { getSafeNextPath } from '@/lib/auth/safeNextPath';
 import { hidesFooter } from '@/lib/nav';
 import toast from '@/lib/toast';
 import { useAuth } from '@/providers/AuthProvider';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
+
+// Not needed to show anything, so it comes last.
+const PageSpeed = process.env.NODE_ENV === 'production' ? dynamic(() => import('./PageSpeed'), { ssr: false }) : () => null;
 
 const AUTH_PAGES = ['/login', '/register'];
 const NEEDS_ACCOUNT = ['/profile'];
@@ -54,6 +58,7 @@ export default function AppFrame({ nav, footer, children }) {
 				{!wait && children}
 			</main>
 			{!hidesFooter(path) && footer}
+			<PageSpeed />
 		</div>
 	);
 }

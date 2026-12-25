@@ -42,3 +42,14 @@ export function raceHref(year, round, view, params) {
 export const loginHref = (next) => `/login?next=${encodeURIComponent(next)}`;
 
 export const hidesFooter = (path) => NO_FOOTER.some((at) => under(path, at)) || /^\/races\/.+\/(replay|strategy|forecast)$/.test(path);
+
+const KINDS = ['races', 'standings', 'drivers', 'teams', 'compare', 'models', 'your-call'];
+
+/** What sort of page an address is, without which driver or race: 'home', 'driver', 'replay'. */
+export function pageKind(path) {
+	const [first, second, , view] = path.split('/').filter(Boolean);
+	if (!first) return 'home';
+	if (first === 'races' && second) return RACE_VIEWS.some(({ id }) => id === view) ? view : 'other';
+	if (second && (first === 'drivers' || first === 'teams')) return first.slice(0, -1);
+	return KINDS.includes(first) ? first : 'other';
+}
