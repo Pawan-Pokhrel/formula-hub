@@ -55,11 +55,6 @@
       "count": 1
     }
   },
-  "src/components/strategy/StrategyPageClient.js": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
   "src/providers/AuthProvider.js": {
     "react-hooks/set-state-in-effect": {
       "count": 1

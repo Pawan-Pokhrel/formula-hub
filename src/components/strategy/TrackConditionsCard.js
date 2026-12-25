@@ -2,6 +2,7 @@ import {
 	getCountryCode,
 	getTrackImagePath,
 } from '@/components/schedule/scheduleHelpers';
+import { FLAG_LABEL, flagPlace, flagType } from '@/lib/track/flags';
 import Image from 'next/image';
 import {
 	FaCloudSun,
@@ -44,6 +45,12 @@ function mapFlagState(flagType) {
 		return {
 			label: 'Red Flag',
 			className: 'border-red-500/40 bg-red-500/15 text-red-300',
+		};
+	}
+	if (key.includes('YELLOW')) {
+		return {
+			label: key === 'YELLOW' ? 'Yellow Flag' : 'Double Yellow',
+			className: 'border-yellow-400/30 bg-yellow-400/10 text-yellow-200',
 		};
 	}
 	return {
@@ -217,7 +224,9 @@ export default function TrackConditionsCard({
 				{currentFlags?.length > 0 && (
 					<div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
 						<FaExclamationTriangle className="text-amber-300" />
-						{currentFlags[0]?.message || 'Race control event active.'}
+						{[FLAG_LABEL[flagType(currentFlags[0])], flagPlace(currentFlags[0])]
+							.filter(Boolean)
+							.join(', ')}
 					</div>
 				)}
 			</div>

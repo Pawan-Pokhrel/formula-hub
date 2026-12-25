@@ -981,7 +981,7 @@ const FLAG_COLORS = {
 function getActiveFlags(flags, timeSec) {
 	if (!flags || flags.length === 0) return [];
 	return flags.filter(
-		(f) => timeSec >= f.start_sec && (f.end_sec == null || timeSec <= f.end_sec)
+		(f) => timeSec >= f.start_sec && (f.end_sec == null || timeSec < f.end_sec)
 	);
 }
 
@@ -1000,7 +1000,8 @@ function drawFlagZones(ctx, w, h, trackX, trackY, activeFlags) {
 
 	for (const flag of activeFlags) {
 		const cfg = FLAG_COLORS[flag.type];
-		if (!cfg) continue;
+		// Without a known place, a coloured stretch of track would be a guess.
+		if (!cfg || flag.sector_start === null) continue;
 
 		const startFrac = flag.sector_start ?? 0;
 		const endFrac = flag.sector_end ?? 1;

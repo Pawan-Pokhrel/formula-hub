@@ -13,6 +13,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { logActivity } from '@/lib/api/historyApi';
 
 import EmptyState from './EmptyState';
+import { flagsOnLap } from '@/lib/track/flags';
 import FlagBanner from './FlagBanner';
 import PaceDegradationChart from './PaceDegradationChart';
 import PitStopLog from './PitStopLog';
@@ -31,7 +32,12 @@ export default function StrategyPageClient() {
 	const currentYear = new Date().getFullYear();
 	const { token, isAuthenticated } = useAuth();
 
-	const [year, setYear] = useState(currentYear);
+	// A link such as /strategy?year=2022&round=7 starts on that season, so its round is
+	// never looked up in another one.
+	const [year, setYear] = useState(() => {
+		const fromLink = Number(searchParams.get('year'));
+		return Number.isInteger(fromLink) && fromLink >= 2018 ? fromLink : currentYear;
+	});
 	const [circuits, setCircuits] = useState([]);
 	const [selectedRound, setSelectedRound] = useState(null);
 	const [circuitsLoading, setCircuitsLoading] = useState(false);
@@ -56,27 +62,16 @@ export default function StrategyPageClient() {
 	const [showConfig, setShowConfig] = useState(true);
 	const predictionRequestRef = useRef(0);
 	const predictionCacheRef = useRef(new Map());
-	const prefillRoundRef = useRef(null);
-
-	useEffect(() => {
-		const yearParam = Number(searchParams.get('year'));
-		const roundParam = Number(searchParams.get('round'));
-
-		if (Number.isInteger(yearParam) && yearParam >= 2018) {
-			setYear(yearParam);
-		}
-
-		if (Number.isInteger(roundParam) && roundParam > 0) {
-			prefillRoundRef.current = roundParam;
-		}
-	}, [searchParams]);
+	const prefillRoundRef = useRef(Number(searchParams.get('round')) || null);
 
 	// Refresh available races whenever season changes.
 	useEffect(() => {
+		let current = true;
 		async function fetchCircuits() {
 			setCircuitsLoading(true);
 			try {
 				const res = await getCircuits(year);
+				if (!current) return;
 				setCircuits(res.data || []);
 				setSelectedRound(null);
 				setRaceData(null);
@@ -85,12 +80,16 @@ export default function StrategyPageClient() {
 				setSelectedDriver(null);
 				predictionCacheRef.current.clear();
 			} catch {
+				if (!current) return;
 				setCircuits([]);
 			}
 			setCircuitsLoading(false);
 		}
 
 		fetchCircuits();
+		return () => {
+			current = false;
+		};
 	}, [year]);
 
 	useEffect(() => {
@@ -286,8 +285,7 @@ export default function StrategyPageClient() {
 	}, [raceData, currentLap]);
 
 	const currentFlags = useMemo(() => {
-		if (!raceData) return [];
-		return (raceData.flags || []).filter((f) => f.lap && f.lap === currentLap);
+		return flagsOnLap(raceData?.flags, currentLap);
 	}, [raceData, currentLap]);
 
 	const currentPits = useMemo(() => {
@@ -407,7 +405,7 @@ export default function StrategyPageClient() {
 								flags={raceData.flags || []}
 							/>
 
-							<FlagBanner currentFlags={currentFlags} />
+							{raceData.flags?.length > 0 && <FlagBanner currentFlags={currentFlags} />}
 
 							<div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
 								<div

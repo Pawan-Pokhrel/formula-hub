@@ -1,3 +1,4 @@
+import { flagType } from '@/lib/track/flags';
 import { useMemo, useRef } from 'react';
 import {
 	FaClock,
@@ -6,6 +7,14 @@ import {
 	FaStepBackward,
 	FaStepForward,
 } from 'react-icons/fa';
+
+const FLAG_TONE = {
+	Red: 'z-1 bg-red-500',
+	SC: 'bg-yellow-400',
+	VSC: 'bg-yellow-400',
+	DoubleYellow: 'bg-yellow-400/45',
+	Yellow: 'bg-yellow-400/45',
+};
 
 export default function PlaybackBar({
 	currentLap,
@@ -27,8 +36,11 @@ export default function PlaybackBar({
 			((Math.max(1, currentLap) - 1 + clampedProgress) / totalLaps) * 100
 		:	0;
 
-	const flagLaps = useMemo(
-		() => [...new Set(flags.filter((f) => f.lap).map((f) => f.lap))],
+	const flagSpans = useMemo(
+		() =>
+			flags
+				.filter((f) => f.lap && flagType(f))
+				.map((f) => ({ type: flagType(f), from: f.lap, to: f.end_lap ?? f.lap })),
 		[flags]
 	);
 
@@ -87,11 +99,14 @@ export default function PlaybackBar({
 						className="h-2 bg-black/45 rounded-full cursor-pointer relative overflow-visible border border-white/10"
 						onClick={handleBarClick}
 					>
-						{flagLaps.map((lap) => (
+						{flagSpans.map(({ type, from, to }, i) => (
 							<div
-								key={`flag-${lap}`}
-								className="absolute top-0 w-0.5 h-full bg-yellow-500/70"
-								style={{ left: `${(lap / totalLaps) * 100}%` }}
+								key={i}
+								className={`pointer-events-none absolute -top-2 h-1 rounded-full ${FLAG_TONE[type]}`}
+								style={{
+									left: `${((from - 1) / totalLaps) * 100}%`,
+									width: `${((to - from + 1) / totalLaps) * 100}%`,
+								}}
 							/>
 						))}
 
