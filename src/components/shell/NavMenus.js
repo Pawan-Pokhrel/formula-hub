@@ -3,9 +3,10 @@ import DriverFace from '@/components/common/DriverFace';
 import Circuit from '@/components/ui/Circuit';
 import { teamVars } from '@/lib/color';
 import { CURRENT_DRIVERS } from '@/lib/drivers';
-import { RACE_VIEWS, raceHref } from '@/lib/nav';
+import { raceHref } from '@/lib/nav';
 import { FAMOUS } from '@/lib/races/famous';
 import { byTeamOrder } from '@/lib/teamOrder';
+import { useRaceLinks } from '@/lib/useLastRace';
 import { getCarImage, getTeamColor, getTeamLogoPath, getTeams } from '@/lib/teams';
 import Image from 'next/image';
 import { FaArrowRight, FaChartLine, FaRegCalendar, FaRegClock, FaRoute, FaTools } from 'react-icons/fa';
@@ -97,10 +98,12 @@ export function TeamsMenu({ teamOrder, onPick }) {
 }
 
 export function RacesMenu({ onPick, calendar }) {
+	const { race: last, links } = useRaceLinks();
 	return (
 		<>
+			<h2 className="mb-2 text-sm font-semibold text-white/85">{last.name} {last.year}</h2>
 			<ul className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-				{RACE_VIEWS.map((view) => {
+				{links.map((view) => {
 					const Icon = VIEW_ICONS[view.id];
 					return (
 						<li key={view.id}>

@@ -1,12 +1,1 @@
-{
-  "src/app/predict/PredictPageClient.js": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  },
-  "src/components/strategy/RaceEngineerPanel.js": {
-    "react-hooks/set-state-in-effect": {
-      "count": 1
-    }
-  }
-}
+{}
