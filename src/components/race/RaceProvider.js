@@ -119,7 +119,7 @@ export function RaceProvider({ year, round, row, children }) {
 	}, [isAuthenticated, year, round]);
 
 	const value = useMemo(
-		() => ({ year, round, row, ...state, retry, chosen, choose, compare, setChosen, car: chosen[0] ?? null, picked, setPicked, saved, save, showResults, setShowResults }),
+		() => ({ year, round, row, ...state, retry, chosen, choose, compare, setChosen, car: chosen.find((one) => state.race?.cars.includes(one)) ?? null, picked, setPicked, saved, save, showResults, setShowResults }),
 		[year, round, row, state, retry, chosen, choose, compare, picked, saved, save, showResults, setShowResults]
 	);
 	return <RaceContext value={value}>{children}</RaceContext>;

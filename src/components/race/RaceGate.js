@@ -16,7 +16,7 @@ function Middle({ children }) {
 
 /** What a race page shows until its race is here, or when there is none. */
 export default function RaceGate({ children }) {
-	const { phase, error, retry, row } = useRace();
+	const { phase, error, retry } = useRace();
 	if (phase === 'ready') return children;
 	if (phase === 'failed') {
 		return (
@@ -26,6 +26,11 @@ export default function RaceGate({ children }) {
 		);
 	}
 	if (phase === 'missing') return <Missing />;
+	return <Loading />;
+}
+
+export function Loading() {
+	const { row } = useRace();
 	return (
 		<Middle>
 			<div role="status" className="grid place-items-center gap-4 text-center">
@@ -36,7 +41,8 @@ export default function RaceGate({ children }) {
 	);
 }
 
-function Missing() {
+/** Why there is no replay, and what can be done about it. */
+export function Missing() {
 	const { row, year } = useRace();
 	const { isAuthenticated } = useAuth();
 	const path = usePathname();

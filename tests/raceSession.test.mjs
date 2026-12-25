@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { lapRange, otherSession, raceSession, rate, toSeconds } from '../src/lib/race/session.js';
+
+test('lap times in every spelling the sources use', () => {
+	assert.equal(toSeconds('1:26.209'), 86.209);
+	assert.equal(toSeconds('0:31.698'), 31.698);
+	assert.equal(toSeconds('1:32:03.897'), 5523.897);
+	assert.equal(toSeconds('23.8'), 23.8);
+	assert.equal(toSeconds(null), null);
+	assert.equal(toSeconds('+1 Lap'), null);
+});
+
+test('a race without a replay still has its result', () => {
+	const session = raceSession({
+		year: 1988,
+		result: [
+			{ position: 1, result: '1', driver_code: null, driver_name: 'Ayrton Senna', team_name: 'McLaren', grid: 1, time: '1:39:12.0', points: 9 },
+			{ position: 2, result: 'R', driver_code: null, driver_name: 'Alain Prost', team_name: 'McLaren', grid: 0, status: 'Engine', points: 0 },
+		],
+	});
+	assert.equal(session.hasLaps, false);
+	assert.deepEqual(session.people.map((one) => [one.label, one.gap, one.grid]), [['1', '1:39:12.0', 1], ['Out', 'Engine', null]]);
+});
+
+test('bests ignore laps we had to estimate', () => {
+	const lap = (n, time, estimated = false) => ({ lap: n, time, estimated, compound: 'SOFT', end: n * 90 });
+	const race = { cars: ['HAM'], lapsOf: () => [lap(1, 90), lap(2, 70, true), lap(3, 80)], drivers: {} };
+	const session = raceSession({ year: 2021, race, sectors: { HAM: [[30, 1, 28], [30, 1, 27], [30, 1, 25]] }, result: [{ position: 1, result: '1', driver_code: 'HAM', driver_name: 'Lewis Hamilton', team_name: 'Mercedes' }] });
+	assert.deepEqual(session.own.get('HAM'), { lap: 80, on: 3, sectors: [28, 27, 25] });
+	assert.equal(rate(80, session.best.lap, 80), 'best');
+	assert.equal(rate(81, 80, 81), 'own');
+	assert.equal(rate(null, null, null), '');
+});
+
+test('qualifying keeps its three parts', () => {
+	const session = otherSession({ session: { name: 'Qualifying' }, rows: [{ position: 1, driver_code: 'HAM', driver_name: 'Lewis Hamilton', team_name: 'Mercedes', q3: '1:26.1' }], laps: {} }, 2021);
+	assert.equal(session.kind, 'qualifying');
+	assert.deepEqual(session.people[0].parts, [undefined, undefined, '1:26.1']);
+});
+
+test('the lap chart keeps to normal laps', () => {
+	const rows = [...Array.from({ length: 20 }, (_, i) => ({ time: 80 + i * 0.1 })), { time: 140, inLap: true }, { time: 131 }];
+	const [low, high] = lapRange(rows);
+	assert.ok(low < 80 && high < 90, `${low} ${high}`);
+	assert.equal(lapRange([]), null);
+});

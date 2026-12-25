@@ -201,7 +201,7 @@ export default function LineChart({
 			</p>
 			<details className="mt-2 text-sm text-text-2">
 				<summary className="inline-flex min-h-9 items-center rounded-lg px-2 hover:text-white">Show as a table</summary>
-				<div tabIndex={0} role="region" aria-label="The chart as a table" className="mt-2 max-h-80 overflow-auto rounded-xl border border-white/10">
+				<div tabIndex={0} role="region" aria-label="The chart as a table" className="relative mt-2 max-h-80 overflow-auto rounded-xl border border-white/10">
 					<table className="w-full text-left text-[13px] tabular-nums">
 						<thead className="sticky top-0 bg-[#121216]">
 							<tr>
