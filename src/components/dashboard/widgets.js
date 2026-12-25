@@ -7,13 +7,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import {
-	FaBolt,
-	FaBroadcastTower,
-	FaChartLine,
 	FaChevronRight,
 	FaExternalLinkAlt,
 	FaFlagCheckered,
-	FaGlobe,
 	FaMapMarkerAlt,
 	FaNewspaper,
 	FaProjectDiagram,
@@ -56,12 +52,6 @@ function getTeamPanelStyle(teamName) {
 function getPodiumPoints(position) {
 	const pointsMap = { 1: 25, 2: 18, 3: 15 };
 	return pointsMap[Number(position)] || 0;
-}
-
-function formatAverageFinish(value) {
-	const numeric = Number(value);
-	if (!Number.isFinite(numeric) || numeric <= 0) return 'TBA';
-	return numeric.toFixed(1);
 }
 
 function clampNumber(value, min, max) {
@@ -135,6 +125,7 @@ function getWeekendSessions(nextRace, weekendBrief) {
 		.map((session) => ({
 			label: session.name || 'Session',
 			value: formatSessionTime(session.start_utc),
+			upcoming: session.status === 'upcoming',
 		}));
 }
 
@@ -265,58 +256,9 @@ function FlipClockUnit({ label, value, pad = 2, urgent = false }) {
 	);
 }
 
-export function KpisWidget({ kpis }) {
-	return (
-		<DashboardCard
-			title="Performance KPIs"
-			subtitle="The season so far"
-			bodyScrollable={false}
-			fitContent
-		>
-			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-				{kpis.map((kpi, idx) => (
-					<div
-						key={kpi.label}
-						className="group relative min-h-[142px] overflow-hidden rounded-lg border border-white/10 bg-[#08090b]/82 px-4 py-4 shadow-[0_14px_36px_rgba(0,0,0,0.28),0_1px_0_rgba(255,255,255,0.05)_inset] transition-colors hover:border-red-300/25"
-					>
-						<div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-red-300/50 via-white/20 to-transparent" />
-						<div className="mb-4 flex items-start justify-between gap-3">
-							<p className="max-w-[10rem] text-[10px] font-black uppercase leading-4 tracking-[0.18em] text-zinc-400">
-								{kpi.label}
-							</p>
-							<span className="font-mono text-[10px] font-black text-zinc-600">
-								0{idx + 1}
-							</span>
-						</div>
-						<p className="text-3xl font-black leading-none tracking-tight text-white tabular-nums">
-							{kpi.value}
-						</p>
-						<div className="mt-5 h-1 w-full overflow-hidden rounded-full bg-white/8">
-							<div
-								className="h-full rounded-full bg-linear-to-r from-red-600 via-red-400 to-white/70"
-								style={{ width: `${kpi.progress || 0}%` }}
-							/>
-						</div>
-						<p className="mt-3 text-[11px] leading-5 text-zinc-500">
-							{idx === 0 && 'Races run this season'}
-							{idx === 1 && 'Critical milestone to prepare strategy stack'}
-							{idx === 2 && 'Replay and telemetry readiness indicator'}
-							{idx === 3 && 'Current operating championship context'}
-							{idx === 4 && 'Active in the week of a race'}
-							{idx === 5 && 'Qualifying data density for race operations'}
-						</p>
-					</div>
-				))}
-			</div>
-		</DashboardCard>
-	);
-}
-
 export function NextRaceWidget({
 	nextRace,
 	nextRaceStart,
-	formatDate,
-	lastRace = null,
 	schedule = [],
 	weekendBrief = null,
 }) {
@@ -354,14 +296,15 @@ export function NextRaceWidget({
 	const location =
 		race?.location || race?.circuit?.location || race?.circuit?.locality;
 	const weekendStatus = getWeekendStatus(liveCountdown, weekendBrief);
-	const weekendFacts = [
+	const raceFacts = [
+		{ label: 'Lights out', value: nextRaceStart },
 		{ label: 'Round', value: race?.round ? `R${race.round}` : null },
 		{
 			label: 'Race laps',
 			value: race?.circuit?.laps ? `${race.circuit.laps} laps` : null,
 		},
-		...getWeekendSessions(race, weekendBrief),
 	].filter((fact) => fact.value);
+	const weekendSessions = getWeekendSessions(race, weekendBrief);
 	const isUrgent = Boolean(
 		liveCountdown && liveCountdown.diffMs <= MS_PER_HOUR
 	);
@@ -369,14 +312,13 @@ export function NextRaceWidget({
 		liveCountdown && liveCountdown.diffMs <= MS_PER_DAY
 	);
 	return (
-		<>
 			<DashboardCard
 				title="Race Control Hero"
 				subtitle="Next race window, telemetry prep, and weekend status"
 				fitContent
 				mediaAlt={raceTitle}
 				mediaClassName="object-cover"
-				cardClassName={`min-h-[640px] w-full border ${isUrgent ? 'border-red-400/55 shadow-[0_0_42px_rgba(239,68,68,0.22)]' : 'border-white/12'}`}
+				cardClassName={`w-full border ${isUrgent ? 'border-red-400/55 shadow-[0_0_42px_rgba(239,68,68,0.22)]' : 'border-white/12'}`}
 				bodyClassName="h-full"
 				rightSlot={
 					<Link
@@ -395,7 +337,6 @@ export function NextRaceWidget({
 						<div className="xl:col-span-12">
 							<DashboardCard
 								title="Next Grand Prix"
-								subtitle={weekendStatus.label}
 								mediaSrc={trackImage}
 								accentColor="#dc2626"
 								fillHeight={false}
@@ -444,35 +385,20 @@ export function NextRaceWidget({
 									</div>
 								</div>
 
-								<div className="grid grid-cols-3 gap-3 pt-5">
-									<div className="rounded-lg border border-white/10 bg-black/30 p-3.5 transition-colors hover:border-white/20">
-										<p className="text-[10px] font-medium uppercase tracking-[0.18em] text-zinc-500">
-											Date
-										</p>
-										<p className="mt-1.5 text-base font-bold text-white">
-											{formatDate(race.date)}
-										</p>
-									</div>
-
-									<div className="rounded-lg border border-white/10 bg-black/30 p-3.5 transition-colors hover:border-white/20">
-										<p className="text-[10px] font-medium uppercase tracking-[0.18em] text-zinc-500">
-											Start Time
-										</p>
-										<p className="mt-1.5 truncate text-base font-bold text-white">
-											{nextRaceStart}
-										</p>
-									</div>
-
-									<div className="rounded-lg border border-white/10 bg-black/30 p-3.5 transition-colors hover:border-white/20">
-										<p className="text-[10px] font-medium uppercase tracking-[0.18em] text-zinc-500">
-											Status
-										</p>
-										<p
-											className={`mt-1.5 text-base font-bold ${weekendStatus.tone}`}
+								<div className="grid grid-cols-2 gap-3 pt-5 sm:grid-cols-3">
+									{raceFacts.map((fact, index) => (
+										<div
+											key={fact.label}
+											className={`rounded-lg border border-white/10 bg-black/30 p-3.5 ${index === 0 ? 'col-span-2 sm:col-span-1' : ''}`}
 										>
-											{weekendStatus.label}
-										</p>
-									</div>
+											<p className="text-[10px] font-medium uppercase tracking-[0.18em] text-zinc-500">
+												{fact.label}
+											</p>
+											<p className="mt-1.5 text-base font-bold text-white">
+												{fact.value}
+											</p>
+										</div>
+									))}
 								</div>
 							</DashboardCard>
 						</div>
@@ -513,26 +439,36 @@ export function NextRaceWidget({
 							</DashboardCard>
 
 							{/* WEEKEND */}
-							{weekendFacts.length > 0 && (
+							{weekendSessions.length > 0 && (
 								<DashboardCard
-									title="Race Weekend"
+									title="Weekend Sessions"
 									accentColor="#f97316"
 									fillHeight={false}
 								>
 									<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-										{weekendFacts.map((fact) => (
-											<div
-												key={fact.label}
-												className="rounded-lg border border-white/10 bg-black/30 p-3.5"
-											>
-												<p className="text-[10px] font-medium uppercase tracking-[0.18em] text-zinc-500">
-													{fact.label}
-												</p>
-												<p className="mt-1.5 text-base font-bold text-white">
-													{fact.value}
-												</p>
-											</div>
-										))}
+										{weekendSessions.map((item, index) => {
+											const isNext =
+												item.upcoming &&
+												!weekendSessions.slice(0, index).some((s) => s.upcoming);
+											return (
+												<div
+													key={item.label}
+													className={`rounded-lg border p-3.5 ${
+														isNext ?
+															'border-red-400/55 bg-red-500/15'
+														:	'border-white/10 bg-black/30'
+													}`}
+												>
+													<p className="text-[10px] font-medium uppercase tracking-[0.18em] text-zinc-400">
+														{item.label}
+														{isNext && ' · next'}
+													</p>
+													<p className="mt-1.5 text-base font-bold text-white">
+														{item.value}
+													</p>
+												</div>
+											);
+										})}
 									</div>
 								</DashboardCard>
 							)}
@@ -554,561 +490,22 @@ export function NextRaceWidget({
 									/>
 								</div>
 
-								<div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3.5">
-									<span className="text-sm font-bold text-white">
-										{circuitName}
-									</span>
-
-									<span className="rounded-md bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-red-400">
-										{countryName}
-									</span>
-								</div>
 							</DashboardCard>
 						</div>
 					</div>
-				:	<p className="text-gray-300">No upcoming race found.</p>}
+				:	<div className="flex flex-wrap items-center justify-between gap-4">
+						<p className="text-gray-200">
+							The next race could not be loaded.
+						</p>
+						<Link
+							href="/schedule"
+							className="inline-flex items-center gap-2 text-sm font-semibold text-red-100 hover:text-white"
+						>
+							Open the calendar <FaChevronRight className="text-[11px]" />
+						</Link>
+					</div>
+				}
 			</DashboardCard>
-			<div className="xl:col-span-4">
-				<LastRaceWidget
-					lastRace={lastRace}
-					formatDate={formatDate}
-				/>
-			</div>
-		</>
-	);
-}
-
-function ChampionshipDriverCard({
-	driver,
-	leaderPoints,
-	isFavorite,
-	isDisabled,
-	isFlipped,
-	onFlip,
-	onToggleFavorite,
-	index = 0,
-}) {
-	const teamColor = getTeamColor(driver.team_name);
-	const driverImage = getDriverImagePath(driver.driver_code);
-	const progress = share(driver.points, leaderPoints);
-	const gapToLeader = Math.max(
-		0,
-		Number(leaderPoints || 0) - Number(driver.points || 0)
-	);
-	const initials = String(driver.driver_name || driver.driver_code || 'DR')
-		.split(' ')
-		.map((part) => part[0])
-		.join('')
-		.slice(0, 2)
-		.toUpperCase();
-
-	const handleKeyDown = (event) => {
-		if (event.key === 'Enter' || event.key === ' ') {
-			event.preventDefault();
-			onFlip();
-		}
-	};
-
-	const handleFavoriteClick = (event) => {
-		event.stopPropagation();
-		if (!isFavorite && isDisabled) return;
-		onToggleFavorite(driver.driver_code);
-	};
-
-	const cardShadow =
-		isFavorite ?
-			`0 20px 52px ${hexToRgba(teamColor, 0.28)}, 0 0 0 1px ${hexToRgba(teamColor, 0.68)}`
-		:	`0 14px 34px rgba(0,0,0,0.34), 0 0 0 1px ${hexToRgba(teamColor, 0.18)}`;
-
-	return (
-		<motion.div
-			layout
-			initial={{ opacity: 0, y: 18, rotateX: -5 }}
-			animate={{
-				opacity: 1,
-				y: isFavorite ? -5 : 0,
-				rotateX: 0,
-				zIndex: isFavorite ? 2 : 1,
-			}}
-			transition={{
-				type: 'spring',
-				stiffness: 360,
-				damping: 30,
-				delay: index * 0.035,
-			}}
-			className="group/card relative min-h-[268px] cursor-pointer"
-			style={{ perspective: 1200 }}
-			role="button"
-			tabIndex={0}
-			aria-label={`${driver.driver_name} championship card. Press to flip.`}
-			onClick={onFlip}
-			onKeyDown={handleKeyDown}
-		>
-			<motion.div
-				className="relative h-full min-h-[268px] rounded-lg"
-				animate={{ rotateY: isFlipped ? 180 : 0 }}
-				transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-				style={{
-					transformStyle: 'preserve-3d',
-					boxShadow: cardShadow,
-				}}
-			>
-				{isFavorite && (
-					<motion.span
-						className="pointer-events-none absolute -inset-1 rounded-xl opacity-70 blur-xl"
-						style={{
-							background: `radial-gradient(circle at 50% 0%, ${hexToRgba(teamColor, 0.42)}, transparent 62%)`,
-						}}
-						animate={{ opacity: [0.48, 0.86, 0.48], scale: [0.98, 1.02, 0.98] }}
-						transition={{ duration: 2.3, repeat: Infinity }}
-					/>
-				)}
-
-				<div
-					className="absolute inset-0 overflow-hidden rounded-lg border border-white/12 bg-[#07080a] p-3"
-					style={{
-						backfaceVisibility: 'hidden',
-						background: `linear-gradient(145deg, ${hexToRgba(teamColor, isFavorite ? 0.28 : 0.18)} 0%, rgba(7,8,10,0.96) 48%, rgba(7,8,10,0.92) 100%)`,
-					}}
-				>
-					<div
-						className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full blur-2xl transition-opacity group-hover/card:opacity-90"
-						style={{ backgroundColor: hexToRgba(teamColor, 0.38) }}
-					/>
-					<div
-						className="pointer-events-none absolute inset-x-0 bottom-0 h-24 opacity-55"
-						style={{
-							background: `linear-gradient(0deg, ${hexToRgba(teamColor, 0.24)}, transparent)`,
-						}}
-					/>
-
-					<div className="relative z-10 flex h-full min-h-[244px] flex-col">
-						<div className="flex items-start justify-between gap-2">
-							<div>
-								<p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/55">
-									P{driver.position}
-								</p>
-								<p className="mt-1 line-clamp-2 text-lg font-black leading-tight text-white">
-									{driver.driver_name}
-								</p>
-							</div>
-							<button
-								type="button"
-								onClick={handleFavoriteClick}
-								disabled={!isFavorite && isDisabled}
-								className={`relative z-20 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-all ${
-									isFavorite ?
-										'border-yellow-200/70 bg-yellow-400/18 text-yellow-200 shadow-[0_0_18px_rgba(250,204,21,0.34)]'
-									:	'border-white/15 bg-black/38 text-white/55 hover:border-white/30 hover:text-white'
-								} ${!isFavorite && isDisabled ? 'cursor-not-allowed opacity-45' : ''}`}
-								aria-pressed={isFavorite}
-								aria-label={
-									isFavorite ?
-										`Remove ${driver.driver_name} from favorites`
-									:	`Add ${driver.driver_name} to favorites`
-								}
-							>
-								<FaStar className="text-sm" />
-							</button>
-						</div>
-
-						<div className="relative mt-4 flex flex-1 items-end justify-center overflow-hidden rounded-md border border-white/10 bg-black/28">
-							{driverImage ?
-								<Image
-									src={driverImage}
-									alt={driver.driver_name}
-									fill
-									sizes="240px"
-									className="object-cover object-top transition-transform duration-500 group-hover/card:scale-105"
-									onError={(event) => {
-										event.currentTarget.style.display = 'none';
-									}}
-								/>
-							:	<div className="flex h-full w-full items-center justify-center text-3xl font-black text-white/30">
-									{initials}
-								</div>
-							}
-							<div className="absolute inset-0 bg-linear-to-t from-black via-transparent to-transparent" />
-							{isFavorite && (
-								<motion.span
-									className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-yellow-200/45 bg-black/58 px-2 py-1 text-[9px] font-black uppercase tracking-[0.14em] text-yellow-100 backdrop-blur-md"
-									animate={{ y: [0, -2, 0], scale: [1, 1.04, 1] }}
-									transition={{ duration: 1.8, repeat: Infinity }}
-								>
-									<FaStar className="text-[8px]" />
-									Collected
-								</motion.span>
-							)}
-						</div>
-
-						<div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
-							<div className="min-w-0">
-								<p className="truncate text-[11px] font-semibold text-white/70">
-									{driver.team_name}
-								</p>
-								<div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/12">
-									<motion.div
-										className="h-full rounded-full"
-										style={{
-											background: `linear-gradient(90deg, ${hexToRgba(teamColor, 0.95)}, ${hexToRgba(teamColor, 0.42)})`,
-										}}
-										initial={{ width: 0 }}
-										animate={{ width: `${progress}%` }}
-										transition={{ duration: 0.75, delay: 0.1 + index * 0.03 }}
-									/>
-								</div>
-							</div>
-							<div className="text-right">
-								<p className="text-2xl font-black leading-none text-white tabular-nums">
-									{driver.points}
-								</p>
-								<p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">
-									pts
-								</p>
-							</div>
-						</div>
-					</div>
-				</div>
-
-				<div
-					className="absolute inset-0 overflow-hidden rounded-lg border border-white/12 bg-[#08090b] p-3"
-					style={{
-						backfaceVisibility: 'hidden',
-						transform: 'rotateY(180deg)',
-						background: `linear-gradient(145deg, rgba(8,9,11,0.98) 0%, ${hexToRgba(teamColor, 0.2)} 100%)`,
-					}}
-				>
-					<div
-						className="pointer-events-none absolute inset-x-0 top-0 h-px"
-						style={{
-							background: `linear-gradient(90deg, transparent, ${hexToRgba(teamColor, 0.85)}, transparent)`,
-						}}
-					/>
-					<div className="relative z-10 flex h-full min-h-[244px] flex-col">
-						<div className="flex items-start justify-between gap-3">
-							<div>
-								<p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/50">
-									Card Back
-								</p>
-								<p className="mt-1 text-lg font-black text-white">
-									{driver.driver_code || 'DRV'}
-								</p>
-							</div>
-							<span
-								className="rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-white"
-								style={{
-									borderColor: hexToRgba(teamColor, 0.55),
-									backgroundColor: hexToRgba(teamColor, 0.18),
-								}}
-							>
-								{gapToLeader === 0 ? 'Leader' : `+${gapToLeader} pts`}
-							</span>
-						</div>
-
-						<div className="mt-5 grid grid-cols-2 gap-2">
-							{[
-								{ label: 'Wins', value: driver.wins || 0, Icon: FaTrophy },
-								{ label: 'Podiums', value: driver.podiums || 0, Icon: FaStar },
-								{
-									label: 'Avg Finish',
-									value: formatAverageFinish(driver.avg_finish),
-									Icon: FaChartLine,
-								},
-								{
-									label: 'Recent Form',
-									value: recentForm(driver.rounds) || '–',
-									Icon: FaBolt,
-								},
-							].map((stat) => {
-								const StatIcon = stat.Icon;
-								return (
-									<div
-										key={stat.label}
-										className="min-h-[74px] rounded-md border border-white/10 bg-black/34 p-2.5"
-									>
-										<div className="mb-2 flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.13em] text-white/46">
-											<StatIcon
-												className="text-[10px]"
-												style={{ color: teamColor }}
-											/>
-											{stat.label}
-										</div>
-										<p className="break-words text-base font-black leading-tight text-white">
-											{stat.value}
-										</p>
-									</div>
-								);
-							})}
-						</div>
-
-						<div className="mt-auto rounded-md border border-white/10 bg-white/[0.04] p-3">
-							<div className="flex items-center justify-between gap-3">
-								<p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/46">
-									Status
-								</p>
-								<p className="text-xs font-bold text-white">
-									{isFavorite ? 'Elevated favorite' : 'Tap star to collect'}
-								</p>
-							</div>
-							<div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10">
-								<motion.div
-									className="h-full rounded-full"
-									style={{
-										backgroundColor: teamColor,
-										width: isFavorite ? '100%' : `${progress}%`,
-									}}
-									animate={{ opacity: isFavorite ? [0.6, 1, 0.6] : 1 }}
-									transition={{
-										duration: isFavorite ? 1.8 : 0.6,
-										repeat: isFavorite ? Infinity : 0,
-									}}
-								/>
-							</div>
-						</div>
-					</div>
-				</div>
-			</motion.div>
-		</motion.div>
-	);
-}
-
-export function ChampionshipPulseWidget({
-	driverStandings,
-	constructorStandings,
-	favoriteDrivers = [],
-	favoriteTeams = [],
-	onToggleFavoriteDriver,
-	onToggleFavoriteTeam,
-	maxDrivers = 3,
-	maxTeams = 3,
-}) {
-	const [flippedDriverCards, setFlippedDriverCards] = useState({});
-	const safeFavoriteDrivers =
-		Array.isArray(favoriteDrivers) ? favoriteDrivers : [];
-	const safeFavoriteTeams = Array.isArray(favoriteTeams) ? favoriteTeams : [];
-	const topDrivers = driverStandings.slice(0, 10);
-	const topTeams = constructorStandings.slice(0, 10);
-	const leaderPoints = topDrivers[0]?.points || 0;
-	const selectedDrivers = topDrivers.filter((d) =>
-		safeFavoriteDrivers.includes(d.driver_code)
-	);
-	const selectedTeams = topTeams.filter((t) =>
-		safeFavoriteTeams.includes(t.team_name)
-	);
-	const featuredDrivers = driverStandings.slice(0, 3);
-	const toggleDriverCard = (driverCode) => {
-		setFlippedDriverCards((prev) => ({
-			...prev,
-			[driverCode]: !prev[driverCode],
-		}));
-	};
-	const handleFavoriteDriverToggle = (driverCode) => {
-		onToggleFavoriteDriver?.(driverCode);
-	};
-
-	return (
-		<DashboardCard
-			title="Championship Pulse"
-			subtitle="Favorites + top performers"
-		>
-			<div className="mb-5 space-y-3 rounded-xl border border-white/20 bg-black/35 p-3 backdrop-blur-sm">
-				<div>
-					<p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-300">
-						Favorite Drivers ({safeFavoriteDrivers.length}/{maxDrivers})
-					</p>
-					<div className="flex flex-wrap gap-2">
-						{topDrivers.map((d) => {
-							const active = safeFavoriteDrivers.includes(d.driver_code);
-							const disabled =
-								!active && safeFavoriteDrivers.length >= maxDrivers;
-							return (
-								<button
-									key={d.driver_code}
-									type="button"
-									onClick={() => handleFavoriteDriverToggle(d.driver_code)}
-									disabled={disabled}
-									className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-										active ?
-											'border-red-400/60 bg-red-500/20 text-red-100'
-										:	'border-white/20 bg-black/35 text-gray-200 hover:border-white/35'
-									} ${disabled ? 'cursor-not-allowed opacity-45' : ''}`}
-								>
-									{d.driver_code}
-								</button>
-							);
-						})}
-					</div>
-				</div>
-
-				<div>
-					<p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-300">
-						Favorite Teams ({safeFavoriteTeams.length}/{maxTeams})
-					</p>
-					<div className="flex flex-wrap gap-2">
-						{topTeams.map((t) => {
-							const active = safeFavoriteTeams.includes(t.team_name);
-							const disabled = !active && safeFavoriteTeams.length >= maxTeams;
-							return (
-								<button
-									key={t.team_name}
-									type="button"
-									onClick={() => onToggleFavoriteTeam?.(t.team_name)}
-									disabled={disabled}
-									className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-										active ?
-											'border-red-400/60 bg-red-500/20 text-red-100'
-										:	'border-white/20 bg-black/35 text-gray-200 hover:border-white/35'
-									} ${disabled ? 'cursor-not-allowed opacity-45' : ''}`}
-								>
-									{t.team_name}
-								</button>
-							);
-						})}
-					</div>
-				</div>
-			</div>
-
-			{(selectedDrivers.length > 0 || selectedTeams.length > 0) && (
-				<div className="mb-5 space-y-3 rounded-xl border border-white/15 bg-black/35 p-3">
-					<div className="flex items-center justify-between gap-3">
-						<p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-300">
-							Collected Favorites
-						</p>
-						<span className="rounded-full border border-yellow-200/25 bg-yellow-400/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-yellow-100">
-							{selectedDrivers.length} Driver Cards
-						</span>
-					</div>
-
-					{selectedDrivers.length > 0 && (
-						<div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-							{selectedDrivers.map((driver, index) => (
-								<ChampionshipDriverCard
-									key={`favorite-${driver.driver_code}`}
-									driver={driver}
-									leaderPoints={leaderPoints}
-									isFavorite={safeFavoriteDrivers.includes(driver.driver_code)}
-									isDisabled={
-										!safeFavoriteDrivers.includes(driver.driver_code) &&
-										safeFavoriteDrivers.length >= maxDrivers
-									}
-									isFlipped={Boolean(flippedDriverCards[driver.driver_code])}
-									onFlip={() => toggleDriverCard(driver.driver_code)}
-									onToggleFavorite={handleFavoriteDriverToggle}
-									index={index}
-								/>
-							))}
-						</div>
-					)}
-
-					{selectedTeams.length > 0 && (
-						<div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-							{selectedTeams.map((team) => {
-								const teamColor = getTeamColor(team.team_name);
-								return (
-									<div
-										key={team.team_name}
-										className="flex items-center justify-between rounded-lg border border-white/15 bg-black/45 px-3 py-2"
-										style={{
-											boxShadow: `0 0 24px ${hexToRgba(teamColor, 0.14)}`,
-										}}
-									>
-										<div className="inline-flex min-w-0 items-center gap-2">
-											{getTeamLogoPath(team.team_name) && (
-												<div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-md border border-white/20 bg-white/10 p-1">
-													<Image
-														src={getTeamLogoPath(team.team_name)}
-														alt={team.team_name}
-														fill
-														className="object-contain"
-														onError={(e) => {
-															e.currentTarget.style.display = 'none';
-														}}
-													/>
-												</div>
-											)}
-											<span className="truncate font-semibold">
-												{team.team_name}
-											</span>
-										</div>
-										<span className="shrink-0 font-bold text-red-300">
-											{team.points}
-										</span>
-									</div>
-								);
-							})}
-						</div>
-					)}
-				</div>
-			)}
-
-			<div className="mb-4">
-				<div className="mb-3 flex items-center justify-between gap-3">
-					<p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-300">
-						Championship Cards
-					</p>
-					<p className="text-[10px] font-medium text-gray-500">
-						Tap a card to flip
-					</p>
-				</div>
-				<div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-					{featuredDrivers.length === 0 && (
-						<p className="text-sm text-gray-300">
-							No driver standings available.
-						</p>
-					)}
-					{featuredDrivers.map((driver, index) => (
-						<ChampionshipDriverCard
-							key={`featured-${driver.driver_code || driver.position}`}
-							driver={driver}
-							leaderPoints={leaderPoints}
-							isFavorite={safeFavoriteDrivers.includes(driver.driver_code)}
-							isDisabled={
-								!safeFavoriteDrivers.includes(driver.driver_code) &&
-								safeFavoriteDrivers.length >= maxDrivers
-							}
-							isFlipped={Boolean(flippedDriverCards[driver.driver_code])}
-							onFlip={() => toggleDriverCard(driver.driver_code)}
-							onToggleFavorite={handleFavoriteDriverToggle}
-							index={index}
-						/>
-					))}
-				</div>
-			</div>
-
-			<div className="mt-4 rounded-xl border border-white/20 bg-black/45 px-4 py-3">
-				<p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-gray-300">
-					Constructors Leader
-				</p>
-				<div
-					className="rounded-lg border px-3 py-2"
-					style={getTeamPanelStyle(constructorStandings[0]?.team_name)}
-				>
-					<div className="flex items-center justify-between gap-3">
-						<div className="inline-flex items-center gap-2">
-							{getTeamLogoPath(constructorStandings[0]?.team_name) && (
-								<div className="relative h-8 w-8 overflow-hidden rounded-md border border-white/20 bg-white/10 p-1">
-									<Image
-										src={getTeamLogoPath(constructorStandings[0]?.team_name)}
-										alt={constructorStandings[0]?.team_name || 'Team'}
-										fill
-										className="object-contain"
-										onError={(e) => {
-											e.currentTarget.style.display = 'none';
-										}}
-									/>
-								</div>
-							)}
-							<p className="text-lg font-bold">
-								{constructorStandings[0]?.team_name || 'TBA'}
-							</p>
-						</div>
-						<p className="text-sm font-semibold text-gray-100">
-							{constructorStandings[0]?.points || 0} pts
-						</p>
-					</div>
-				</div>
-			</div>
-		</DashboardCard>
 	);
 }
 
@@ -1447,7 +844,7 @@ export function TitleFightWidget({ driverStandings, favoriteDrivers = [] }) {
 									</motion.div>
 								</div>
 
-								<div className="mt-4 grid grid-cols-3 gap-2">
+								<div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
 									{[
 										{ label: 'Gap to leader', value: signedDelta },
 										{
@@ -1460,7 +857,11 @@ export function TitleFightWidget({ driverStandings, favoriteDrivers = [] }) {
 										},
 										{
 											label: 'Wins / podiums',
-											value: `${driver.wins + ' Wins' || 0} and ${driver.podiums + ' Total Podiums' || 0}`,
+											value: `${driver.wins || 0} / ${driver.podiums || 0}`,
+										},
+										{
+											label: 'Last five races',
+											value: recentForm(driver.rounds) || '–',
 										},
 									].map((stat) => (
 										<div
@@ -1669,58 +1070,6 @@ export function UpcomingSessionsWidget({
 	);
 }
 
-export function QuickActionsWidget() {
-	return (
-		<DashboardCard
-			title="Quick Actions"
-			subtitle="Jump directly into workspaces"
-		>
-			<div className="space-y-2.5">
-				<Link
-					href="/track"
-					className="group flex items-center justify-between rounded-xl border border-white/20 bg-black/45 px-4 py-3 transition-all hover:border-red-500/40 hover:bg-black/60"
-				>
-					<div className="inline-flex items-center gap-2">
-						<FaWaveSquare className="text-red-500" />
-						<span>Track Replay Workspace</span>
-					</div>
-					<span className="text-gray-500 group-hover:text-red-400">Open</span>
-				</Link>
-				<Link
-					href="/predict"
-					className="group flex items-center justify-between rounded-xl border border-white/20 bg-black/45 px-4 py-3 transition-all hover:border-red-500/40 hover:bg-black/60"
-				>
-					<div className="inline-flex items-center gap-2">
-						<FaChartLine className="text-red-500" />
-						<span>ML Prediction Desk</span>
-					</div>
-					<span className="text-gray-500 group-hover:text-red-400">Open</span>
-				</Link>
-				<Link
-					href="/standings"
-					className="group flex items-center justify-between rounded-xl border border-white/20 bg-black/45 px-4 py-3 transition-all hover:border-red-500/40 hover:bg-black/60"
-				>
-					<div className="inline-flex items-center gap-2">
-						<FaTrophy className="text-red-500" />
-						<span>Standings Monitor</span>
-					</div>
-					<span className="text-gray-500 group-hover:text-red-400">Open</span>
-				</Link>
-				<Link
-					href="/strategy"
-					className="group flex items-center justify-between rounded-xl border border-white/20 bg-black/45 px-4 py-3 transition-all hover:border-red-500/40 hover:bg-black/60"
-				>
-					<div className="inline-flex items-center gap-2">
-						<FaBolt className="text-red-500" />
-						<span>Strategy Simulator</span>
-					</div>
-					<span className="text-gray-500 group-hover:text-red-400">Open</span>
-				</Link>
-			</div>
-		</DashboardCard>
-	);
-}
-
 export function LastRaceWidget({ lastRace, formatDate }) {
 	if (!lastRace) {
 		return (
@@ -1902,80 +1251,6 @@ export function LastRaceWidget({ lastRace, formatDate }) {
 	);
 }
 
-export function WeekendStatusWidget({ weekendBrief }) {
-	const event = weekendBrief?.event;
-	const sessions =
-		Array.isArray(weekendBrief?.sessions) ? weekendBrief.sessions : [];
-	const nextSession = sessions.find((session) => session.status === 'upcoming');
-	const lastSession = weekendBrief?.last_completed_session;
-
-	return (
-		<DashboardCard
-			title="Weekend Intel"
-			subtitle="Current week race control"
-			rightSlot={
-				<span
-					className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] uppercase tracking-[0.12em] ${
-						weekendBrief?.is_race_week ?
-							'border-emerald-300/50 bg-emerald-400/20 text-emerald-100'
-						:	'border-white/20 bg-white/8 text-gray-200'
-					}`}
-				>
-					<FaBroadcastTower className="text-[10px]" />
-					{weekendBrief?.is_race_week ? 'Race Week Live' : 'No Race This Week'}
-				</span>
-			}
-		>
-			{event ?
-				<div className="space-y-3">
-					<div className="rounded-xl border border-white/15 bg-black/40 p-4">
-						<p className="text-[11px] uppercase tracking-[0.16em] text-gray-300">
-							Round {event.round}
-						</p>
-						<p className="mt-1 text-xl font-black text-white">{event.event}</p>
-						<p className="mt-1 inline-flex items-center gap-2 text-sm text-gray-200">
-							<FaGlobe className="text-cyan-300" />
-							{event.location}, {event.country}
-						</p>
-					</div>
-
-					<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-						<div className="rounded-xl border border-white/15 bg-black/40 p-3">
-							<p className="text-[10px] uppercase tracking-[0.14em] text-gray-400">
-								Last Completed Session
-							</p>
-							<p className="mt-1 text-sm font-semibold text-white">
-								{lastSession?.name || 'None yet'}
-							</p>
-							{lastSession?.start_utc && (
-								<p className="mt-1 text-xs text-gray-300">
-									{new Date(lastSession.start_utc).toLocaleString()}
-								</p>
-							)}
-						</div>
-						<div className="rounded-xl border border-white/15 bg-black/40 p-3">
-							<p className="text-[10px] uppercase tracking-[0.14em] text-gray-400">
-								Next Session
-							</p>
-							<p className="mt-1 text-sm font-semibold text-white">
-								{nextSession?.name || 'Waiting for update'}
-							</p>
-							{nextSession?.start_utc && (
-								<p className="mt-1 text-xs text-gray-300">
-									{new Date(nextSession.start_utc).toLocaleString()}
-								</p>
-							)}
-						</div>
-					</div>
-				</div>
-			:	<p className="text-sm text-gray-300">
-					No race weekend detected for this week.
-				</p>
-			}
-		</DashboardCard>
-	);
-}
-
 export function SessionResultsWidget({ weekendBrief }) {
 	const sessionResults = weekendBrief?.session_results;
 	const rows = Array.isArray(sessionResults?.rows) ? sessionResults.rows : [];
@@ -2095,7 +1370,7 @@ export function StartingGridWidget({ weekendBrief }) {
 					Starting grid will appear after qualifying data is available.
 				</p>
 			:	<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-					{gridRows.slice(0, 20).map((row) => {
+					{gridRows.map((row) => {
 						const isOdd = Number(row.grid_position) % 2 === 1;
 						return (
 							<div

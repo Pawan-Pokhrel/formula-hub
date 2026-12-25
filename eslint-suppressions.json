@@ -33,9 +33,6 @@
     }
   },
   "src/components/dashboard/DashboardPageClient.js": {
-    "react-hooks/immutability": {
-      "count": 1
-    },
     "react-hooks/set-state-in-effect": {
       "count": 2
     }

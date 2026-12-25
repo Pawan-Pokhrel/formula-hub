@@ -1,15 +1,5 @@
 export const WIDGET_REGISTRY = [
 	{
-		id: 'kpis',
-		title: 'KPI Grid',
-		visible: true,
-		defaultPosition: 0,
-		minSize: { cols: 1, rows: 1 },
-		maxSize: { cols: 12, rows: 1 },
-		dataDependencies: ['schedule', 'trackSchedule', 'nextRace'],
-		layoutClassName: 'md:col-span-2 lg:col-span-3 xl:col-span-4 xl:row-start-1',
-	},
-	{
 		id: 'next-race',
 		title: 'Next Race Window',
 		visible: true,
@@ -18,16 +8,6 @@ export const WIDGET_REGISTRY = [
 		maxSize: { cols: 12, rows: 2 },
 		dataDependencies: ['nextRace'],
 		layoutClassName: 'md:col-span-2 lg:col-span-3 xl:col-span-5 xl:row-start-1',
-	},
-	{
-		id: 'championship-pulse',
-		title: 'Championship Pulse',
-		visible: true,
-		defaultPosition: 2,
-		minSize: { cols: 1, rows: 1 },
-		maxSize: { cols: 12, rows: 2 },
-		dataDependencies: ['driverStandings', 'constructorStandings'],
-		layoutClassName: 'md:col-span-2 lg:col-span-6 xl:col-span-3 xl:row-start-1',
 	},
 	{
 		id: 'title-fight',
@@ -69,16 +49,6 @@ export const WIDGET_REGISTRY = [
 		dataDependencies: ['lastRace'],
 		layoutClassName:
 			'md:col-span-2 lg:col-span-6 xl:col-span-12 xl:row-start-3',
-	},
-	{
-		id: 'weekend-status',
-		title: 'Weekend Intel',
-		visible: true,
-		defaultPosition: 7,
-		minSize: { cols: 1, rows: 1 },
-		maxSize: { cols: 12, rows: 2 },
-		dataDependencies: ['weekendBrief'],
-		layoutClassName: 'md:col-span-2 lg:col-span-6 xl:col-span-12',
 	},
 	{
 		id: 'session-results',

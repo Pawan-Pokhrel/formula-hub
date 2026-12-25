@@ -1,20 +1,18 @@
 'use client';
 
 import DashboardShell from '@/components/dashboard/DashboardShell';
+import FavouritePicker from '@/components/dashboard/FavouritePicker';
 
 import {
-	ChampionshipPulseWidget,
 	ConstructorBattleWidget,
 	F1NewsWidget,
 	GeneratedRacesWidget,
-	KpisWidget,
 	LastRaceWidget,
 	NextRaceWidget,
 	SessionResultsWidget,
 	StartingGridWidget,
 	TitleFightWidget,
 	UpcomingSessionsWidget,
-	WeekendStatusWidget,
 } from '@/components/dashboard/widgets';
 import { parseRaceDateTime } from '@/components/schedule/scheduleHelpers';
 import { getTelemetryDriverImage } from '@/components/telemetry/telemetryUiUtils';
@@ -37,7 +35,7 @@ import {
 	getDriverRounds,
 	getDriverStandings,
 } from '@/lib/api/standingsApi';
-import { withRounds } from '@/lib/seasonForm';
+import { recentForm, withRounds } from '@/lib/seasonForm';
 import {
 	getTrackSessions,
 	getYearSchedule,
@@ -66,7 +64,6 @@ import toast from 'react-hot-toast';
 import {
 	FaArrowRight,
 	FaBroadcastTower,
-	FaCalendarAlt,
 	FaChartLine,
 	FaClock,
 	FaExchangeAlt,
@@ -78,7 +75,6 @@ import {
 	FaThLarge,
 	FaTimes,
 	FaTrashAlt,
-	FaTrophy,
 } from 'react-icons/fa';
 import { getCarImage, getTeamColor, getTeamLogoPath } from '@/lib/teams';
 import { getDriverImagePath } from '@/lib/drivers';
@@ -102,7 +98,7 @@ const DASHBOARD_ASPECTS = [
 	{
 		id: 'overview',
 		label: 'Overview',
-		widgets: ['kpis', 'championship-pulse', 'constructor-battle'],
+		widgets: ['last-race'],
 	},
 	{
 		id: 'news',
@@ -112,7 +108,7 @@ const DASHBOARD_ASPECTS = [
 	{
 		id: 'operations',
 		label: 'Race Ops',
-		widgets: ['weekend-status', 'session-results', 'starting-grid'],
+		widgets: ['next-race'],
 	},
 	{
 		id: 'championship',
@@ -149,21 +145,8 @@ async function withTimeout(promise, ms, fallbackValue) {
 }
 
 const ASPECT_WIDGET_SPANS = {
-	overview: {
-		kpis: 'md:col-span-2',
-		'championship-pulse': 'md:col-span-1 md:min-h-[460px]',
-		'constructor-battle': 'md:col-span-1 md:min-h-[460px]',
-	},
 	news: {
 		'f1-news': 'md:col-span-2 md:min-h-[920px]',
-	},
-	operations: {
-		'weekend-status': 'md:col-span-2',
-		'session-results': 'md:col-span-2',
-		'starting-grid': 'md:col-span-1 md:min-h-[520px]',
-		'last-race': 'md:col-span-2 md:min-h-[620px]',
-		'next-race': 'md:col-span-1',
-		'upcoming-sessions': 'md:col-span-1',
 	},
 	championship: {
 		'title-fight': 'md:col-span-1 md:min-h-[calc(100vh-275px)]',
@@ -253,7 +236,7 @@ export default function DashboardPage() {
 	);
 	const [activeAspect, setActiveAspect] = useState('overview');
 	const [isAspectNavOpen, setIsAspectNavOpen] = useState(false);
-	const [isQuickLinksOpen, setIsQuickLinksOpen] = useState(false);
+	const [isEditingFavourites, setIsEditingFavourites] = useState(false);
 	const [activityView, setActivityView] = useState('cards');
 	const { saveFavorites, setFavoritesLoaded } = useFavoriteSaver();
 	const [userHistory, setUserHistory] = useState([]);
@@ -412,87 +395,13 @@ export default function DashboardPage() {
 		[nextRace]
 	);
 
-	const kpis = useMemo(() => {
-		const clampPercent = (num) =>
-			Math.max(0, Math.min(100, Number.isFinite(num) ? num : 0));
-		const src = trackSchedule.length > 0 ? trackSchedule : schedule;
-		const completed = src.filter((r) => r.is_past).length;
-		const totalRounds = src.length;
-		const dataReady = trackSchedule.filter((r) => r.has_data).length;
-		const remainingRounds = Math.max(0, totalRounds - completed);
-		const leaderPoints = Number(driverStandings[0]?.points || 0);
-		const runnerUpPoints = Number(driverStandings[1]?.points || 0);
-		const titleGap = Math.max(0, leaderPoints - runnerUpPoints);
-		const qualifyingCount =
-			weekendBrief?.session_results?.session_type === 'qualifying' ?
-				(weekendBrief?.session_results?.rows || []).length
-			:	0;
-
-		return [
-			{
-				label: 'Rounds Completed',
-				value: completed || 0,
-				icon: FaCalendarAlt,
-				progress: clampPercent(
-					totalRounds > 0 ? (completed / totalRounds) * 100 : 0
-				),
-			},
-			{
-				label: 'Rounds Remaining',
-				value: remainingRounds,
-				icon: FaCalendarAlt,
-				progress: clampPercent(
-					totalRounds > 0 ? (remainingRounds / totalRounds) * 100 : 0
-				),
-			},
-			{
-				label: 'Track Data Ready',
-				value: `${dataReady}/${totalRounds || 0}`,
-				icon: FaCalendarAlt,
-				progress: clampPercent(
-					totalRounds > 0 ? (dataReady / totalRounds) * 100 : 0
-				),
-			},
-			{
-				label: 'Title Gap',
-				value: `${titleGap} pts`,
-				icon: FaCalendarAlt,
-				progress: clampPercent(
-					leaderPoints > 0 ? (titleGap / leaderPoints) * 100 : 0
-				),
-			},
-			{
-				label: 'Race Week Mode',
-				value: weekendBrief?.is_race_week ? 'Active' : 'Idle',
-				icon: FaCalendarAlt,
-				progress: weekendBrief?.is_race_week ? 100 : 0,
-			},
-			{
-				label: 'Qualifying Entries',
-				value: qualifyingCount,
-				icon: FaCalendarAlt,
-				progress: clampPercent((qualifyingCount / 20) * 100),
-			},
-		];
-	}, [trackSchedule, schedule, driverStandings, weekendBrief]);
-
-	const upcomingRaces = useMemo(() => {
-		const src = trackSchedule.length > 0 ? trackSchedule : schedule;
-		return src.filter((r) => !r.is_past);
-	}, [trackSchedule, schedule]);
-
-	const seasonOverview = useMemo(() => {
-		const source = trackSchedule.length > 0 ? trackSchedule : schedule;
-		const completedRounds = source.filter((race) => race.is_past).length;
-		const totalRounds = source.length;
-		const dataReady = trackSchedule.filter((race) => race.has_data).length;
-
-		return {
-			completedRounds,
-			totalRounds,
-			dataReady,
-		};
-	}, [trackSchedule, schedule]);
+	const rounds = trackSchedule.length > 0 ? trackSchedule : schedule;
+	const roundsRun = rounds.filter((race) => race.is_past).length;
+	const seasonOver = rounds.length > 0 && roundsRun === rounds.length;
+	// The next race has its own panel, so the list starts with the one after it.
+	const upcomingRaces = rounds.filter(
+		(race) => !race.is_past && Number(race.round) !== Number(nextRace?.round)
+	);
 
 	const compareHref = useMemo(() => {
 		const params = new URLSearchParams({
@@ -505,182 +414,39 @@ export default function DashboardPage() {
 		return `/compare?${params.toString()}`;
 	}, [driverStandings, currentYear]);
 
-	const driverPointsChartData = useMemo(
-		() =>
-			driverStandings.slice(0, 8).map((row) => {
-				const shortName =
-					row.driver_code || row.driver_name?.split(' ').slice(-1)[0] || 'DRV';
-				return {
-					name: shortName,
-					driverName: row.driver_name,
-					teamName: row.team_name,
-					points: Number(row.points || 0),
-					wins: Number(row.wins || 0),
-					teamColor: getTeamColor(row.team_name),
-					isFavorite: favoriteDrivers.includes(row.driver_code),
-				};
-			}),
-		[driverStandings, favoriteDrivers]
-	);
-
-	const constructorPointsChartData = useMemo(
-		() =>
-			constructorStandings.slice(0, 8).map((row) => ({
-				team: row.team_name,
-				shortTeam:
-					row.team_name
-						?.replace(/[^A-Za-z]/g, '')
-						.slice(0, 4)
-						.toUpperCase() || 'TEAM',
-				points: Number(row.points || 0),
-				wins: Number(row.wins || 0),
-				teamColor: getTeamColor(row.team_name),
-				isFavorite: favoriteTeams.includes(row.team_name),
-			})),
-		[constructorStandings, favoriteTeams]
-	);
-
-	const readinessByRoundChartData = useMemo(() => {
-		const source = (trackSchedule.length > 0 ? trackSchedule : schedule)
-			.slice()
-			.sort((a, b) => Number(a.round || 0) - Number(b.round || 0));
-
-		const readinessByRound = new Map(
-			trackSchedule.map((race) => [
-				Number(race.round || 0),
-				Boolean(race.has_data),
-			])
-		);
-
-		let completedCumulative = 0;
-		let dataReadyCumulative = 0;
-
-		return source.map((race) => {
-			const round = Number(race.round || 0);
-			const completed = Boolean(race.is_past);
-			const hasData = Boolean(
-				typeof race.has_data === 'boolean' ?
-					race.has_data
-				:	readinessByRound.get(round)
-			);
-
-			if (completed) completedCumulative += 1;
-			if (hasData) dataReadyCumulative += 1;
-
-			return {
-				round: round > 0 ? `R${round}` : 'R?',
-				completed: completedCumulative,
-				dataReady: dataReadyCumulative,
-				backlog: Math.max(completedCumulative - dataReadyCumulative, 0),
-			};
-		});
-	}, [trackSchedule, schedule]);
-
-	const chartTooltipStyle = {
-		backgroundColor: 'rgba(7, 7, 10, 0.96)',
-		border: '1px solid rgba(255,255,255,0.14)',
-		borderRadius: '12px',
-		color: '#f4f4f5',
-	};
-
-	const actionRail = useMemo(
-		() => [
-			{
-				label: 'Race Schedule',
-				detail: 'Calendar and weekend sessions',
-				href: '/schedule',
-				icon: FaCalendarAlt,
-			},
-			{
-				label: 'Standings Hub',
-				detail: 'Driver and constructor rankings',
-				href: '/standings',
-				icon: FaTrophy,
-			},
-			{
-				label: 'Telemetry Center',
-				detail:
-					weekendBrief?.last_completed_session?.name ||
-					'Latest completed session feed',
-				href: '/telemetry',
-				icon: FaBroadcastTower,
-			},
-			{
-				label: 'Driver Compare',
-				detail:
-					driverStandings.length >= 2 ?
-						`${driverStandings[0]?.driver_code} vs ${driverStandings[1]?.driver_code}`
-					:	'Head-to-head season scan',
-				href: compareHref,
-				icon: FaExchangeAlt,
-			},
-			{
-				label: 'Track Lab',
-				detail: 'Run replay visualizations',
-				href: '/track',
-				icon: FaProjectDiagram,
-			},
-			{
-				label: 'Strategy Room',
-				detail: 'Model pit stop windows',
-				href: '/strategy',
-				icon: FaChartLine,
-			},
-		],
-		[weekendBrief, driverStandings, compareHref]
-	);
-
 	const aspectConfig = useMemo(
 		() =>
 			DASHBOARD_ASPECTS.find((aspect) => aspect.id === activeAspect) ||
 			DASHBOARD_ASPECTS[0],
 		[activeAspect]
 	);
-	const visibleAspects = useMemo(
-		() =>
-			DASHBOARD_ASPECTS.filter(
-				(aspect) =>
-					(aspect.id !== 'saved' && aspect.id !== 'activities') ||
-					isAuthenticated
-			),
-		[isAuthenticated]
-	);
 	const isLiveRaceWeekend = Boolean(weekendBrief?.is_race_week);
+	const visibleAspects = DASHBOARD_ASPECTS.filter(({ id }) => {
+		if (id === 'saved' || id === 'activities') return isAuthenticated;
+		// Nothing to run between the last race and the next calendar.
+		if (id === 'operations') return !seasonOver || isLiveRaceWeekend;
+		return true;
+	});
+	const hasUpcoming = upcomingRaces.length > 0;
 	const activeWidgetIds = useMemo(() => {
 		if (activeAspect === 'operations') {
-			if (!isLiveRaceWeekend) {
-				return ['next-race', 'last-race', 'upcoming-sessions'];
-			}
-			return ['next-race', ...Array.from(new Set(aspectConfig.widgets))].slice(
-				0,
-				4
-			);
+			if (!nextRace && !isLiveRaceWeekend) return ['next-race'];
+			return isLiveRaceWeekend ?
+					['next-race', 'session-results', 'starting-grid']
+				:	['next-race', hasUpcoming && 'upcoming-sessions'].filter(Boolean);
 		}
 		if (activeAspect === 'saved') {
 			return ['saved-races'];
 		}
 		return Array.from(new Set(aspectConfig.widgets)).slice(0, 4);
-	}, [aspectConfig, activeAspect, isLiveRaceWeekend]);
+	}, [aspectConfig, activeAspect, isLiveRaceWeekend, nextRace, hasUpcoming]);
 
 	const activeSpanMap = useMemo(() => {
-		if (activeAspect === 'operations' && !isLiveRaceWeekend) {
-			return {
-				'next-race': 'md:col-span-2 lg:col-span-12 xl:col-span-12',
-				'last-race': 'md:col-span-2',
-				'upcoming-sessions': 'md:col-span-2',
-			};
-		}
-		if (activeAspect === 'operations') {
-			return {
-				...(ASPECT_WIDGET_SPANS.operations || {}),
-				'next-race': 'md:col-span-2 lg:col-span-12 xl:col-span-12',
-			};
-		}
 		if (activeAspect === 'saved') {
 			return { 'saved-races': 'md:col-span-2' };
 		}
 		return ASPECT_WIDGET_SPANS[activeAspect] || {};
-	}, [activeAspect, isLiveRaceWeekend]);
+	}, [activeAspect]);
 
 	const changeFavorites = (next) => {
 		setFavoriteDrivers(next.favoriteDrivers);
@@ -695,12 +461,15 @@ export default function DashboardPage() {
 		if (isAuthenticated) saveFavorites(next);
 	};
 
+	const hasFavourites = favoriteDrivers.length > 0 || favoriteTeams.length > 0;
 	const handleToggleFavoriteDriver = (driverCode) => {
+		setIsEditingFavourites(true); // the first pick must not close the list
 		const next = toggleFavorite(favoriteDrivers, driverCode, FAVORITE_DRIVER_LIMIT);
 		if (next !== favoriteDrivers) changeFavorites({ favoriteDrivers: next, favoriteTeams });
 	};
 
 	const handleToggleFavoriteTeam = (teamName) => {
+		setIsEditingFavourites(true);
 		const next = toggleFavorite(favoriteTeams, teamName, FAVORITE_TEAM_LIMIT);
 		if (next !== favoriteTeams) changeFavorites({ favoriteDrivers, favoriteTeams: next });
 	};
@@ -834,30 +603,13 @@ export default function DashboardPage() {
 
 	const renderWidget = (widgetId) => {
 		switch (widgetId) {
-			case 'kpis':
-				return <KpisWidget kpis={kpis} />;
 			case 'next-race':
 				return (
 					<NextRaceWidget
 						nextRace={nextRace}
 						nextRaceStart={nextRaceStart}
-						formatDate={formatDate}
-						lastRace={lastRace}
 						schedule={schedule}
 						weekendBrief={weekendBrief}
-					/>
-				);
-			case 'championship-pulse':
-				return (
-					<ChampionshipPulseWidget
-						driverStandings={driverStandings}
-						constructorStandings={constructorStandings}
-						favoriteDrivers={favoriteDrivers}
-						favoriteTeams={favoriteTeams}
-						onToggleFavoriteDriver={handleToggleFavoriteDriver}
-						onToggleFavoriteTeam={handleToggleFavoriteTeam}
-						maxDrivers={FAVORITE_DRIVER_LIMIT}
-						maxTeams={FAVORITE_TEAM_LIMIT}
 					/>
 				);
 			case 'title-fight':
@@ -889,8 +641,6 @@ export default function DashboardPage() {
 						formatDate={formatDate}
 					/>
 				);
-			case 'weekend-status':
-				return <WeekendStatusWidget weekendBrief={weekendBrief} />;
 			case 'session-results':
 				return <SessionResultsWidget weekendBrief={weekendBrief} />;
 			case 'starting-grid':
@@ -977,9 +727,14 @@ export default function DashboardPage() {
 	if (!isAuthenticated) {
 		const headlineDriver = driverStandings[0];
 		const headlineTeam = constructorStandings[0];
-		const completedRounds = seasonOverview.completedRounds;
-		const totalRounds = seasonOverview.totalRounds;
-		const dataReady = seasonOverview.dataReady;
+		const titleGap =
+			Number(driverStandings[0]?.points || 0) -
+			Number(driverStandings[1]?.points || 0);
+		const seasonFacts = [
+			['Rounds run', `${roundsRun} of ${rounds.length}`],
+			['Title gap', driverStandings.length > 1 ? `${titleGap} pts` : '–'],
+			['Next race', nextRace?.race_name || (seasonOver ? 'Season over' : '–')],
+		];
 
 		return (
 			<div className="dashboard-race-control-bg relative min-h-screen overflow-hidden px-6 pt-20 text-white md:px-12 lg:px-20">
@@ -1005,7 +760,7 @@ export default function DashboardPage() {
 								<span className="text-red-500">Center Awaits</span>
 							</h1>
 							<p className="mt-4 max-w-2xl text-sm leading-7 text-gray-300 md:text-base">
-								Live championship standings, saved race simulations, and
+								Championship standings, saved race simulations, and
 								personalized driver favorites - all in one command center. Sign
 								in to unlock strategy tools, activity history, and telemetry
 								insights.
@@ -1036,35 +791,28 @@ export default function DashboardPage() {
 						</div>
 					</div>
 
-					<div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-						{kpis.slice(0, 6).map((item) => (
+					<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+						{seasonFacts.map(([label, value]) => (
 							<div
-								key={item.label}
-								className="relative overflow-hidden rounded-2xl border border-white/10 bg-black/55 p-4 backdrop-blur-xl transition-all hover:border-white/20"
+								key={label}
+								className="rounded-2xl border border-white/10 bg-black/55 p-4 backdrop-blur-xl"
 							>
-								<p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gray-500">
-									{item.label}
+								<p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-gray-400">
+									{label}
 								</p>
-								<p className="mt-2 text-2xl font-black text-white leading-none tabular-nums">
-									{item.value}
+								<p className="mt-2 text-2xl font-black leading-none text-white tabular-nums">
+									{value}
 								</p>
-								<div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/8">
-									<div
-										className="h-full rounded-full bg-linear-to-r from-red-600 to-red-400"
-										style={{ width: `${item.progress}%` }}
-									/>
-								</div>
 							</div>
 						))}
 					</div>
 
-					<div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.3fr_0.7fr]">
 						<div className="rounded-2xl border border-white/10 bg-black/55 p-6 backdrop-blur-xl">
 							<p className="mb-1 text-[11px] font-bold uppercase tracking-[0.24em] text-red-400/80">
 								Championship Leaders
 							</p>
 							<p className="mb-5 text-xs text-gray-500">
-								Live standings preview - sign in to set favorites
+								Sign in to follow your own drivers and teams
 							</p>
 							<div className="grid grid-cols-1 gap-3 md:grid-cols-2">
 								{headlineDriver && (
@@ -1120,78 +868,12 @@ export default function DashboardPage() {
 									</div>
 								)}
 							</div>
-							<div className="mt-4 grid grid-cols-3 gap-3">
-								{[
-									{
-										label: 'Season Progress',
-										value: `${completedRounds}/${totalRounds || 0}`,
-									},
-									{ label: 'Track Data Ready', value: dataReady },
-									{
-										label: 'Last Race',
-										value: lastRace?.race_name || lastRace?.event || 'TBA',
-									},
-								].map((stat) => (
-									<div
-										key={stat.label}
-										className="rounded-xl border border-white/10 bg-black/40 p-3"
-									>
-										<p className="text-[10px] uppercase tracking-[0.16em] text-gray-500">
-											{stat.label}
-										</p>
-										<p className="mt-1.5 text-sm font-bold text-white line-clamp-1">
-											{stat.value}
-										</p>
-									</div>
-								))}
-							</div>
 						</div>
 
-						<div className="flex flex-col gap-4">
-							<div className="flex-1 rounded-2xl border border-white/10 bg-black/55 p-6 backdrop-blur-xl">
-								<p className="mb-1 text-[11px] font-bold uppercase tracking-[0.24em] text-red-400/80">
-									Season Readiness
-								</p>
-								<h2 className="mt-2 text-lg font-black text-white">
-									{completedRounds}/{totalRounds || 0} rounds complete
-								</h2>
-								<p className="mt-1 text-xs leading-5 text-gray-400">
-									Track cache, standings, favorites, and recent race context are
-									ready for a cleaner control-room workflow.
-								</p>
-								<div className="mt-4 grid grid-cols-3 gap-2 text-center">
-									{[
-										{ label: 'Rounds', value: totalRounds || 0 },
-										{ label: 'Cached', value: dataReady },
-										{
-											label: 'Remaining',
-											value: Math.max(0, (totalRounds || 0) - completedRounds),
-										},
-									].map((cell) => (
-										<div
-											key={cell.label}
-											className="rounded-xl border border-white/12 bg-black/50 py-3"
-										>
-											<p className="text-2xl font-black tabular-nums">
-												{cell.value}
-											</p>
-											<p className="text-[10px] uppercase tracking-[0.14em] text-gray-400">
-												{cell.label}
-											</p>
-										</div>
-									))}
-								</div>
-							</div>
-							<Link
-								href="/login?next=/dashboard"
-								prefetch={true}
-								className="flex items-center justify-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/15 px-5 py-4 text-sm font-bold text-red-100 backdrop-blur-xl transition-all hover:bg-red-500/25 hover:-translate-y-px"
-							>
-								<FaTrophy className="text-red-400" />
-								Sign In to Unlock All Features
-							</Link>
-						</div>
-					</div>
+						<LastRaceWidget
+							lastRace={lastRace}
+							formatDate={formatDate}
+						/>
 				</div>
 			</div>
 		);
@@ -1215,98 +897,19 @@ export default function DashboardPage() {
 						</h1>
 					</div>
 
-					{/* Mobile Quick Links Drawer Toggle */}
-					<div className="md:hidden">
-						<button
-							type="button"
-							onClick={() => setIsQuickLinksOpen((prev) => !prev)}
-							className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-black/60 px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-xl transition-all hover:border-white/30 hover:bg-white/10"
-						>
-							<FaThLarge className="text-[11px] text-red-300" />
-							Quick Links
-							<span className="text-[10px] text-gray-400">
-								{isQuickLinksOpen ? 'Hide' : 'Show'}
-							</span>
-						</button>
-					</div>
-
-					<div className="hidden flex-wrap items-center gap-2 md:flex">
+					<div className="flex flex-wrap items-center gap-2">
 						<Link
 							href={compareHref}
 							prefetch={true}
 							className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-black/60 px-4 py-2 text-xs font-semibold text-white backdrop-blur-xl transition-all hover:border-white/30 hover:bg-white/10"
 						>
-							Compare Drivers
-						</Link>
-						<Link
-							href="/schedule"
-							prefetch={true}
-							className="inline-flex items-center gap-2 rounded-2xl border border-red-500/25 bg-red-500/12 px-4 py-2 text-xs font-semibold text-red-100 backdrop-blur-xl transition-all hover:bg-red-500/20"
-						>
-							Full Schedule
-						</Link>
-						<Link
-							href="/standings"
-							prefetch={true}
-							className="inline-flex items-center gap-2 rounded-2xl border border-red-500/25 bg-red-500/12 px-4 py-2 text-xs font-semibold text-red-100 backdrop-blur-xl transition-all hover:bg-red-500/20"
-						>
-							Standings
+							<FaExchangeAlt className="text-red-300" />
+							{driverStandings.length > 1 ?
+								`Compare ${driverStandings[0].driver_code} and ${driverStandings[1].driver_code}`
+							:	'Compare drivers'}
 						</Link>
 					</div>
 				</div>
-
-				{/* Mobile Quick Links Drawer */}
-				{isQuickLinksOpen && (
-					<>
-						{/* Overlay */}
-						<div
-							className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-300 md:hidden"
-							role="button"
-							onClick={() => setIsQuickLinksOpen(false)}
-							aria-label="Close quick links drawer"
-						/>
-						{/* Drawer */}
-						<div className="fixed bottom-0 left-0 right-0 z-50 md:hidden animate-slide-up">
-							<div className="mx-auto max-w-sm rounded-t-2xl border border-white/10 bg-black/95 p-5 shadow-2xl backdrop-blur-xl">
-								<div className="flex items-center justify-between mb-4">
-									<span className="text-xs font-bold uppercase tracking-[0.14em] text-white">
-										Quick Links
-									</span>
-									<button
-										onClick={() => setIsQuickLinksOpen(false)}
-										className="rounded-full p-2 text-white hover:bg-white/10"
-										aria-label="Close"
-									>
-										<FaTimes />
-									</button>
-								</div>
-								<div className="grid grid-cols-1 gap-3">
-									<Link
-										href={compareHref}
-										prefetch={true}
-										className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-black/60 px-4 py-3 text-xs font-semibold text-white backdrop-blur-xl transition-all hover:border-white/30 hover:bg-white/10"
-									>
-										Compare Drivers
-									</Link>
-									<Link
-										href="/schedule"
-										prefetch={true}
-										className="inline-flex items-center justify-center gap-2 rounded-2xl border border-red-500/25 bg-red-500/12 px-4 py-3 text-xs font-semibold text-red-100 backdrop-blur-xl transition-all hover:bg-red-500/20"
-									>
-										Full Schedule
-									</Link>
-									<Link
-										href="/standings"
-										prefetch={true}
-										className="inline-flex items-center justify-center gap-2 rounded-2xl border border-red-500/25 bg-red-500/12 px-4 py-3 text-xs font-semibold text-red-100 backdrop-blur-xl transition-all hover:bg-red-500/20"
-									>
-										Standings
-									</Link>
-								</div>
-							</div>
-						</div>
-					</>
-				)}
 
 				<div className="md:hidden rounded-2xl border border-white/10 bg-black/40 p-3 backdrop-blur-xl">
 					<button
@@ -1458,46 +1061,34 @@ export default function DashboardPage() {
 						transition={DASHBOARD_PAGE_TRANSITION}
 						className="space-y-6"
 					>
-						<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-							{actionRail.map((action, index) => {
-								return (
-									<Link
-										key={action.label}
-										href={action.href}
-										prefetch={true}
-										className="group relative min-h-[116px] overflow-hidden rounded-lg border border-white/10 bg-[#08090b]/78 p-4 shadow-[0_14px_36px_rgba(0,0,0,0.26),0_1px_0_rgba(255,255,255,0.05)_inset] transition-all duration-300 hover:-translate-y-0.5 hover:border-red-300/25 hover:bg-[#0b0c0f]/88"
-									>
-										<div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-red-300/45 via-white/20 to-transparent" />
-										<div className="relative z-10 flex h-full flex-col justify-between gap-5">
-											<div className="flex items-start justify-between gap-3">
-												<div className="min-w-0">
-													<p className="text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">
-														Command
-													</p>
-													<p className="mt-2 truncate text-base font-black text-white">
-														{action.label}
-													</p>
-												</div>
-												<span className="font-mono text-[10px] font-black text-zinc-600">
-													0{index + 1}
-												</span>
-											</div>
-											<div className="flex items-end justify-between gap-3">
-												<p className="min-w-0 text-sm leading-5 text-zinc-400 group-hover:text-zinc-300">
-													{action.detail}
-												</p>
-												<div className="inline-flex shrink-0 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500 transition-colors group-hover:text-red-200">
-													Open <FaArrowRight className="text-[10px]" />
-												</div>
-											</div>
-										</div>
-									</Link>
-								);
-							})}
+						<div className="flex flex-wrap items-center justify-between gap-3">
+							<h2 className="text-lg font-black uppercase tracking-wide text-white">
+								Your favourites
+							</h2>
+							{hasFavourites && (
+								<button
+									type="button"
+									aria-expanded={isEditingFavourites}
+									onClick={() => setIsEditingFavourites((open) => !open)}
+									className="inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-black/60 px-4 py-2 text-xs font-semibold text-white transition-colors hover:border-white/30 hover:bg-white/10"
+								>
+									<FaStar className="text-red-300" />
+									{isEditingFavourites ? 'Done' : 'Change favourites'}
+								</button>
+							)}
 						</div>
+						{(isEditingFavourites || !hasFavourites) && (
+							<FavouritePicker
+								drivers={driverStandings}
+								teams={constructorStandings}
+								favoriteDrivers={favoriteDrivers}
+								favoriteTeams={favoriteTeams}
+								onToggleDriver={handleToggleFavoriteDriver}
+								onToggleTeam={handleToggleFavoriteTeam}
+							/>
+						)}
 
-						{favoriteDrivers.length > 0 || favoriteTeams.length > 0 ?
-							<>
+						{hasFavourites && (
 								<div className="grid grid-cols-1 gap-5 lg:grid-cols-2 xl:grid-cols-3">
 									{favoriteDrivers
 										.slice(0, FAVORITE_DRIVER_LIMIT)
@@ -1609,10 +1200,10 @@ export default function DashboardPage() {
 													<div className="relative z-20 flex-1 bg-[#0A0A0C] px-7 py-6 grid grid-cols-2 gap-y-5 gap-x-2 border-t border-white/5">
 														<div>
 															<p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">
-																Championship Rank
+																Average Finish
 															</p>
 															<p className="text-xl font-black text-white">
-																P{driverRank || '-'}
+																{drv.avg_finish ? `P${drv.avg_finish.toFixed(1)}` : '–'}
 															</p>
 														</div>
 														<div className="pl-6">
@@ -1624,6 +1215,14 @@ export default function DashboardPage() {
 																<span className="text-xs font-bold text-gray-500">
 																	PTS
 																</span>
+															</p>
+														</div>
+														<div className="col-span-2 pt-2 border-t border-white/5">
+															<p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">
+																Last Five Races
+															</p>
+															<p className="text-[15px] font-black tabular-nums text-white">
+																{recentForm(drv.rounds) || '–'}
 															</p>
 														</div>
 														<div className="col-span-2 pt-2 border-t border-white/5">
@@ -1744,10 +1343,10 @@ export default function DashboardPage() {
 													<div className="relative z-20 flex-1 bg-[#0A0A0C] px-7 py-6 grid grid-cols-2 gap-y-5 gap-x-2 border-t border-white/5">
 														<div>
 															<p className="text-[10px] font-bold uppercase tracking-wider text-gray-500 mb-1">
-																Championship Rank
+																Wins
 															</p>
 															<p className="text-xl font-black text-white">
-																P{teamRank || '-'}
+																{tm.wins || 0}
 															</p>
 														</div>
 														<div className="pl-6">
@@ -1779,24 +1378,12 @@ export default function DashboardPage() {
 											);
 										})}
 								</div>
-							</>
-						:	<div className="flex h-64 flex-col items-center justify-center rounded-3xl border border-white/10 bg-white/5 backdrop-blur-md">
-								<FaStar className="mb-4 text-3xl text-gray-600" />
-								<h3 className="text-lg font-bold text-white">
-									No Favorites Selected
-								</h3>
-								<p className="mt-2 max-w-sm text-center text-sm text-gray-400">
-									Select your favorite drivers and teams from your profile or
-									the standing hub to unlock personalized stats here.
-								</p>
-								<Link
-									href="/profile"
-									className="mt-4 rounded-xl bg-red-600 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-500 transition-colors"
-								>
-									Update Favorites
-								</Link>
-							</div>
-						}
+						)}
+
+						<LastRaceWidget
+							lastRace={lastRace}
+							formatDate={formatDate}
+						/>
 					</motion.div>
 				)}
 
