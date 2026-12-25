@@ -38,6 +38,13 @@ const SECURITY_HEADERS = [
 const nextConfig = {
 	reactCompiler: true,
 	poweredByHeader: false,
+	// Old addresses. What came after the "?" goes along.
+	async redirects() {
+		return [
+			{ source: '/schedule', destination: '/races', permanent: true },
+			{ source: '/dashboard', destination: '/', permanent: true },
+		];
+	},
 	// Pictures keep their name when they change, so ask again after a day.
 	async headers() {
 		return [
@@ -54,7 +61,7 @@ const nextConfig = {
 	agentRules: false,
 	// The share pictures read these from disk, which the build can't see by itself.
 	outputFileTracingIncludes: Object.fromEntries(
-		['/**/opengraph-image*', '/compare/picture'].map((route) => [
+		['/opengraph-image*', '/compare/picture'].map((route) => [
 			route,
 			['./src/lib/share/fonts/*.ttf', './public/images/{drivers,cars}/2026*.avif', './public/images/circuits/*.svg'],
 		])
