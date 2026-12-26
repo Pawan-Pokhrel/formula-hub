@@ -52,3 +52,9 @@ test('the lap chart keeps to normal laps', () => {
 	assert.ok(low < 80 && high < 90, `${low} ${high}`);
 	assert.equal(lapRange([]), null);
 });
+
+test('a sprint shows gaps behind the winner, and a reason for who stopped', () => {
+	const row = (position, time, status = 'Finished') => ({ position, driver_code: `D${position}`, driver_name: `D ${position}`, team_name: 'Mercedes', time, status });
+	const session = otherSession({ session: { name: 'Sprint' }, rows: [row(1, '25:38.426'), row(2, '0:01.430'), row(3, '1:02.500'), row(4, '+1 Lap'), row(20, 'Vibrations', 'Vibrations')], laps: {} }, 2021);
+	assert.deepEqual(session.people.map((one) => [one.label, one.gap]), [['1', '25:38.426'], ['2', '+1.430'], ['3', '+1:02.500'], ['4', '+1 Lap'], ['Out', 'Vibrations']]);
+});

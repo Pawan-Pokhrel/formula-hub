@@ -45,7 +45,7 @@ function Plate({ user, team }) {
 						</span>
 					</h1>
 					<p className="mt-4 flex flex-wrap gap-2">
-						{user.username && <span className="pill">{user.username}</span>}
+						{user.username && <span className="pill wrap-anywhere">{user.username}</span>}
 						<span className="pill wrap-anywhere">{user.email}</span>
 						{team && <span className="pill">{team}</span>}
 					</p>

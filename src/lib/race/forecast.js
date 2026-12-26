@@ -4,12 +4,20 @@
  */
 const NEUTRAL = ['SC', 'VSC', 'Red'];
 
+/** Slower than this much of a usual lap: something held the whole race up. */
+const SLOW_LAP = 1.15;
+
 /** Laps a safety car, a virtual one or a red flag touched. */
 export function neutralLaps(race) {
 	const laps = new Set();
 	for (const flag of race.flags) {
 		if (!NEUTRAL.includes(flag.type)) continue;
 		for (let lap = race.lapAt(flag.from); lap <= race.lapAt(flag.to); lap++) laps.add(lap);
+	}
+	if (race.flagsKnown === false) {
+		const took = race.lapStarts.slice(1).map((end, i) => end - race.lapStarts[i]);
+		const usual = took.toSorted((a, b) => a - b)[took.length >> 1];
+		took.forEach((time, i) => time > usual * SLOW_LAP && laps.add(i + 1));
 	}
 	return laps;
 }

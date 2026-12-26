@@ -21,7 +21,7 @@ export const generateStaticParams = () => CURRENT_DRIVERS.map(({ slug }) => ({ s
 
 export async function generateMetadata({ params }) {
 	const driver = getDriverBySlug((await params).slug);
-	if (!driver) return {};
+	if (!driver) return { title: 'Off track' };
 	return {
 		title: driver.fullName,
 		description: `${driver.fullName}, number ${driver.number}, ${driver.teamName}: every race of ${CURRENT_SEASON}, the fight with their teammate and their whole career.`,
@@ -46,8 +46,26 @@ function findTeammate(row, everyone) {
 		.sort((a, b) => shared(b) - shared(a))[0];
 }
 
-function Teammates({ row, mate, year }) {
+/** Somebody who changed teams during the season is compared only in the races both drove this car. */
+function inTheSameCar(row, mate) {
+	const other = new Map(mate.rounds.map((item) => [item.round, item]));
+	const shared = row.rounds.filter((item) => item.team_id && other.get(item.round)?.team_id === item.team_id);
+	const total = (one, rounds) => ({
+		...one,
+		rounds,
+		points: rounds.reduce((sum, item) => sum + (item.points ?? 0), 0),
+		wins: rounds.filter((item) => item.finish === 1).length,
+		podiums: rounds.filter((item) => item.finish && item.finish <= 3).length,
+	});
+	const drove = (one) => one.rounds.filter((item) => item.finish_text).length;
+	const whole = drove({ rounds: shared }) === Math.max(drove(row), drove(mate));
+	return whole ? { row, mate, whole } : { row: total(row, shared), mate: total(mate, shared.map((item) => other.get(item.round))), whole };
+}
+
+function Teammates({ row: all, mate: other, year }) {
+	const { row, mate, whole } = inTheSameCar(all, other);
 	const { races, grid, both } = headToHead(row.rounds, mate.rounds);
+	const span = whole ? `in ${year}` : 'in them';
 	const last = (name) => name.split(' ').slice(1).join(' ') || name;
 	const [ahead, behind] = races;
 	const lead = row.points - mate.points;
@@ -55,12 +73,12 @@ function Teammates({ row, mate, year }) {
 	const richer = lead > 0 ? row : mate;
 	const raced =
 		ahead === behind ?
-			`They finished ahead of each other equally often in the ${both} races they both entered`
-		:	`${last(better.name)} finished ahead in ${Math.max(ahead, behind)} of the ${both} races they both entered`;
+			`They finished ahead of each other equally often in the ${both} races they drove side by side`
+		:	`${last(better.name)} finished ahead in ${Math.max(ahead, behind)} of the ${both} races they drove side by side`;
 	const score =
 		lead === 0 ? 'and they are level on points'
-		: ahead !== behind && better === richer ? `and has ${points(Math.abs(lead))} more points in ${year}`
-		: `and ${last(richer.name)} has ${points(Math.abs(lead))} more points in ${year}`;
+		: ahead !== behind && better === richer ? `and has ${points(Math.abs(lead))} more points ${span}`
+		: `and ${last(richer.name)} has ${points(Math.abs(lead))} more points ${span}`;
 	const story = `${raced}, ${score}.`;
 	return (
 		<>
@@ -156,7 +174,7 @@ export default async function DriverPage({ params }) {
 			</Section>
 
 			{entered && mate && (
-				<Section title={`Against ${mate.name}`} lead="Same team, same car. The fairest comparison there is.">
+				<Section title={`Against ${mate.name}`} lead="Same team, same car, and only the races in which they were teammates.">
 					<div className="panel p-5 md:p-8">
 						<Teammates row={row} mate={mate} year={CURRENT_SEASON} />
 					</div>

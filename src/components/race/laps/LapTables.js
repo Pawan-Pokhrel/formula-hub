@@ -130,7 +130,7 @@ function LapRow({ row, own, best, onWatch }) {
 				{sectors.map((cell, s) => <td key={s} className="py-1.5 pl-2 max-sm:hidden">{cell}</td>)}
 				<td className="py-1.5 pl-2"><TyreRing compound={row.compound} age={row.age} size={20} /></td>
 				<td className="py-1 pr-2 pl-2 text-right whitespace-nowrap text-text-2">
-					<span className="text-[13px]">{row.inLap ? 'In lap' : row.outLap ? 'Out lap' : ''}</span>
+					<span className="text-[13px]" title={row.inLap ? 'Ended in the pits' : row.outLap ? 'Started in the pits' : undefined}>{row.inLap ? 'In' : row.outLap ? 'Out' : ''}</span>
 					{onWatch && (
 						<button type="button" onClick={onWatch} aria-label={`Watch lap ${row.lap}`} title="Watch this lap" className="ml-2 inline-grid h-9 w-9 place-items-center rounded-full text-[11px] text-white/70 hover:bg-white/12 hover:text-white">
 							<FaPlay aria-hidden />

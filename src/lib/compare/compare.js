@@ -15,7 +15,8 @@ export function readComparison(query, thisYear) {
 		return Number.isInteger(year) && year >= FIRST_SEASON && year <= thisYear ? year : otherwise;
 	};
 	const career = one(query.view) === 'career';
-	const year = yearOf(query.year, thisYear);
+	// The other pages call it `season`.
+	const year = yearOf(query.year ?? query.season, thisYear);
 	return {
 		isTeam: ['constructors', 'teams'].includes(one(query.type)),
 		career,

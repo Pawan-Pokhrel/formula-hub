@@ -38,8 +38,14 @@ export default function HomeSub({ view, news }) {
 	const { title, lead } = VIEWS[view];
 	useEffect(() => {
 		const before = document.title;
-		document.title = `${title} | FormulaHub`;
+		const mine = `${title} | FormulaHub`;
+		const keep = () => document.title !== mine && (document.title = mine);
+		keep();
+		// Next.js writes the title of Home once more when the page has loaded.
+		const watch = new MutationObserver(keep);
+		watch.observe(document.head, { childList: true, subtree: true, characterData: true });
 		return () => {
+			watch.disconnect();
 			document.title = before;
 		};
 	}, [title]);

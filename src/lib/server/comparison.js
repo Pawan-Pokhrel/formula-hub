@@ -46,5 +46,9 @@ export async function getCareers(a, b, { isTeam, year, yearB }) {
 export const getRaceResult = (year, round) => readApi(`/races/${year}/${round}/result`, keepFor(year));
 
 /** Whether the race has pages of its own: older seasons have results only. */
-export const hasRacePage = async (year, round) => Boolean((await readApi(`/races/${year}`))?.some((race) => race.round === round));
+/** 'laps' when that race has lap times to look at, 'result' when only its result is known, or null. */
+export async function racePage(year, round) {
+	const race = (await readApi(`/races/${year}`))?.find((one) => one.round === round);
+	return race ? (race.has_laps ? 'laps' : 'result') : null;
+}
 

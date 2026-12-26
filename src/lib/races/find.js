@@ -23,8 +23,8 @@ export function searchRaces(races, query) {
 	});
 }
 
-/** Since autumn 2026 the timing source hands positions of 2023 and later only to paid accounts. */
-export const NO_POSITIONS = 'The source keeps every car’s position for this race behind a paid account, which this site doesn’t have. A replay can still be worked out from the lap times and the result, and it says that it is an estimate.';
+/** Since autumn 2026 the timing source hands races of 2023 and later only to paid accounts. */
+export const NO_POSITIONS = 'The source gives the lap times and positions of this race only to paid accounts, which this site doesn’t have. A simple replay can be made from the result: where each car started and finished. It says that it is an estimate.';
 export const canPrepare = (race) => race.state === 'possible' || race.state === 'guess';
 export const canWatch = (race) => race.state === 'ready' || race.state === 'estimated';
 

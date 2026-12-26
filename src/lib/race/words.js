@@ -4,6 +4,14 @@ import { lapTime, ordinal } from './names.js';
 const FLAG_WORDS = { SC: 'Safety car', VSC: 'Virtual safety car', Red: 'Red flag', DoubleYellow: 'Double yellow flag', Yellow: 'Yellow flag' };
 const TYRE_WORDS = { S: 'softs', M: 'mediums', H: 'hards', I: 'intermediates', W: 'wets' };
 
+/** What the replay of this race rests on when it is less than measured positions and flags, or null. */
+export function sourceNote(race) {
+	if (race.resultOnly) return 'Estimated: only the result is public. The cars go from their starting place to their finishing place. Gaps, passes and stops are not known.';
+	const flags = 'Safety cars and yellow flags are not known.';
+	if (race.estimated) return `Estimated: order and gaps come from the lap times. Where a car is between two timing lines is worked out. ${flags}`;
+	return race.flagsKnown ? null : `${flags} The source had none for this race.`;
+}
+
 /** For the filters above the feed. */
 export const FEED_KINDS = [
 	{ value: 'all', label: 'All' },
@@ -48,7 +56,7 @@ export function describe(event, race) {
 			};
 		case 'pit': {
 			const change = event.to ? `${event.from && event.from !== event.to ? `${tyreWord(event.from)} to ` : ''}${tyreWord(event.to)}` : '';
-			const time = event.sec ? `${event.sec.toFixed(1)} s in the pit lane` : '';
+			const time = event.red ? 'the race is stopped' : event.sec ? `${event.sec.toFixed(1)} s in the pit lane` : '';
 			return { title: `${name(event.car)} pits`, detail: [capital(change), time].filter(Boolean).join(', ') };
 		}
 		case 'flag':
@@ -58,7 +66,7 @@ export function describe(event, race) {
 		case 'out':
 			return {
 				title: `${name(event.car)} is out`,
-				detail: [event.pits ? 'Retires in the pits' : 'Stops on track', event.reason].filter(Boolean).join(': '),
+				detail: [event.pits ? 'Retires in the pits' : race.estimated ? 'Retires' : 'Stops on track', event.reason].filter(Boolean).join(': '),
 			};
 		case 'fastest':
 			return { title: `Fastest lap, ${name(event.car)}`, detail: lapTime(event.time) };

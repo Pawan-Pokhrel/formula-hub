@@ -22,7 +22,7 @@ const LONG = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric',
 /** Why a race can or can't be watched. */
 const WHY = {
 	ready: 'Every car’s position for every second, as it was measured. It opens at once.',
-	estimated: 'Nobody publishes every car’s position for this race, so its replay is worked out from the lap times and the result.',
+	estimated: 'Nobody publishes every car’s position for this race, so its replay is worked out from what is public: the lap times, or only the result.',
 	preparing: 'We are fetching every car’s position for every second. This takes a few minutes.',
 	possible: 'It has to be prepared once, which takes a few minutes. After that it opens at once for everyone.',
 	guess: NO_POSITIONS,

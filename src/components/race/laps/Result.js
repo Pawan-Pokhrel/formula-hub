@@ -11,7 +11,7 @@ function cells(row, session) {
 	const own = session.own.get(row.id);
 	if (session.kind === 'qualifying') return row.parts.map((part) => part ?? '–');
 	if (session.kind === 'practice') return [lapTime(own?.lap), own?.lap && own.lap !== session.best.lap ? gapText(own.lap - session.best.lap, 3) : ''];
-	if (session.kind === 'sprint') return [row.gap ?? '–', lapTime(own?.lap)];
+	if (session.kind === 'sprint') return session.hasLaps ? [row.gap ?? '–', lapTime(own?.lap)] : [row.gap ?? '–'];
 	const moved = row.place && row.grid ? row.grid - row.place : 0;
 	return [
 		row.gap ?? '–',
@@ -27,7 +27,7 @@ function cells(row, session) {
 
 /** Everyone in one list. Pressing a row adds that driver to the charts. */
 export default function Result({ session, shown, onToggle }) {
-	const heads = HEADS[session.kind];
+	const heads = session.kind === 'sprint' && !session.hasLaps ? ['Time'] : HEADS[session.kind];
 	const can = session.hasLaps;
 	return (
 		<table className="w-full text-sm">
@@ -58,7 +58,7 @@ export default function Result({ session, shown, onToggle }) {
 							<td className="py-1 pl-2 font-bold">{row.label === '1' && session.kind === 'race' ? <><FaTrophy aria-hidden className="text-gold" /><span className="sr-only">1</span></> : row.label}</td>
 							<th scope="row" className="py-1 text-left font-normal">
 								{can ?
-									<button type="button" aria-pressed={on} onClick={() => onToggle(row.id)} className="flex min-h-10 w-full items-center gap-2.5 text-left">
+									<button type="button" aria-pressed={on} onClick={() => onToggle(row.id)} className="flex min-h-10 w-full items-center gap-2.5 pr-2.5 text-left">
 										{name}
 										{on && <FaCheck aria-hidden className="ml-auto shrink-0 text-xs" style={{ color: onBlack(row.color) }} />}
 									</button>

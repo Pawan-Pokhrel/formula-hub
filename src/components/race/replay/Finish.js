@@ -34,7 +34,7 @@ export default function Finish({ onClose }) {
 						<Place key={row.car} row={row} race={race} />
 					))}
 				</div>
-				{fastest && !race.estimated && (
+				{fastest && (
 					<p className="mt-3 text-[15px] sm:mt-4">
 						Fastest lap: <span className="font-semibold">{race.short(fastest.car)}</span>, <span className="font-semibold text-best tabular-nums">{lapTime(fastest.time)}</span> on lap {fastest.lap}
 					</p>

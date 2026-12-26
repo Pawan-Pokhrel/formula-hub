@@ -34,8 +34,10 @@ export default function LapCharts({ session, people, bands, totalLaps }) {
 	for (const rows of session.laps.values()) {
 		for (const row of rows) if (row.end && row.end < (first.get(row.lap) ?? Infinity)) first.set(row.lap, row.end);
 	}
+	const slowest = isRace ? Infinity : (lapRange(people.flatMap((one) => session.laps.get(one.id) ?? []), false)?.[1] ?? Infinity);
 	const value = {
-		time: (row) => row.time,
+		// Laps far off the pace would draw one long spike after another, so a session shows its fast laps.
+		time: (row) => (isRace || row.time <= slowest ? row.time : null),
 		place: (row) => row.position ?? null,
 		gap: (row) => (row.end ? row.end - first.get(row.lap) : null),
 	}[kind];
@@ -44,6 +46,7 @@ export default function LapCharts({ session, people, bands, totalLaps }) {
 		label: one.code ?? one.surname.slice(0, 3).toUpperCase(),
 		name: one.surname,
 		...looks[i],
+		dots: isRace ? undefined : 'large',
 		points: (session.laps.get(one.id) ?? []).map((row) => ({ x: row.lap, y: value(row) ?? null })),
 	}));
 	const rows = people.flatMap((one) => session.laps.get(one.id) ?? []);
@@ -60,7 +63,7 @@ export default function LapCharts({ session, people, bands, totalLaps }) {
 				height={320}
 				xTitle={(lap) => `Lap ${lap}`}
 				yLabel={kind === 'time' ? (y) => lapTime(y, 1) : kind === 'gap' ? (y) => `${Math.round(y * 10) / 10}` : undefined}
-				yDomain={kind === 'time' ? (lapRange(rows) ?? undefined) : kind === 'place' ? [1, session.people.length] : undefined}
+				yDomain={kind === 'time' ? (lapRange(rows, isRace) ?? undefined) : kind === 'place' ? [1, session.people.length] : undefined}
 				flip={kind !== 'time'}
 				bands={bands}
 				axis={AXIS}
@@ -70,7 +73,7 @@ export default function LapCharts({ session, people, bands, totalLaps }) {
 					<Tyres key={one.id} person={one} rows={session.laps.get(one.id) ?? []} most={most} />
 				))}
 			</div>
-			{kind === 'time' && <p className="mt-3 text-[13px] text-text-2">Pit laps and slow laps run off the top, so the racing laps stay readable. The table has every time.</p>}
+			{kind === 'time' && <p className="mt-3 text-[13px] text-text-2">{isRace ? 'Pit laps and slow laps run off the top, so the racing laps stay readable.' : 'Only the fast laps are drawn.'} The table has every time.</p>}
 		</div>
 	);
 }

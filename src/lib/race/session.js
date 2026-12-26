@@ -64,14 +64,21 @@ export function raceSession({ result, race, sectors, year }) {
 	return finish({ kind: 'race', name: 'Race', people, laps });
 }
 
+/** "0:01.430" behind the winner is a gap, "+1.430"; whoever stopped has a reason there instead. */
+function sprintGap({ position, time, status }) {
+	const seconds = toSeconds(time);
+	if (seconds === null) return /lap/i.test(time ?? '') ? time : (status ?? null);
+	return position === 1 ? time : `+${seconds >= 60 ? `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(3).padStart(6, '0')}` : seconds.toFixed(3)}`;
+}
+
 /** Practice, qualifying and sprints, as our server keeps them. */
 export function otherSession(data, year) {
 	const kind = data.session.name.startsWith('Practice') ? 'practice' : data.session.name === 'Sprint' ? 'sprint' : 'qualifying';
 	const people = data.rows.map((row) => ({
 		...person(row, year),
 		place: row.position,
-		label: String(row.position ?? '–'),
-		gap: kind === 'sprint' ? row.time : (row.gap_to_pole ?? row.gap_to_best),
+		label: kind === 'sprint' && toSeconds(row.time) === null && !/lap/i.test(row.time ?? '') ? 'Out' : String(row.position ?? '–'),
+		gap: kind === 'sprint' ? sprintGap(row) : (row.gap_to_pole ?? row.gap_to_best),
 		parts: [row.q1, row.q2, row.q3],
 	}));
 	const laps = new Map(
@@ -115,11 +122,15 @@ function finish(session) {
 /** 'best' for the best of everyone, 'own' for the driver's own best, else ''. */
 export const rate = (value, overall, own) => (value === null || value === undefined ? '' : value === overall ? 'best' : value === own ? 'own' : '');
 
+/** Outside the race most laps are slow on purpose: only those near the best one matter. */
+const PUSH_LAP = 1.03;
+
 /** A range for the lap chart that keeps normal laps readable; pit laps and safety cars leave it. */
-export function lapRange(rows) {
+export function lapRange(rows, race = true) {
 	const times = rows.filter((row) => row.time && !row.inLap && !row.outLap).map((row) => row.time).sort((a, b) => a - b);
 	if (!times.length) return null;
 	const low = times[0];
+	if (!race) return [Math.floor((low - 0.3) * 2) / 2, Math.ceil(low * PUSH_LAP * 2) / 2];
 	const usual = times[Math.floor(times.length * 0.82)];
 	return [Math.floor((low - 0.3) * 2) / 2, Math.ceil(Math.max(usual + 1, low + 3) * 2) / 2];
 }

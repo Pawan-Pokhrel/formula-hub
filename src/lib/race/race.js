@@ -17,6 +17,7 @@ const BOARDS_KEPT = 240;
 const ODDS_LAPS_BACK = 4;
 /** Seconds after the winner that we wait for the last car to finish. */
 const LAST_LAP_TAIL = 8;
+const LONGEST_STOP = 600;
 
 export function createRace(header) {
 	const { cars, seconds, lapStarts, info } = header;
@@ -56,6 +57,9 @@ export function createRace(header) {
 	const retired = new Map();
 	const finished = new Map();
 	const winnerHome = lapStarts[totalLaps];
+	const source = String(info.position_source ?? '');
+	// Nothing was timed: the cars go from their starting to their finishing place.
+	const resultOnly = source === 'simulated_result_fallback';
 	for (const car of cars) {
 		const driver = header.drivers[car];
 		if (stoppedForGood(driver)) {
@@ -87,8 +91,8 @@ export function createRace(header) {
 		const rows = (at === 0 ? grid : cars).map((car) => {
 			const active = !(retired.has(car) && at > retired.get(car));
 			const status = header.drivers[car].status;
-			const gapAhead = at ? cell('gapAhead', car, at) : null;
-			const gapLeader = at ? cell('gapLeader', car, at) : null;
+			const gapAhead = at && !resultOnly ? cell('gapAhead', car, at) : null;
+			const gapLeader = at && !resultOnly ? cell('gapLeader', car, at) : null;
 			const covered = at ? cell('laps', car, at) : 0;
 			return {
 				id: car,
@@ -159,8 +163,9 @@ export function createRace(header) {
 		car: stop.abbr,
 		lap: stop.lap,
 		from: stop.time_sec,
-		to: stop.time_sec + (stop.duration_sec || 25),
-		seconds: stop.duration_sec,
+		to: stop.time_sec + (stop.duration_sec > 0 ? stop.duration_sec : 25),
+		// Waiting out a red flag in the pit lane is no pit stop time.
+		seconds: stop.duration_sec > 0 && stop.duration_sec <= LONGEST_STOP ? stop.duration_sec : null,
 	}));
 	const inPit = (car, second) => stops.some((stop) => stop.car === car && second >= stop.from && second <= stop.to);
 	const pitLaps = Object.fromEntries(
@@ -211,8 +216,10 @@ export function createRace(header) {
 		round: info.round,
 		name: info.event,
 		info,
-		/** Our replays of a season without timing data are worked out from the result. */
-		estimated: String(info.position_source ?? '').startsWith('simulated'),
+		/** Nobody gave us the cars' positions: worked out from the lap times, or from the result alone. */
+		estimated: source.startsWith('simulated'),
+		resultOnly,
+		flagsKnown: info.flags_known !== false && !resultOnly,
 		totalLaps,
 		lapStarts,
 		end,

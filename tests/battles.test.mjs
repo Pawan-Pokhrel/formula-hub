@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { attackAid } from '../src/lib/race/battles.js';
+import { attackAid, detectBattleTrains } from '../src/lib/race/battles.js';
 
 const wetRace = { season: 2021, drsPeriods: [[2953, 3088], [5354, 7424]], lap: 30, interval: 0.6 };
 
@@ -28,4 +28,10 @@ test('2026 never says DRS, and an older race without DRS times only says in rang
 	const unknown = attackAid({ ...wetRace, drsPeriods: null, timeSec: 6000 });
 	assert.equal(unknown.label, 'In range');
 	assert.doesNotMatch(unknown.title, /Overtake Mode/);
+});
+
+test('cars whose gap is not known are not in a battle', () => {
+	const car = (abbr, position, gapAhead) => ({ abbr, position, gapAhead, progressLaps: 10, active: true, status: '' });
+	assert.equal(detectBattleTrains([car('HAM', 1, null), car('VER', 2, null)], { lap: 11 }).trains.length, 0);
+	assert.equal(detectBattleTrains([car('HAM', 1, null), car('VER', 2, 0.4)], { lap: 11 }).trains.length, 1);
 });

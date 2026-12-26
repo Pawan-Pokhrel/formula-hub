@@ -7,7 +7,7 @@ import { teamVars } from '@/lib/color';
 import { doubt, neutralLaps, nextLap, scoreSoFar } from '@/lib/race/forecast';
 import { ordinal } from '@/lib/race/names';
 import { useMemo } from 'react';
-import { Loading } from '../RaceGate';
+import { Loading, OnlyResult } from '../RaceGate';
 import GoToLap from '../GoToLap';
 import RaceDesk, { Card } from '../RaceDesk';
 import { useClock, useRace, useSecond } from '../RaceProvider';
@@ -21,6 +21,11 @@ const FAST = 5;
 
 /** How fast is the next lap, and how far should you trust that? */
 export default function ForecastView() {
+	const { race } = useRace();
+	return race.resultOnly ? <OnlyResult>The model predicts a lap from the laps before it.</OnlyResult> : <Desk />;
+}
+
+function Desk() {
 	const { race, year, round, car: chosenCar, choose, setChosen } = useRace();
 	const second = useSecond();
 	const fast = useClock((now) => now.speed > FAST && now.playing);

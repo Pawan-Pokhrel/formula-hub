@@ -10,6 +10,7 @@ import KeyHelp from './KeyHelp';
 import Player, { LapBox } from './Player';
 import { useClock, useRace, useSecond } from './RaceProvider';
 import RaceTower, { TowerModes } from './RaceTower';
+import SourceNote from './SourceNote';
 import { useRaceKeys } from './useRaceKeys';
 
 const FAST = 5;
@@ -57,6 +58,7 @@ export default function RaceDesk({ parts, children, keys, keyList, action, lamps
 				<div className="px-3 pt-3">
 					<Tabs label="Parts of this page" items={items} value={tab} onChange={setTab} panel="desk-panel" className="stretch-tabs" />
 				</div>
+				<SourceNote className="mx-3 mt-3" />
 				<div id="desk-panel" role="tabpanel" className="space-y-4 px-3 pt-4">
 					{tab === 'order' ?
 						<>
@@ -84,7 +86,10 @@ export default function RaceDesk({ parts, children, keys, keyList, action, lamps
 				</aside>
 				<div className="min-w-0 flex-1 overflow-y-auto">
 					<div className="page-lamps relative min-h-full px-5 pt-5 pb-10 xl:px-7" style={lamps}>
-						<div className="mx-auto max-w-[1500px]">{children}</div>
+						<div className="mx-auto max-w-[1500px]">
+							<SourceNote className="mb-4 w-fit" />
+							{children}
+						</div>
 					</div>
 				</div>
 			</div>

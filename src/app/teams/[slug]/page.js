@@ -37,7 +37,7 @@ export const generateStaticParams = () => getTeams().map(({ slug }) => ({ slug }
 
 export async function generateMetadata({ params }) {
 	const team = getTeamBySlug((await params).slug);
-	if (!team) return {};
+	if (!team) return { title: 'Off track' };
 	return {
 		title: team.name,
 		description: `${team.name} in ${CURRENT_SEASON}: points from every round, who scored them, and every championship since the first.`,

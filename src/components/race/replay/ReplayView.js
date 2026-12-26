@@ -24,6 +24,7 @@ import Feed from './Feed';
 import Finish from './Finish';
 import FloatingTower from './FloatingTower';
 import StartLights from './StartLights';
+import SourceNote from '../SourceNote';
 import TrackMap from './TrackMap';
 
 const FLAG_LOOK = { Red: 'red', SC: 'sc', VSC: 'vsc', DoubleYellow: 'double_yellow', Yellow: 'yellow' };
@@ -115,14 +116,14 @@ function Stage({ battle, second, fast, follow, setFollow, showBoard, insets, too
 					{car && (
 						<Tool label="Camera on this car" on={follow} onClick={() => setFollow(!follow)}><FaCrosshairs aria-hidden /></Tool>
 					)}
-					{!showBoard && (
+					{!showBoard && !race.resultOnly && (
 						<Tool label="The race in four minutes" on={director.on} onClick={director.on ? director.stop : director.start} className={director.on ? '' : 'border-gold/60! text-gold!'}><FaFilm aria-hidden /></Tool>
 					)}
 					<Tool label="Share this moment" onClick={share}><FaShareAlt aria-hidden /></Tool>
 					{tools}
 				</div>
 			</div>
-			{second === 0 && !playing && !race.estimated && <DirectorInvite director={director} />}
+			{second === 0 && !playing && !race.resultOnly && <DirectorInvite director={director} />}
 			{showBoard && director.on && !over && <DirectorCard director={director} className="absolute inset-x-3 bottom-3 z-10 mx-auto max-w-2xl" />}
 			{flag && (
 				// On a narrow map the pit board needs the top, so the flag goes below.
@@ -132,11 +133,7 @@ function Stage({ battle, second, fast, follow, setFollow, showBoard, insets, too
 			)}
 			<div className="pointer-events-none absolute right-3 bottom-3 left-3 flex items-end justify-between gap-3">
 				<Weather now={race.weatherAt(second)} hide={(!showBoard && (Boolean(flag) || second === 0)) || (showBoard && director.on)} />
-				{race.estimated && (
-					<p className="max-w-72 rounded-xl border border-amber-200/40 bg-black/75 px-3 py-1.5 text-[13px] text-amber-100">
-						Estimated replay: order and gaps are worked out from the final result, not measured.
-					</p>
-				)}
+				{showBoard && <SourceNote className="ml-auto max-w-lg text-pretty max-lg:hidden" />}
 			</div>
 			{children}
 			{over && !closed && <Finish onClose={() => setClosed(true)} />}
@@ -185,7 +182,7 @@ export default function ReplayView() {
 		return () => document.removeEventListener('fullscreenchange', changed);
 	}, []);
 	useRaceKeys({
-		d: director.on ? director.stop : director.start,
+		...(!race.resultOnly && { d: director.on ? director.stop : director.start }),
 		...(director.on && { n: () => director.go(1), p: () => director.go(-1) }),
 		b: () => nextBattle(1),
 		t: () => set({ tower: !look.tower }),
@@ -261,6 +258,7 @@ export default function ReplayView() {
 				</div>
 				{director.on && second < race.end && <DirectorCard director={director} className="mx-3 mt-3" />}
 				<PhoneTabs items={items} value={side} onChange={setSide} />
+				<SourceNote className="mx-3 mb-3" />
 				<div id="race-panel" role="tabpanel" className="px-1">
 					{side === 'order' ?
 						<div className="space-y-2 px-3">
@@ -297,7 +295,7 @@ export default function ReplayView() {
 						setFollow={setFollow}
 						showBoard
 						director={director}
-						insets={sideways ? { top: 26, right: 40, bottom: 26, left: 40 } : { top: narrow ? 84 : 60, right: 44, bottom: director.on || second === 0 ? 128 : narrow ? 108 : 60, left: 44 }}
+						insets={sideways ? { top: 26, right: 40, bottom: 26, left: 40 } : { top: narrow ? 84 : 60, right: 44, bottom: director.on || second === 0 ? 128 : narrow || race.estimated ? 108 : 60, left: 44 }}
 						tools={
 							<>
 								{!look.tower && <Tool label="Show the order" onClick={() => set({ tower: true })}><FaListOl aria-hidden /></Tool>}
@@ -328,7 +326,7 @@ export default function ReplayView() {
 				)}
 			</div>
 			<Player>
-				<DirectorButton director={director} />
+				{!race.resultOnly && <DirectorButton director={director} />}
 				{spoiler}
 				<Tool label="Keyboard shortcuts" onClick={() => setHelp(true)} className="max-xl:hidden"><FaKeyboard aria-hidden /></Tool>
 				<Tool label={full ? 'Leave full screen' : 'Full screen'} onClick={toggleFull}>{full ? <FaCompress aria-hidden /> : <FaExpand aria-hidden />}</Tool>

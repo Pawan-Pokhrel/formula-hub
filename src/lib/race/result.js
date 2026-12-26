@@ -3,7 +3,7 @@ export function resultOf(race) {
 	const { drivers, end, totalLaps } = race;
 	const board = race.board(end) ?? [];
 	// Without line times the order at the line isn't known, only the result.
-	const timed = !race.estimated && race.cars.some((car) => race.lapsOf(car).at(-1)?.end);
+	const timed = race.cars.some((car) => race.lapsOf(car).at(-1)?.end);
 	const rows = board
 		.filter((row) => row.finished)
 		.map((row) => {

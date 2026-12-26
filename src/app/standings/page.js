@@ -1,6 +1,7 @@
 import StandingsView from '@/components/standings/StandingsView';
 import { getSeason } from '@/lib/server/story';
 import { CURRENT_SEASON } from '@/lib/teams';
+import { redirect } from 'next/navigation';
 
 const FIRST_SEASON = 1950;
 
@@ -30,6 +31,7 @@ const forTable = (row) => ({
 export default async function StandingsPage({ searchParams }) {
 	const query = await searchParams;
 	const year = seasonOf(query);
+	if (query.season && String(year) !== query.season) redirect('/standings');
 	const story = await getSeason(year);
 	return (
 		<StandingsView

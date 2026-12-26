@@ -5,12 +5,13 @@ import { MINUTES, readApi } from '@/lib/server/data';
 import { notFound } from 'next/navigation';
 import { preload } from 'react-dom';
 
+const FIRST_SEASON = 1950;
 const isNumber = (text) => /^\d{1,4}$/.test(text);
 
 /** The race from the season's list. Its row is null when the list can't be read; no such race gives null. */
 async function findRace(params) {
 	const { year, round } = await params;
-	if (!isNumber(year) || !isNumber(round)) return null;
+	if (!isNumber(year) || !isNumber(round) || Number(year) < FIRST_SEASON) return null;
 	const races = await readApi(`/races/${year}`, { revalidate: MINUTES });
 	const row = races?.find((race) => race.round === Number(round));
 	if (races && !row) return null;

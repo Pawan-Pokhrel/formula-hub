@@ -105,7 +105,7 @@ export default function DriverPanel({ second }) {
 
 			<h2 className="mt-5 text-[15px] font-bold">Last laps</h2>
 			{done.length === 0 ?
-				<p className="mt-1 text-[15px] text-text-2">No lap finished yet.</p>
+				<p className="mt-1 text-[15px] text-text-2">{race.resultOnly ? 'No lap times for this race.' : 'No lap finished yet.'}</p>
 			:	<table className="mt-1 w-full text-sm tabular-nums">
 					<tbody>
 						{done.slice(-LAPS_SHOWN).reverse().map((one) => {

@@ -36,7 +36,7 @@ export default function LeaderPlate({ leader, next, isTeam, champion, label, car
 				</span>
 				{next && (
 					<span className="pill max-md:hidden md:text-base">
-						{next.ahead ? `${points(next.ahead)} ahead of ${next.name.split(' ').at(-1)}` : `Level with ${next.name.split(' ').at(-1)}`}
+						{next.ahead ? `${points(next.ahead)} ahead of ${isTeam ? next.name : next.name.split(' ').at(-1)}` : `Level with ${isTeam ? next.name : next.name.split(' ').at(-1)}`}
 					</span>
 				)}
 			</p>

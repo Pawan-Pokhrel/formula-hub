@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { FaHeadset } from 'react-icons/fa';
 import RaceDesk, { Card } from '../RaceDesk';
 import { useClock, useRace, useSecond } from '../RaceProvider';
+import { OnlyResult } from '../RaceGate';
 import GoToLap from '../GoToLap';
 import Call from './Call';
 import Details from './Details';
@@ -26,6 +27,11 @@ const NORMAL_STOP = 22;
 
 /** What should this car do now? One call, what it rests on, and who sees it differently. */
 export default function StrategyView() {
+	const { race } = useRace();
+	return race.resultOnly ? <OnlyResult>The race engineer works from every lap driven so far.</OnlyResult> : <Desk />;
+}
+
+function Desk() {
 	const { race, clock, car: chosenCar, chosen, setChosen, choose } = useRace();
 	const second = useSecond();
 	const playing = useClock((now) => now.playing);

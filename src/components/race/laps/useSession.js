@@ -29,9 +29,9 @@ export function useSession(name) {
 						throw error;
 					}
 				),
-				race && !race.estimated ? raceFile(race, 'sectors.json').catch(() => null) : null,
+				race && !race.resultOnly ? raceFile(race, 'sectors.json').catch(() => null) : null,
 			]);
-			return raceSession({ result, race: race?.estimated ? null : race, sectors, year });
+			return raceSession({ result, race: race?.resultOnly ? null : race, sectors, year });
 		};
 		load().then(
 			(session) => !stop.signal.aborted && setState({ key, session }),

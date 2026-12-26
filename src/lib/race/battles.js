@@ -68,7 +68,7 @@ export function detectBattleTrains(
 	for (let i = 1; i < board.length; i++) {
 		const ahead = board[i - 1];
 		const behind = board[i];
-		const interval = Number(behind.gapAhead);
+		const interval = Number(behind.gapAhead ?? NaN);
 		const key = linkKey(ahead.abbr, behind.abbr);
 
 		const sameLap =

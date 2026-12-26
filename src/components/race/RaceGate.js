@@ -2,7 +2,7 @@
 
 import Button from '@/components/ui/Button';
 import Circuit from '@/components/ui/Circuit';
-import { Failed } from '@/components/ui/State';
+import { Empty, Failed } from '@/components/ui/State';
 import { NO_POSITIONS } from '@/lib/races/find';
 import { loginHref, raceHref } from '@/lib/nav';
 import { useAuth } from '@/providers/AuthProvider';
@@ -43,6 +43,27 @@ export function Loading() {
 	);
 }
 
+/** For the pages that live on lap times, when only the result is public. */
+export function OnlyResult({ children }) {
+	const { year, round } = useRace();
+	return (
+		<Middle>
+			<Empty
+				title="No lap times for this race"
+				action={
+					<div className="mt-2 flex flex-wrap justify-center gap-2">
+						<Button look="red" href={raceHref(year, round, 'laps')}>See the result</Button>
+						<Button href="/races?show=ready">Choose another race</Button>
+					</div>
+				}
+				className="w-full max-w-2xl"
+			>
+				{children} The source gives them only to paid accounts, which this site doesn’t have.
+			</Empty>
+		</Middle>
+	);
+}
+
 /** Why there is no replay, and what can be done about it. */
 export function Missing() {
 	const { row, year, round, retry } = useRace();
@@ -64,8 +85,11 @@ export function Missing() {
 				: !possible ?
 					<>
 						<h2 className="text-xl font-bold">There is no timing data for {year}</h2>
-						<p className="max-w-md text-[15px] text-text-2">Replays need positions for every second, and those exist from 2018. The result is on the Standings page.</p>
-						<Button href="/races/2021/22/replay">Watch Abu Dhabi 2021 instead</Button>
+						<p className="max-w-md text-[15px] text-text-2">Replays need positions for every second, and those exist from 2018 on. The result is known.</p>
+						<div className="flex flex-wrap justify-center gap-2">
+							{!path.endsWith('/laps') && <Button look="red" href={raceHref(year, round, 'laps')}>See the result</Button>}
+							<Button href="/races/2021/22/replay">Watch Abu Dhabi 2021</Button>
+						</div>
 					</>
 				: busy || row?.state === 'preparing' ?
 					<>

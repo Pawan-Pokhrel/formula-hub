@@ -4,7 +4,7 @@ import { onBlack } from '@/lib/color';
 import { careerStory, placeText, raceGap, rate } from '@/lib/compare/compare';
 import { raceHref } from '@/lib/nav';
 import { points, withGaps } from '@/lib/season';
-import { getCareers, getRaceResult, getSeasonCounts, hasRacePage } from '@/lib/server/comparison';
+import { getCareers, getRaceResult, getSeasonCounts, racePage } from '@/lib/server/comparison';
 import { getDriverSeasons, getTeamSeasons } from '@/lib/server/story';
 import { getTeamName } from '@/lib/teams';
 import { FaStopwatch } from 'react-icons/fa';
@@ -150,7 +150,7 @@ const moved = (item) => {
 /** One race: from the start to the flag, the gap between them, and the way to every lap. */
 export async function RaceFacts({ items, choice, sides }) {
 	const { isTeam, year, race } = choice;
-	const [result, hasPage] = await Promise.all([getRaceResult(year, race.round), hasRacePage(year, race.round)]);
+	const [result, page] = await Promise.all([getRaceResult(year, race.round), racePage(year, race.round)]);
 	const cars = items.map((item) => (isTeam ? item?.cars?.[0] : item));
 	const find = (item) => item && result?.find((row) => row.driver_id === item.driver_id || (row.driver_code && row.driver_code === item.code) || (row.grid === (item.grid ?? 0) && row.result === item.finish_text));
 	const rows = cars.map(find);
@@ -173,12 +173,12 @@ export async function RaceFacts({ items, choice, sides }) {
 				]}
 			/>
 			{!result && <Unknown>The gap can’t be reached right now.</Unknown>}
-			{hasPage && (
+			{page && (
 				<div className="mt-6 flex flex-wrap items-center gap-4">
 					<Button look="red" href={raceHref(year, race.round, 'laps', { drivers: codes.filter(Boolean).join(',') })}>
-						<FaStopwatch aria-hidden /> Every lap of both
+						<FaStopwatch aria-hidden /> {page === 'laps' ? 'Every lap of both' : 'The whole result'}
 					</Button>
-					<p className="text-[15px] text-text-2">Lap times, best laps, sectors, tyres and the gap through the race.</p>
+					{page === 'laps' && <p className="text-[15px] text-text-2">Lap times, best laps, sectors, tyres and the gap through the race.</p>}
 				</div>
 			)}
 		</>

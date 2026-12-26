@@ -24,9 +24,14 @@ const PHONE_TABS = [
 ];
 const MOST = 4;
 const RACE = 'Race';
+/** How the old Telemetry page wrote them. */
+const SHORT = { R: RACE, Q: 'Qualifying', S: 'Sprint', SQ: 'Sprint Qualifying', SS: 'Sprint Shootout', FP1: 'Practice 1', FP2: 'Practice 2', FP3: 'Practice 3' };
 
 /** ?session=Qualifying, so a link opens what you were looking at. */
-const sessionAsked = () => (typeof window !== 'undefined' && new URLSearchParams(location.search).get('session')) || RACE;
+const sessionAsked = () => {
+	const asked = (typeof window !== 'undefined' && new URLSearchParams(location.search).get('session')) || RACE;
+	return SHORT[asked] ?? asked;
+};
 function keepSession(name) {
 	const query = new URLSearchParams(location.search);
 	if (name === RACE) query.delete('session');
@@ -121,11 +126,9 @@ export default function LapsView() {
 					<p className="mb-5 rounded-2xl border border-white/12 bg-white/5 px-5 py-4 text-[15px]">
 						{phase === 'failed' && name === 'Race' ?
 							'The lap times didn’t load. Reload the page to try again.'
-						: race?.estimated ?
-							'Our source has not published lap times for this race yet, so there is only the result.'
 						: year < 2018 ?
 							`There are no lap times for ${year}: the timing data starts in 2018.`
-						: row?.state === 'guess' ?
+						: race?.resultOnly || row?.state === 'guess' ?
 							'The source gives the lap times of this race only to paid accounts, which this site doesn’t have.'
 						: row?.state === 'possible' ?
 							'Lap times appear here once this race has been prepared for the replay.'
