@@ -56,7 +56,7 @@ export default function Result({ session, shown, onToggle }) {
 					return (
 						<tr key={`${row.id}-${i}`} className={`border-t border-white/8 tabular-nums transition-colors ${on ? 'bg-white/10' : can ? 'hover:bg-white/6' : ''}`}>
 							<td className="py-1 pl-2 font-bold">{row.label === '1' && session.kind === 'race' ? <><FaTrophy aria-hidden className="text-gold" /><span className="sr-only">1</span></> : row.label}</td>
-							<th scope="row" className="py-1 text-left font-normal">
+							<th scope="row" className="py-1 text-left font-normal max-sm:w-full max-sm:max-w-0">
 								{can ?
 									<button type="button" aria-pressed={on} onClick={() => onToggle(row.id)} className="flex min-h-10 w-full items-center gap-2.5 pr-2.5 text-left">
 										{name}

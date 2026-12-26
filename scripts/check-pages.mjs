@@ -37,22 +37,27 @@ const shots = option('shots');
 const token = option('token') && JSON.parse(readFileSync(option('token'), 'utf8')).token;
 if (shots) mkdirSync(shots, { recursive: true });
 
-async function check(browser, path, width) {
+/** Signs in once and gives what the browser then holds; the site limits how often anyone may sign in. */
+async function signIn(browser) {
+	const context = await browser.newContext();
+	const door = await context.newPage();
+	await door.goto(`${base}/privacy`);
+	await door.evaluate((value) => localStorage.setItem('formulahub_access_token', value), token);
+	await door.reload();
+	await door.waitForFunction(() => document.cookie.includes('fh_in=1') && localStorage.getItem('formulahub_user'), null, { timeout: 15_000 });
+	const held = await context.storageState();
+	await context.close();
+	return held;
+}
+
+async function check(browser, storageState, path, width) {
 	const phone = width < 768;
 	const context = await browser.newContext({
 		viewport: { width, height: phone ? 844 : width > 1600 ? 1100 : 900 },
 		isMobile: phone,
 		hasTouch: phone,
+		storageState,
 	});
-	if (token) {
-		// The first page exchanges the token for a session; what is measured comes after that.
-		const door = await context.newPage();
-		await door.goto(`${base}/privacy`);
-		await door.evaluate((value) => localStorage.setItem('formulahub_access_token', value), token);
-		await door.reload();
-		await door.waitForFunction(() => document.cookie.includes('fh_in=1') && localStorage.getItem('formulahub_user'), null, { timeout: 15_000 });
-		await door.close();
-	}
 	await context.addInitScript(() => {
 		window.shift = 0;
 		new PerformanceObserver((list) => {
@@ -108,11 +113,12 @@ async function check(browser, path, width) {
 
 const jobs = (named.length ? named : PAGES).flatMap((path) => widths.map((width) => [path, width]));
 const browser = await chromium.launch({ channel: 'chrome' });
+const held = token ? await signIn(browser) : undefined;
 let bad = 0;
 await Promise.all(
 	Array.from({ length: AT_ONCE }, async () => {
 		for (let job = jobs.shift(); job; job = jobs.shift()) {
-			const faults = [...new Set(await check(browser, ...job))];
+			const faults = [...new Set(await check(browser, held, ...job))];
 			console.log(`${faults.length ? 'BAD ' : 'ok  '} ${job[0]} at ${job[1]}`);
 			for (const fault of faults) console.log(`      ${fault}`);
 			bad += faults.length ? 1 : 0;
