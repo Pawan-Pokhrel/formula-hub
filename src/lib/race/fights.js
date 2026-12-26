@@ -5,6 +5,13 @@
 import { TREND_DEADBAND, TREND_WINDOW_SEC, attackAid, detectBattleTrains, isNeutralised } from './battles.js';
 
 const REMEMBER_SEC = 6;
+/**
+ * On the first two laps everybody is within a second of somebody, which is a pack and not a
+ * battle. The sport kept DRS off for the same two laps. After a restart there is no such wait:
+ * the fight for the title in Abu Dhabi 2021 was the one lap after a safety car.
+ */
+export const FIRST_BATTLE_LAP = 3;
+export const isPack = (race, second) => race.lapAt(second) < Math.min(FIRST_BATTLE_LAP, race.totalLaps);
 
 function trainsAt(race, second, previousLinks) {
 	return detectBattleTrains(race.board(second), {
@@ -17,7 +24,7 @@ function trainsAt(race, second, previousLinks) {
 
 /** Groups of cars within a second of each other, the fight for the highest place first. */
 export function battlesAt(race, second) {
-	if (!race.board(second)) return [];
+	if (!race.board(second) || isPack(race, second)) return [];
 	// A gap that opens a little for a moment doesn't end a battle.
 	const before = race.board(second - REMEMBER_SEC) ? trainsAt(race, second - REMEMBER_SEC).links : undefined;
 	return trainsAt(race, second, before).trains;

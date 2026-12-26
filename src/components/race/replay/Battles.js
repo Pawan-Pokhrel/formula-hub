@@ -3,7 +3,7 @@
 import Button from '@/components/ui/Button';
 import Select from '@/components/ui/Select';
 import { getOvertakeProbabilities } from '@/lib/api/trackApi';
-import { trendOf, whyNoOdds } from '@/lib/race/fights';
+import { FIRST_BATTLE_LAP, trendOf, whyNoOdds } from '@/lib/race/fights';
 import { isNeutralised } from '@/lib/race/battles';
 import { gapText, ordinal } from '@/lib/race/names';
 import { useState } from 'react';
@@ -31,7 +31,7 @@ export default function Battles({ second, trains, settling }) {
 	const why = race.hasOdds ? whyNoOdds(race.lapAt(second), race.totalLaps, race.oddsHorizon) : 'This race has no overtake odds.';
 	const none =
 		race.resultOnly ? 'Only the result of this race is known, so there are no gaps, fights or odds to show.'
-		: settling ? 'Fights show here once the field has settled after the start.'
+		: settling ? `Fights show here from lap ${FIRST_BATTLE_LAP}, once the pack from the start has spread out.`
 		: isNeutralised(race.flagsAt(second)) ? 'Nobody may overtake right now, so there are no fights.'
 		: 'No two cars are fighting within a second of each other right now.';
 	return (

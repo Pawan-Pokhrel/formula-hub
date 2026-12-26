@@ -595,6 +595,13 @@ html:has([data-sideways]) .race-view {
 	height: calc(100dvh - 144px);
 	min-height: 520px;
 }
+.float-card {
+	background: rgb(9 9 12 / 0.84);
+	backdrop-filter: blur(16px);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 0.14),
+		0 24px 70px rgb(0 0 0 / 0.7);
+}
 .map-light {
 	opacity: 0.3;
 	mask-image: radial-gradient(58% 62% at 50% 46%, rgb(0 0 0 / 0.75), transparent);

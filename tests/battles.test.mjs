@@ -35,3 +35,14 @@ test('cars whose gap is not known are not in a battle', () => {
 	assert.equal(detectBattleTrains([car('HAM', 1, null), car('VER', 2, null)], { lap: 11 }).trains.length, 0);
 	assert.equal(detectBattleTrains([car('HAM', 1, null), car('VER', 2, 0.4)], { lap: 11 }).trains.length, 1);
 });
+
+test('the pack of the first two laps is not a battle, but the lap after a restart can be', async () => {
+	const { battlesAt } = await import('../src/lib/race/fights.js');
+	const row = (id, position, gapAhead) => ({ id, abbr: id, position, gapAhead, active: true, status: '' });
+	const race = (lap, totalLaps = 58) => ({ totalLaps, pitLaps: {}, lapAt: () => lap, flagsAt: () => [], board: () => [row('HAM', 1, null), row('VER', 2, 0.1)] });
+	assert.equal(battlesAt(race(1), 45).length, 0);
+	assert.equal(battlesAt(race(2), 130).length, 0);
+	assert.equal(battlesAt(race(3), 200).length, 1);
+	assert.equal(battlesAt(race(58), 5400).length, 1);
+	assert.equal(battlesAt(race(2, 2), 130).length, 1, 'a race of two laps still has a last lap');
+});

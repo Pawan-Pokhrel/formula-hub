@@ -46,7 +46,7 @@ export default function TrackMap({ battle, follow, insets }) {
 	const { top, right, bottom, left } = insets;
 	const fighting = battle?.key ?? '';
 	useEffect(() => {
-		painter?.set({ car, battle: fighting ? { drivers: fighting.split('-') } : null, follow, calm, insets: { top, right, bottom, left } });
+		painter?.set({ car, battle: fighting ? { drivers: fighting.split('-') } : null, follow, calm, turn: true, insets: { top, right, bottom, left } });
 	}, [painter, car, fighting, follow, calm, top, right, bottom, left]);
 
 	const nearest = (event) => {

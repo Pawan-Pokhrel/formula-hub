@@ -12,6 +12,7 @@ const FRESH_SEC = 15;
 const FLAG_PAINT = { Red: '#ff2b2b', SC: '#ff9f1a', VSC: '#ff9f1a', DoubleYellow: '#ffd400', Yellow: '#ffd400' };
 const GOLD = '#ffcf40';
 const ZOOM = 3.4;
+const WORTH_TURNING = 1.12;
 const CAMERA_MS = 260;
 const INCIDENT = { retired: 'Out', retired_pits: 'Out in the pits', stopped: 'Stopped' };
 
@@ -27,18 +28,45 @@ export function createPainter({ back, front, race, faces, font, onHits }) {
 	let base = { scale: 1, x: 0, y: 0 };
 	let view = base;
 	let underKey = '';
-	let look = { car: null, battle: null, follow: false, calm: false, insets: { top: 24, right: 24, bottom: 24, left: 24 } };
+	let look = { car: null, battle: null, follow: false, calm: false, turn: false, insets: { top: 24, right: 24, bottom: 24, left: 24 } };
 	let camera = null;
 	let settling = null;
 
-	const outline = new Path2D();
-	const points = race.track.x.map((x, i) => [x / 10_000, 1 - race.track.y[i] / 10_000]);
-	points.forEach(([x, y], i) => (i ? outline.lineTo(x, y) : outline.moveTo(x, y)));
-	outline.closePath();
-	const limits = points.reduce(([a, b, c, d], [x, y]) => [Math.min(a, x), Math.min(b, y), Math.max(c, x), Math.max(d, y)], [9, 9, -9, -9]);
+	const upright = race.track.x.map((x, i) => [x / 10_000, 1 - race.track.y[i] / 10_000]);
+	let turned = { cos: 1, sin: 0 };
+	let outline, points, limits;
 
-	const px = (x) => x * view.scale + view.x;
-	const py = (y) => (1 - y) * view.scale + view.y;
+	/** A place on the circuit, turned the way the map is. */
+	const turn = (x, y, { cos, sin } = turned) => [x * cos - y * sin, x * sin + y * cos];
+	const limitsOf = (list) => list.reduce(([a, b, c, d], [x, y]) => [Math.min(a, x), Math.min(b, y), Math.max(c, x), Math.max(d, y)], [9, 9, -9, -9]);
+	const toView = (x, y) => {
+		const [a, b] = turn(x, 1 - y);
+		return [a * view.scale + view.x, b * view.scale + view.y];
+	};
+
+	/**
+	 * Turns the circuit so it fills the room it has, as the maps on TV do: a tall one in a wide
+	 * window would else be a third of the size. It stays upright unless turning gains a lot. Only
+	 * the size of the window counts, so opening a panel never turns the map.
+	 */
+	function orient() {
+		const fits = (way) => {
+			const [left, top, right, bottom] = limitsOf(upright.map(([x, y]) => turn(x, y, way)));
+			return Math.min(Math.max(60, size.width - 120) / (right - left), Math.max(60, size.height - 120) / (bottom - top));
+		};
+		turned = { cos: 1, sin: 0 };
+		let best = fits(turned) * WORTH_TURNING;
+		for (let degrees = 15; look.turn && size.width && degrees < 180; degrees += 15) {
+			const angle = ((degrees > 90 ? degrees - 180 : degrees) * Math.PI) / 180;
+			const way = { cos: Math.cos(angle), sin: Math.sin(angle) };
+			if (fits(way) > best) [best, turned] = [fits(way), way];
+		}
+		points = upright.map(([x, y]) => turn(x, y));
+		limits = limitsOf(points);
+		outline = new Path2D();
+		points.forEach(([x, y], i) => (i ? outline.lineTo(x, y) : outline.moveTo(x, y)));
+		outline.closePath();
+	}
 
 	function fit() {
 		const [left, top, right, bottom] = limits;
@@ -57,7 +85,9 @@ export function createPainter({ back, front, race, faces, font, onHits }) {
 	function aim(time) {
 		if (!look.follow || !look.car || !placeAt(race, look.car, time, at)) return base;
 		const scale = base.scale * ZOOM;
-		return { scale, x: size.width / 2 - at.x * scale, y: size.height / 2 - (1 - at.y) * scale };
+		const [x, y] = turn(at.x, 1 - at.y);
+		const { insets } = look;
+		return { scale, x: (size.width + insets.left - insets.right) / 2 - x * scale, y: size.height / 2 - y * scale };
 	}
 
 	function moveCamera(time) {
@@ -260,7 +290,7 @@ export function createPainter({ back, front, race, faces, font, onHits }) {
 		const rank = (row) => (row.id === chosen ? 0 : row.position === 1 ? 1 : fighting.has(row.id) ? 2 : 3);
 		const rows = board.filter((row) => row.active).sort((a, b) => rank(a) - rank(b) || a.position - b.position);
 		for (const row of rows) {
-			if (placeAt(race, row.id, time, at)) spots.set(row.id, [px(at.x), py(at.y)]);
+			if (placeAt(race, row.id, time, at)) spots.set(row.id, toView(at.x, at.y));
 		}
 
 		if (fighting.size > 1) {
@@ -315,7 +345,7 @@ export function createPainter({ back, front, race, faces, font, onHits }) {
 		for (const one of race.incidents) {
 			const stopped = one.kind === 'stopped';
 			if (time < one.t || (stopped && time > one.until + 3)) continue;
-			const [x, y] = [px(one.x), py(one.y)];
+			const [x, y] = toView(one.x, one.y);
 			const fresh = time - one.t < FRESH_SEC;
 			const chosen = one.car === look.car;
 			const paint = stopped ? '#ffb020' : '#ff4b45';
@@ -419,6 +449,7 @@ export function createPainter({ back, front, race, faces, font, onHits }) {
 		}
 	}
 	let lastTime = 0;
+	orient();
 
 	return {
 		draw(time) {
@@ -435,11 +466,14 @@ export function createPainter({ back, front, race, faces, font, onHits }) {
 			}
 			underKey = '';
 			camera = null;
+			orient();
 			fit();
 			draw(lastTime);
 		},
 		set(next) {
+			const again = (next.turn ?? look.turn) !== look.turn;
 			look = { ...look, ...next };
+			if (again) orient();
 			fit();
 			draw(lastTime);
 		},
