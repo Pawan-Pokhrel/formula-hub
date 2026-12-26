@@ -1,21 +1,23 @@
 /**
- * Makes every icon from src/app/icon.svg, our own mark: a wheel with a play button as its hub.
+ * Makes every icon from our own mark, a slanted Fh: src/app/icon.svg for browser tabs, and
+ * scripts/icon-large.svg, with a chequered flag running into the h, for home screens.
  *
  *   node scripts/icons.mjs
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 
-const svg = readFileSync('src/app/icon.svg', 'utf8');
+const small = readFileSync('src/app/icon.svg', 'utf8');
+const large = readFileSync('scripts/icon-large.svg', 'utf8');
 // Phones cut their own corners, and a maskable icon may lose a tenth on every side.
-const square = svg.replace('rx="15" ', '');
+const square = large.replace('rx="15" ', '').replace(/<rect id="edge".*\n/, '');
 const maskable = square.replace('viewBox="0 0 64 64"', 'viewBox="-8 -8 80 80"').replace('id="shape" width="64" height="64"', 'id="shape" x="-8" y="-8" width="80" height="80"');
 
 const png = (source, size) => sharp(Buffer.from(source), { density: (72 * size) / 32 }).resize(size).png({ compressionLevel: 9 }).toBuffer();
 
 /** An .ico is a short list followed by the pictures, which may be PNG. */
 async function ico(sizes) {
-	const pictures = await Promise.all(sizes.map((size) => png(svg, size)));
+	const pictures = await Promise.all(sizes.map((size) => png(small, size)));
 	const head = Buffer.alloc(6 + 16 * sizes.length);
 	head.writeUInt16LE(1, 2);
 	head.writeUInt16LE(sizes.length, 4);
@@ -36,6 +38,6 @@ async function ico(sizes) {
 mkdirSync('public/icons', { recursive: true });
 writeFileSync('src/app/favicon.ico', await ico([16, 32, 48]));
 writeFileSync('src/app/apple-icon.png', await png(square, 180));
-writeFileSync('public/icons/icon-192.png', await png(svg, 192));
-writeFileSync('public/icons/icon-512.png', await png(svg, 512));
+writeFileSync('public/icons/icon-192.png', await png(large, 192));
+writeFileSync('public/icons/icon-512.png', await png(large, 512));
 writeFileSync('public/icons/icon-maskable-512.png', await png(maskable, 512));
