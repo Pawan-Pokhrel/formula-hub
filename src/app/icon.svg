@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+	<!-- For browser tabs. scripts/icon-large.svg has the flag, which blurs this small -->
 	<defs>
-		<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#26262c"/><stop offset="1" stop-color="#060608"/></linearGradient>
-		<linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff4a3d"/><stop offset="1" stop-color="#d10500"/></linearGradient>
+		<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ededf1"/></linearGradient>
+		<linearGradient id="red" gradientUnits="userSpaceOnUse" x1="8" y1="12" x2="50" y2="52"><stop stop-color="#ff4a3d"/><stop offset="1" stop-color="#dc0a04"/></linearGradient>
 	</defs>
 	<rect id="shape" width="64" height="64" rx="15" fill="url(#tile)"/>
-	<g fill="none" stroke="url(#ring)" stroke-width="8" stroke-linecap="butt">
-		<path d="M35.7 10.8A21.5 21.5 0 0 1 35.7 53.2"/>
-		<path d="M28.3 53.2A21.5 21.5 0 0 1 28.3 10.8"/>
+	<rect id="edge" x=".5" y=".5" width="63" height="63" rx="14.5" fill="none" stroke="#d5d5dc"/>
+	<g fill="url(#red)">
+		<path d="M21.96 17.61A6 6 0 0 1 27.49 13.95L52.16 13.95A1.9 1.9 0 0 1 53.71 16.94L50.53 21.48A2.4 2.4 0 0 1 48.57 22.5L30.56 22.5A3.2 3.2 0 0 0 27.61 24.45L17.37 48.59A2.4 2.4 0 0 1 15.16 50.05L11.83 50.05A2.4 2.4 0 0 1 9.62 46.71Z"/>
+		<path d="M28.05 30.14A2.4 2.4 0 0 1 30.26 28.68L37.48 28.68A8 8 0 0 1 44.85 39.8L41.12 48.59A2.4 2.4 0 0 1 38.91 50.05L35.58 50.05A2.4 2.4 0 0 1 33.37 46.71L36.03 40.42A2.3 2.3 0 0 0 33.92 37.23L28.67 37.23A2.4 2.4 0 0 1 26.46 33.89Z"/>
 	</g>
-	<path d="M26 22.6v18.8a1.6 1.6 0 0 0 2.45 1.36l15-9.4a1.6 1.6 0 0 0 0-2.72l-15-9.4A1.6 1.6 0 0 0 26 22.6z" fill="#fff"/>
 </svg>
