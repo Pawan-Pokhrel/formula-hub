@@ -1,7 +1,8 @@
 'use client';
 
 import Tabs from '@/components/ui/Tabs';
-import { tyreColor, tyreName } from '@/components/ui/TyreRing';
+import { tyreColor, tyreName, tyreLetter } from '@/components/ui/TyreRing';
+import { tyreSets } from '@/lib/race/tyreSets';
 import LineChart from '@/components/ui/chart/LineChart';
 import { onBlack } from '@/lib/color';
 import { lapTime } from '@/lib/race/names';
@@ -75,6 +76,7 @@ export default function LapCharts({ session, people, bands, totalLaps }) {
 					<Tyres key={one.id} person={one} rows={session.laps.get(one.id) ?? []} most={most} />
 				))}
 			</div>
+			{people.some((one) => tyreSets(session.laps.get(one.id) ?? []).some((set) => !set.compound)) && <p className="mt-3 text-[13px] text-text-2">? means that the source doesn’t name the tyres.</p>}
 			{kind === 'time' && <p className="mt-3 text-[13px] text-text-2">{isRace ? 'Pit laps and slow laps run off the top, so the racing laps stay readable.' : 'Only the fast laps are drawn.'} The table has every time.</p>}
 		</div>
 	);
@@ -82,12 +84,7 @@ export default function LapCharts({ session, people, bands, totalLaps }) {
 
 /** The tyres of one driver, one block for each set, along the laps. */
 function Tyres({ person, rows, most }) {
-	const sets = [];
-	for (const row of rows) {
-		const last = sets.at(-1);
-		if (last && last.stint === row.stint && last.compound === row.compound) last.to = row.lap;
-		else sets.push({ stint: row.stint, compound: row.compound, from: row.lap, to: row.lap });
-	}
+	const sets = tyreSets(rows);
 	return (
 		<div className="relative h-6" role="img" aria-label={`${person.surname}: ${sets.map((set) => `${tyreName(set.compound)}, laps ${set.from} to ${set.to}`).join('; ')}`}>
 			<span aria-hidden className="absolute top-1/2 right-full mr-2 -translate-y-1/2 text-[13px] font-semibold">{person.code}</span>
@@ -98,7 +95,7 @@ function Tyres({ person, rows, most }) {
 					className="absolute inset-y-0 flex items-center justify-center overflow-hidden whitespace-nowrap rounded-[5px] text-xs font-bold text-black"
 					style={{ left: `${((set.from - 1) / most) * 100}%`, width: `calc(${((set.to - set.from + 1) / most) * 100}% - 2px)`, background: tyreColor(set.compound) }}
 				>
-					{(set.to - set.from + 1) / most > 0.11 && `${tyreName(set.compound)[0]} ${set.to - set.from + 1}`}
+					{(set.to - set.from + 1) / most > 0.11 && `${tyreLetter(set.compound)} ${set.to - set.from + 1}`}
 				</span>
 			))}
 		</div>

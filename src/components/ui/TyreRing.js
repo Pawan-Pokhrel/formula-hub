@@ -8,6 +8,7 @@ const TYRES = {
 
 export const tyreColor = (compound) => TYRES[String(compound || '').toUpperCase()]?.[2] ?? 'rgb(255 255 255 / 0.4)';
 export const tyreName = (compound) => TYRES[String(compound || '').toUpperCase()]?.[1] ?? 'Unknown tyre';
+export const tyreLetter = (compound) => TYRES[String(compound || '').toUpperCase()]?.[0] ?? '?';
 
 /** A tyre as a ring in its colour with its letter, and its age in laps beside it. */
 export default function TyreRing({ compound, age, size = 22, className = '' }) {

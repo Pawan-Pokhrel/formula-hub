@@ -18,6 +18,8 @@ const ODDS_LAPS_BACK = 4;
 /** Seconds after the winner that we wait for the last car to finish. */
 const LAST_LAP_TAIL = 8;
 const LONGEST_STOP = 600;
+/** The last car is in the pit lane this long after a red flag at the latest. */
+const WAY_IN = 300;
 
 export function createRace(header) {
 	const { cars, seconds, lapStarts, info } = header;
@@ -86,10 +88,15 @@ export function createRace(header) {
 	/** While the race is stopped, and until the cars race again after it, the order stands. */
 	const reds = header.flags
 		.filter((flag) => flag.type === 'Red')
-		.map((flag) => ({ from: flag.start_sec, to: flag.racing_sec ?? lapStarts.find((t) => t > (flag.end_sec ?? Infinity)) ?? flag.end_sec ?? Infinity }));
+		.map((flag) => ({ from: flag.start_sec, over: flag.end_sec ?? Infinity, to: flag.racing_sec ?? lapStarts.find((t) => t > (flag.end_sec ?? Infinity)) ?? flag.end_sec ?? Infinity }));
+	// Nobody may pass on the way in, so the order is the one in which they reach the pits.
+	for (const red of reds) {
+		const home = cars.map((car) => header.laps[car]?.end.find((end) => end > red.from)).filter((end) => end < Math.min(red.over, red.from + WAY_IN));
+		red.at = Math.floor(Math.max(red.from, ...home));
+	}
 	const heldAt = (at) => {
 		const red = reds.find(({ from, to }) => at > from && at < to);
-		return red && isLoaded(Math.floor(red.from)) ? Math.max(1, Math.floor(red.from)) : at;
+		return red && isLoaded(red.at) ? Math.max(1, red.at) : at;
 	};
 
 	const boards = new Map();

@@ -2,7 +2,7 @@
 
 import Button from '@/components/ui/Button';
 import Tabs from '@/components/ui/Tabs';
-import { tyreColor, tyreName } from '@/components/ui/TyreRing';
+import { tyreColor, tyreName, tyreLetter } from '@/components/ui/TyreRing';
 import { runSimulation } from '@/lib/api/strategyApi';
 import { percent } from '@/lib/race/calls';
 import { useState } from 'react';
@@ -17,7 +17,7 @@ function Bar({ stints, total, label }) {
 		<div role="img" aria-label={label} className="flex h-8 gap-[2px]">
 			{stints.map((one) => (
 				<span key={one.from} className="flex items-center justify-center overflow-hidden rounded-[5px] text-xs font-bold text-black" style={{ width: `${((one.to - one.from + 1) / total) * 100}%`, background: tyreColor(one.compound) }}>
-					{(one.to - one.from + 1) / total > 0.1 && `${tyreName(one.compound)[0]}${one.to - one.from + 1}`}
+					{(one.to - one.from + 1) / total > 0.1 && `${tyreLetter(one.compound)}${one.to - one.from + 1}`}
 				</span>
 			))}
 		</div>

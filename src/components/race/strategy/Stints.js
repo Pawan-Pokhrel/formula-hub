@@ -1,4 +1,4 @@
-import { tyreColor, tyreName } from '@/components/ui/TyreRing';
+import { tyreColor, tyreLetter, tyreName } from '@/components/ui/TyreRing';
 import { stintsOf } from '../replay/DriverPanel';
 
 const LETTERS_FROM = 5; // laps a block needs before its number fits
@@ -46,7 +46,7 @@ export default function Stints({ race, board, second, car, onChoose }) {
 									className="absolute inset-y-[3px] flex items-center justify-center overflow-hidden rounded-[5px] text-xs font-bold text-black"
 									style={{ left: share(one.from - 1), width: `calc(${share(one.to - one.from + 1)} - 2px)`, background: tyreColor(one.compound), opacity: car && !on ? 0.72 : 1 }}
 								>
-									{one.to - one.from + 1 >= LETTERS_FROM && `${tyreName(one.compound)[0]}${one.to - one.from + 1}`}
+									{one.to - one.from + 1 >= LETTERS_FROM && `${tyreLetter(one.compound)}${one.to - one.from + 1}`}
 								</span>
 							))}
 							{second > 0 && <span aria-hidden className="absolute inset-y-0 w-px bg-white/70" style={{ left: share(now) }} />}

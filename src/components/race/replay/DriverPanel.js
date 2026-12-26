@@ -1,5 +1,6 @@
 'use client';
 
+import { tyreSets } from '@/lib/race/tyreSets';
 import Link from '@/components/common/IntentLink';
 import Photo from '@/components/ui/Photo';
 import TeamSurface from '@/components/ui/TeamSurface';
@@ -12,15 +13,7 @@ import { useRace } from '../RaceProvider';
 const LAPS_SHOWN = 6;
 
 /** Laps on one set of tyres, up to now: [{ compound, from, to }]. */
-export function stintsOf(race, car, lap) {
-	const stints = [];
-	for (const row of race.lapsOf(car).slice(0, lap)) {
-		const last = stints.at(-1);
-		if (last && last.stint === row.stint && last.compound === row.compound) last.to = row.lap;
-		else stints.push({ stint: row.stint, compound: row.compound, from: row.lap, to: row.lap });
-	}
-	return stints;
-}
+export const stintsOf = (race, car, lap) => tyreSets(race.lapsOf(car).slice(0, lap));
 
 function Fact({ label, children }) {
 	return (
@@ -80,7 +73,7 @@ export default function DriverPanel({ second }) {
 				<Fact label="To the car ahead">{row.position === 1 ? 'Leads' : row.active ? gapText(row.gapAhead, 1) || '–' : '–'}</Fact>
 				<Fact label="To the leader">{row.position === 1 ? 'Leads' : row.active ? gapText(row.gapLeader, 1) || '–' : '–'}</Fact>
 				<Fact label="Started">{driver.grid ? ordinal(driver.grid) : 'Pit lane'}</Fact>
-				<Fact label="Tyres">{tyre ? <TyreRing compound={tyre.compound} age={tyre.age} size={24} /> : '–'}</Fact>
+				<Fact label="Tyres">{tyre ? <TyreRing compound={tyre.compound} age={tyre.age} size={24} /> : <span className="text-[15px]">Not known</span>}</Fact>
 			</dl>
 
 			<h2 className="mt-5 text-[15px] font-bold">Stints</h2>
