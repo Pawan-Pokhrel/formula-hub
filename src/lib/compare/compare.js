@@ -1,6 +1,6 @@
 /** The Compare page's rules: its address, who is on each side, and who was ahead where. */
 import { surnameOf } from '../race/names.js';
-import { points, resultText } from '../season.js';
+import { points, resultText, started } from '../season.js';
 import { getTeam } from '../teams.js';
 
 const FIRST_SEASON = 1950;
@@ -82,14 +82,15 @@ export function teamRounds(team, drivers) {
 	});
 }
 
-/** Every race both were in, with who finished, started and scored ahead: 0, 1 or null. */
+/** Every race both were entered for, with who finished, started and scored ahead: 0, 1 or null. Nobody loses a race they didn't start. */
 export function duels(a, b) {
 	const others = new Map(b.map((item) => [item.round, item]));
 	return a.flatMap((mine) => {
 		const theirs = others.get(mine.round);
 		if (!mine.finish_text || !theirs?.finish_text) return [];
+		if (!started(mine) || !started(theirs)) return [{ round: mine.round, a: mine, b: theirs, race: null, grid: null, points: null, both: false }];
 		const scored = mine.points === theirs.points || mine.points === null || theirs.points === null ? null : mine.points > theirs.points ? 0 : 1;
-		return [{ round: mine.round, a: mine, b: theirs, race: ahead(mine.finish, theirs.finish), grid: ahead(mine.grid, theirs.grid), points: scored }];
+		return [{ round: mine.round, a: mine, b: theirs, race: ahead(mine.finish, theirs.finish), grid: ahead(mine.grid, theirs.grid), points: scored, both: true }];
 	});
 }
 
@@ -122,6 +123,9 @@ export function raceGap(first, second) {
 /** "P3", or why there is no place: "Ret", "DSQ", "DNS". */
 export const placeText = (item) => (item?.finish ? `P${item.finish}` : (resultText(item?.finish_text) ?? '–'));
 
+/** Only the races both started. */
+export const together = (list) => list.filter((duel) => duel.both);
+
 /** "Hamilton" for a driver, the whole name for a team. */
 export const shortName = (row, isTeam) => (isTeam ? row.name.replace(/ (F1 Team|Racing)$/, '') : surnameOf(row.name, row.code));
 
@@ -142,13 +146,14 @@ export function seasonStory([a, b], names, list, { over, year }) {
 	const score =
 		!scored ? `There was no championship for them in ${year}`
 		: gap === 0 ? `They ${over ? `ended ${year}` : 'are'} level on points` : `${names[richer]} ${over ? `ended ${year}` : 'is'} ${by} ${unit} ahead of ${names[1 - richer]}`;
-	if (!list.length) return `${score}. They were never in the same race that season.`;
-	const together = `of the ${list.length} ${list.length === 1 ? 'race' : 'races'} they were both in`;
+	const races = together(list).length;
+	if (!races) return `${score}. They were never in the same race that season.`;
+	const ofRaces = `of the ${races} ${races === 1 ? 'race' : 'races'} they were both in`;
 	if (wonA === wonB) return `${score}. Each finished ahead of the other ${wonA === 1 ? 'once' : `${wonA} times`}.`;
 	const better = wonA > wonB ? 0 : 1;
 	const most = Math.max(wonA, wonB);
-	if (gap === 0 || !scored) return `${score}. ${names[better]} finished ahead in ${most} ${together}.`;
-	return better === richer ? `${score}, and finished ahead in ${most} ${together}.` : `${score}, but ${names[better]} finished ahead in ${most} ${together}.`;
+	if (gap === 0 || !scored) return `${score}. ${names[better]} finished ahead in ${most} ${ofRaces}.`;
+	return better === richer ? `${score}, and finished ahead in ${most} ${ofRaces}.` : `${score}, but ${names[better]} finished ahead in ${most} ${ofRaces}.`;
 }
 
 const PLACES = { 1: 'won', 2: 'finished second', 3: 'finished third' };
@@ -161,6 +166,12 @@ export function raceStory(names, duel, items) {
 		return missing.length === 2 ? 'Neither was in this race.' : `${missing[0]} was not in this race.`;
 	}
 	const { a, b, race } = duel;
+	const [ranA, ranB] = [started(a), started(b)];
+	if (!ranA && !ranB) return 'Neither started this race.';
+	if (!ranA || !ranB) {
+		const [out, other, item] = ranB ? [names[0], names[1], b] : [names[1], names[0], a];
+		return `${out} did not start. ${other} ${item.finish ? finished(item) : 'was not classified'}.`;
+	}
 	if (race === null) return 'Neither reached the finish.';
 	const [front, back] = race === 0 ? [a, b] : [b, a];
 	const [first, second] = race === 0 ? names : [names[1], names[0]];

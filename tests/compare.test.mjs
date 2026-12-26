@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { careerStory, comparisonHref, count, duels, findRow, pickPair, placeText, raceGap, raceStory, readComparison, seasonStory, teamRounds } from '../src/lib/compare/compare.js';
-import { headToHead } from '../src/lib/season.js';
+import { careerStory, comparisonHref, count, duels, findRow, pickPair, placeText, raceGap, raceStory, readComparison, seasonStory, teamRounds, together } from '../src/lib/compare/compare.js';
+import { forTeam, headToHead } from '../src/lib/season.js';
 
 const DRIVERS = [
 	{ id: 'max_verstappen', code: 'VER', name: 'Max Verstappen', points: 100 },
@@ -102,4 +102,17 @@ test('the sentences are true whoever is ahead', () => {
 	const career = (world_championships, career_wins, career_entries) => ({ world_championships, career_wins, career_entries });
 	assert.equal(careerStory([career(7, 106, 403), career(4, 76, 256)], names), 'Hamilton has 7 titles and Verstappen 4. Hamilton has won 106 of 403 races (26.3%), Verstappen has won 76 of 256 races (29.7%).');
 	assert.equal(careerStory([career(0, 0, 20), career(1, 3, 30)], names), 'Verstappen has 1 title and Hamilton none. Hamilton has won none of 20 races, Verstappen has won 3 of 30 races (10.0%).');
+});
+
+test('nobody loses a race they did not start', () => {
+	const item = (round, finish, finish_text = String(finish)) => ({ round, finish, finish_text, grid: finish, points: 0 });
+	const mine = [item(1, 5), item(2, null, 'W'), item(3, 4)];
+	const theirs = [item(1, 6), item(2, 7), item(3, null, 'W')];
+	const list = duels(mine, theirs);
+	assert.equal(list.length, 3); // the strip still shows who did not start
+	assert.equal(together(list).length, 1);
+	assert.deepEqual(count(list, 'race'), [1, 0]);
+	assert.deepEqual(headToHead(mine, theirs), { races: [1, 0], grid: [1, 0], both: 1 });
+	assert.equal(raceStory(['Norris', 'Piastri'], list[1], [mine[1], theirs[1]]), 'Norris did not start. Piastri finished 7th.');
+	assert.equal(forTeam({ rounds: mine.map((one) => ({ ...one, team_id: 'mclaren' })) }, 'mclaren').races, 2);
 });

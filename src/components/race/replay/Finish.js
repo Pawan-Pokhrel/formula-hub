@@ -14,8 +14,7 @@ import { useRace } from '../RaceProvider';
 export default function Finish({ onClose }) {
 	const { race, year, round } = useRace();
 	const { lastLap } = usePlayerActions();
-	const { podium, dropped, disqualified } = resultOf(race);
-	const fastest = race.fastest(race.end);
+	const { podium, dropped, disqualified, fastest } = resultOf(race);
 	const notes = [
 		...dropped.map((row) => `${race.short(row.car)} crossed the line ${ordinal(row.atLine)} and is classified ${ordinal(row.official)}.`),
 		...disqualified.map((row) => `${race.short(row.car)} finished ${ordinal(row.atLine)} and was disqualified.`),

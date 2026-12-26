@@ -28,7 +28,7 @@ const person = (row, year) => {
 	};
 };
 
-/** What a result row says instead of a place: "Out", "DSQ", "DNS". */
+/** What a result row says instead of a place: "Out", "DSQ", "DNS". "Lapped" without a place took the flag too far behind. */
 const NOT_PLACED = { R: 'Out', D: 'DSQ', E: 'DSQ', W: 'DNS', F: 'DNQ', N: 'NC' };
 
 /** The race: official result, laps from the replay when there is one. */
@@ -39,10 +39,10 @@ export function raceSession({ result, race, sectors, year }) {
 			result.map((row) => ({
 				...person(row, year),
 				place: NOT_PLACED[row.result] ? null : row.position,
-				label: NOT_PLACED[row.result] ?? String(row.position ?? '–'),
+				label: (row.result === 'R' && row.status === 'Lapped' ? 'NC' : NOT_PLACED[row.result]) ?? String(row.position ?? '–'),
 				grid: row.grid || null,
 				// Some sources give a lapped car a time as well, which looks like a small gap.
-				gap: !NOT_PLACED[row.result] && row.laps < winnerLaps ? `+${winnerLaps - row.laps} ${winnerLaps - row.laps === 1 ? 'lap' : 'laps'}` : (row.time ?? row.status),
+				gap: (!NOT_PLACED[row.result] || row.status === 'Lapped') && row.laps < winnerLaps ? `+${winnerLaps - row.laps} ${winnerLaps - row.laps === 1 ? 'lap' : 'laps'}` : (row.time ?? row.status),
 				points: row.points,
 			}))
 		:	race.cars
@@ -88,12 +88,13 @@ export function otherSession(data, year) {
 				lap: lap.lap,
 				time: lap.lap_time_sec,
 				sectors: [lap.sector1, lap.sector2, lap.sector3].map(toSeconds),
+				// Our server fills in a time where the source has none. Sessions kept earlier don't say so.
+				estimated: lap.estimated ?? !(lap.sector1 && lap.sector2 && lap.sector3),
 				compound: lap.compound,
 				age: lap.tyre_life,
 				stint: lap.stint,
 				inLap: lap.pit_in,
 				outLap: lap.pit_out,
-				estimated: false,
 			})),
 		])
 	);

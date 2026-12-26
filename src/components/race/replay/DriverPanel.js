@@ -97,7 +97,7 @@ export default function DriverPanel({ second }) {
 					{stops.map((stop) => (
 						<li key={stop.from} className="flex justify-between py-0.5">
 							<span>Stop on lap {stop.lap}</span>
-							<span className="tabular-nums">{second < stop.to ? 'In the pit lane now' : stop.seconds ? `${stop.seconds.toFixed(1)} s in the pit lane` : ''}</span>
+							<span className="tabular-nums">{row.active && second < stop.to ? 'In the pit lane now' : stop.seconds ? `${stop.seconds.toFixed(1)} s in the pit lane` : ''}</span>
 						</li>
 					))}
 				</ul>

@@ -9,7 +9,7 @@ import Roller from '@/components/ui/Roller';
 import { Empty } from '@/components/ui/State';
 import { onBlack, teamVars, toRgb } from '@/lib/color';
 import { CURRENT_DRIVERS, getDriverBySlug } from '@/lib/drivers';
-import { headToHead, points } from '@/lib/season';
+import { headToHead, points, started } from '@/lib/season';
 import { readApi } from '@/lib/server/data';
 import { getDriverSeasons, getSeason } from '@/lib/server/story';
 import { byTeamOrder } from '@/lib/teamOrder';
@@ -57,7 +57,7 @@ function inTheSameCar(row, mate) {
 		wins: rounds.filter((item) => item.finish === 1).length,
 		podiums: rounds.filter((item) => item.finish && item.finish <= 3).length,
 	});
-	const drove = (one) => one.rounds.filter((item) => item.finish_text).length;
+	const drove = (one) => one.rounds.filter(started).length;
 	const whole = drove({ rounds: shared }) === Math.max(drove(row), drove(mate));
 	return whole ? { row, mate, whole } : { row: total(row, shared), mate: total(mate, shared.map((item) => other.get(item.round))), whole };
 }

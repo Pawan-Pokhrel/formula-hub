@@ -58,3 +58,24 @@ test('a sprint shows gaps behind the winner, and a reason for who stopped', () =
 	const session = otherSession({ session: { name: 'Sprint' }, rows: [row(1, '25:38.426'), row(2, '0:01.430'), row(3, '1:02.500'), row(4, '+1 Lap'), row(20, 'Vibrations', 'Vibrations')], laps: {} }, 2021);
 	assert.deepEqual(session.people.map((one) => [one.label, one.gap]), [['1', '25:38.426'], ['2', '+1.430'], ['3', '+1:02.500'], ['4', '+1 Lap'], ['Out', 'Vibrations']]);
 });
+
+test('a guessed practice lap is nobody’s best', () => {
+	const lap = (n, time, sectors = ['0:30.0', '0:30.0', '0:40.0'], rest = {}) => ({ lap: n, lap_time_sec: time, sector1: sectors[0], sector2: sectors[1], sector3: sectors[2], ...rest });
+	const row = (code, position) => ({ driver_code: code, driver_name: code, team_name: 'Ferrari', position });
+	const session = otherSession(
+		{
+			session: { name: 'Practice 1' },
+			rows: [row('BOT', 1), row('VER', 2), row('ALO', 3)],
+			laps: { BOT: [lap(1, 100)], VER: [lap(1, 99, [null, '0:30.0', null])], ALO: [lap(1, 98, undefined, { estimated: true })] },
+		},
+		2022
+	);
+	assert.equal(session.best.lap, 100);
+	assert.deepEqual(['BOT', 'VER', 'ALO'].map((id) => session.own.get(id).lap), [100, null, null]);
+});
+
+test('a car many laps down took the flag without a place', () => {
+	const line = (code, position, result, laps, status) => ({ position, result, laps, status, driver_code: code, driver_name: code, team_name: 'Ferrari', grid: position });
+	const { people } = raceSession({ year: 2026, race: null, result: [line('RUS', 1, '1', 58, 'Finished'), line('STR', 17, 'R', 43, 'Lapped'), line('ALO', 18, 'R', 21, 'Retired')] });
+	assert.deepEqual(people.map((one) => [one.label, one.gap]), [['1', 'Finished'], ['NC', '+15 laps'], ['Out', 'Retired']]);
+});

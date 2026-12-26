@@ -2,7 +2,7 @@ import Arrivals from '@/components/ui/Arrivals';
 import PageShell, { PageHeader, Section } from '@/components/ui/PageShell';
 import { Empty, Slot, Slots } from '@/components/ui/State';
 import { toRgb } from '@/lib/color';
-import { badgeOf, comparisonHref, count, duels, keyOf, placeText, raceStory, seasonStory, shortName } from '@/lib/compare/compare';
+import { badgeOf, comparisonHref, count, duels, keyOf, placeText, raceStory, seasonStory, shortName, together } from '@/lib/compare/compare';
 import { getDriverCardImage } from '@/lib/drivers';
 import { getCareers, getComparison } from '@/lib/server/comparison';
 import { CURRENT_SEASON, getCarImage } from '@/lib/teams';
@@ -102,8 +102,8 @@ export default async function Comparison({ searchParams }) {
 
 	const seasonScore =
 		race ? { values: items.map(placeText), label: race.race_name, note: isTeam ? `better car, ${year}` : String(year) }
-		: list.length ?
-			{ values: count(list, 'race'), bar: count(list, 'race'), label: 'Finished ahead', note: isTeam ? 'with the better car' : `in ${list.length} ${list.length === 1 ? 'race' : 'races'} together` }
+		: together(list).length ?
+			{ values: count(list, 'race'), bar: count(list, 'race'), label: 'Finished ahead', note: isTeam ? 'with the better car' : `in ${together(list).length} ${together(list).length === 1 ? 'race' : 'races'} together` }
 		:	{ values: ['–', '–'], label: 'Never in the same race', note: String(year) };
 	const plate = { a, b, choice, colors };
 

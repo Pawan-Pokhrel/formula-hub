@@ -386,7 +386,8 @@ export function createPainter({ back, front, race, faces, font, onHits }) {
 		});
 		const right = x < size.width * 0.55;
 		const middleX = Math.max(card.width / 2 + 6, Math.min(size.width - card.width / 2 - 6, x + (right ? 1 : -1) * (22 + card.width / 2)));
-		const middleY = Math.max(40, Math.min(size.height - 40, y - 46));
+		// Below the buttons at the top of the map.
+		const middleY = Math.min(size.height - 40, Math.max(look.insets.top + 33, y - 46));
 		over.beginPath();
 		over.moveTo(x, y);
 		over.lineTo(middleX + (right ? -1 : 1) * (card.width / 2 - 3), middleY);

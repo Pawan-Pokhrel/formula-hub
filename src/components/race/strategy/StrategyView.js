@@ -42,12 +42,14 @@ function Desk() {
 	const car = chosenCar ?? running[1]?.id ?? running[0]?.id ?? race.grid[0];
 	const row = board?.find((one) => one.id === car);
 	const at = running.findIndex((one) => one.id === car);
-	const beside = running[at === 0 ? 1 : at - 1]?.id ?? null;
-	const wanted = chosen.find((id) => id !== car && running.some((one) => one.id === id));
-	const rival = wanted ?? beside;
 	// Only laps that are over: the engineer must not see the one being driven.
 	const lap = second >= race.end ? race.totalLaps : Math.max(0, race.lapAt(second) - 1);
-	const { answer, rules, model, error, busy, ask, canAsk } = useEngineer(car, rival, lap);
+	/** Without a full lap after this one there is nothing to work out. */
+	const drivesOn = (id) => (race.drivers[id]?.lapsDone ?? Infinity) > lap;
+	const beside = (running.slice(0, Math.max(0, at)).findLast((one) => drivesOn(one.id)) ?? running.slice(at + 1).find((one) => drivesOn(one.id)))?.id ?? null;
+	const wanted = chosen.find((id) => id !== car && drivesOn(id) && running.some((one) => one.id === id));
+	const rival = wanted ?? beside;
+	const { answer, rules, model, error, busy, ask, canAsk } = useEngineer(car, rival, lap, drivesOn(car));
 	const name = (id) => race.drivers[id]?.surname ?? id;
 
 	const setRival = (id) => setChosen([car, id]);
@@ -67,11 +69,13 @@ function Desk() {
 	const plan = answer?.plans.find((one) => one.plan === planName) ?? answer?.best;
 	const old = answer && answer.decision_lap !== lap;
 	const loss = answer?.model?.pit_loss_now_s ?? answer?.model?.pit_loss_s;
-	const rejoin = !over && second > 0 ? rejoinAt(board, car, loss ?? NORMAL_STOP) : null;
+	const stopped = race.flagsAt(second).some((flag) => flag.type === 'Red');
+	const rejoin = !over && !stopped && second > 0 ? rejoinAt(board, car, loss ?? NORMAL_STOP) : null;
 	const idle =
 		over ? { title: 'The race is over', text: 'Go back to any lap and ask what the car should do next.' }
 		: !row?.active ? { title: 'Out of the race', text: `${name(car)} is no longer driving. Choose another car in the order.` }
 		: lap < 1 ? { title: 'Lights out first', text: 'The engineer needs laps to learn from. Play the race, or go to a later lap.' }
+		: lap < race.totalLaps - 1 && !drivesOn(car) ? { title: 'No call on this lap', text: `The engineer has no full lap of ${name(car)} to start from. Try an earlier lap.` }
 		: lap >= race.totalLaps - 1 ? { title: 'Too late to stop', text: 'There is no lap left on which a stop could pay off.' }
 		: { title: 'Ask the engineer', text: `It simulates every plan for ${name(car)} from lap ${lap + 1} to the flag, from the laps driven so far.` };
 

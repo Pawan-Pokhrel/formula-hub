@@ -83,10 +83,10 @@ export function createRace(header) {
 
 	const grid = [...cars].sort((a, b) => (drivers[a].grid ?? 99) - (drivers[b].grid ?? 99));
 
-	/** While the race is stopped, and on the lap behind the safety car after it, the order stands. */
+	/** While the race is stopped, and until the cars race again after it, the order stands. */
 	const reds = header.flags
 		.filter((flag) => flag.type === 'Red')
-		.map((flag) => ({ from: flag.start_sec, to: lapStarts.find((t) => t > (flag.end_sec ?? Infinity)) ?? flag.end_sec ?? Infinity }));
+		.map((flag) => ({ from: flag.start_sec, to: flag.racing_sec ?? lapStarts.find((t) => t > (flag.end_sec ?? Infinity)) ?? flag.end_sec ?? Infinity }));
 	const heldAt = (at) => {
 		const red = reds.find(({ from, to }) => at > from && at < to);
 		return red && isLoaded(Math.floor(red.from)) ? Math.max(1, Math.floor(red.from)) : at;

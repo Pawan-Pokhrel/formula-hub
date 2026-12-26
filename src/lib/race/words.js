@@ -29,6 +29,8 @@ export const inFeed = (event, filter) =>
 	: filter === 'out' ? event.kind === 'out' || event.kind === 'stop'
 	: event.kind === filter;
 
+const isTyre = (name) => String(name)[0].toUpperCase() in TYRE_WORDS;
+
 export function tyreWord(letter) {
 	const words = TYRE_WORDS[String(letter ?? '').slice(0, 1).toUpperCase()];
 	return words ?? 'new tyres';
@@ -55,7 +57,7 @@ export function describe(event, race) {
 				:	`${name(event.other)} loses the lead`,
 			};
 		case 'pit': {
-			const change = event.to ? `${event.from && event.from !== event.to ? `${tyreWord(event.from)} to ` : ''}${tyreWord(event.to)}` : '';
+			const change = event.to ? `${event.from && event.from !== event.to && isTyre(event.from) ? `${tyreWord(event.from)} to ` : ''}${tyreWord(event.to)}` : '';
 			const time = event.red ? 'the race is stopped' : event.long ? 'a long stay in the garage' : event.sec ? `${event.sec.toFixed(1)} s in the pit lane` : '';
 			return { title: `${name(event.car)} pits`, detail: [capital(change), time].filter(Boolean).join(', ') };
 		}

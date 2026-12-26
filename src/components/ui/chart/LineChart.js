@@ -65,7 +65,7 @@ export default function LineChart({
 
 	const steps = (flip ? [...new Set([low, ...ticks(low, high, 4)])] : ticks(low, high, 4)).filter((y) => Number.isInteger(y) || !flip);
 	const left = axis?.left ?? 12 + Math.max(...steps.map((y) => String(yLabel(y)).length), 1) * 7.5;
-	const right = axis?.right ?? (width < 480 ? Math.min(labelWidth, 60) : labelWidth);
+	const right = axis?.right ?? (width < 480 ? Math.min(labelWidth, Math.max(60, 16 + 7.6 * Math.max(0, ...series.map((line) => line.label?.length ?? 0)))) : labelWidth);
 	const x = (value) => (xs.length < 2 ? left : left + ((value - xs[0]) / (xs.at(-1) - xs[0])) * (width - left - right));
 	const y = (value) => {
 		const share = high === low ? 0.5 : (value - low) / (high - low);
@@ -75,6 +75,15 @@ export default function LineChart({
 	const lines = series.map((line) => ({ ...line, runs: runs(line.points), last: line.points.findLast((point) => point.y !== null && point.y !== undefined) }));
 	const named = lines.filter((line) => line.last && line.label);
 	const labelY = spread(named.map((line) => y(line.last.y)), LABEL_ROOM, TOP, height - BOTTOM);
+
+	// Two flags in a row: the second name goes under the first instead of over it.
+	const bandNames = [];
+	for (const band of bands) {
+		const from = x(band.from) + 4;
+		let row = 0;
+		while (bandNames.some((one) => one.row === row && one.to > from)) row += 1;
+		bandNames.push({ row, to: from + band.label.length * 6.4 + 6 });
+	}
 
 	const every = Math.ceil(xs.length / Math.max(2, Math.floor((width - left - right) / 46)));
 	const shownX = xs.filter((_, i) => i % every === 0);
@@ -116,10 +125,10 @@ export default function LineChart({
 				style={{ height }}
 			>
 				<svg aria-hidden width={width} height={height} className="absolute inset-0 overflow-visible">
-					{bands.map((band) => (
+					{bands.map((band, i) => (
 						<g key={`${band.from}-${band.label}`}>
 							<rect x={x(band.from)} width={Math.max(2, x(band.to) - x(band.from))} y={TOP} height={height - TOP - BOTTOM} fill={band.color} opacity="0.16" />
-							<text x={x(band.from) + 4} y={TOP + 11} className="fill-white/75 text-[11px]">
+							<text x={x(band.from) + 4} y={TOP + 11 + bandNames[i].row * 14} className="fill-white/75 text-[11px]">
 								{band.label}
 							</text>
 						</g>

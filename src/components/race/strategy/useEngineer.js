@@ -12,13 +12,13 @@ const quietly = (promise) => promise.catch(() => null);
  * when the car or the rival changes while the race stands still. An older call stays on screen
  * with its lap, because it is still true for that lap.
  */
-export function useEngineer(car, rival, lap) {
+export function useEngineer(car, rival, lap, drivesOn = true) {
 	const { race, year, round } = useRace();
 	const playing = useClock((now) => now.playing);
 	const [state, setState] = useState({ busy: false });
 	const known = useRef(new Map());
 	const latest = useRef(0);
-	const canAsk = Boolean(car) && lap >= 1 && lap < race.totalLaps - 1;
+	const canAsk = Boolean(car) && drivesOn && lap >= 1 && lap < race.totalLaps - 1;
 
 	const ask = async () => {
 		if (!canAsk) return;

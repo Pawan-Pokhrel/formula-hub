@@ -19,7 +19,10 @@ export function resultOf(race) {
 	// Places at the line without those who were disqualified later, or a penalty hides behind them.
 	const crossed = rows.filter((row) => !row.disqualified).map((row) => row.car);
 	const counted = rows.filter((row) => !row.disqualified && row.official).sort((a, b) => a.official - b.official);
+	const laps = race.cars.filter((car) => drivers[car].status !== 'DSQ').flatMap((car) => race.lapsOf(car).map((lap) => ({ ...lap, car })));
 	return {
+		/** The fastest lap that counts: a disqualified car's doesn't. */
+		fastest: laps.reduce((best, lap) => (lap.time && !lap.estimated && (!best || lap.time < best.time) ? lap : best), null),
 		podium: counted.slice(0, 3),
 		dropped: timed ? counted.filter((row) => row.official > crossed.indexOf(row.car) + 1) : [],
 		disqualified: timed ? rows.filter((row) => row.disqualified) : [],

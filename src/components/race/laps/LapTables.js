@@ -96,7 +96,7 @@ export function LapTable({ session, people, onWatch }) {
 						<tr>
 							<th scope="col" className="py-2.5 pl-3 font-medium">Lap</th>
 							<th scope="col" className="py-2.5 pl-2 font-medium">Time</th>
-							{[1, 2, 3].map((n) => <th key={n} scope="col" className="py-2.5 pl-2 font-medium max-sm:hidden">S{n}</th>)}
+							{[1, 2, 3].map((n) => <th key={n} scope="col" className="py-2.5 pl-1.5 font-medium max-sm:hidden">S{n}</th>)}
 							<th scope="col" className="py-2.5 pl-2 font-medium">Tyre</th>
 							<th scope="col" className="py-2.5 pr-3 pl-2 font-medium"><span className="sr-only">Notes</span></th>
 						</tr>
@@ -127,12 +127,12 @@ function LapRow({ row, own, best, onWatch }) {
 					<span className="max-sm:hidden">{row.lap}</span>
 				</th>
 				<td className="py-1.5 pl-2"><Timed value={row.time} kind={row.estimated ? '' : rate(row.time, best.lap, own.lap)} italic={row.estimated} /></td>
-				{sectors.map((cell, s) => <td key={s} className="py-1.5 pl-2 max-sm:hidden">{cell}</td>)}
+				{sectors.map((cell, s) => <td key={s} className="py-1.5 pl-1.5 text-[13px] max-sm:hidden">{cell}</td>)}
 				<td className="py-1.5 pl-2"><TyreRing compound={row.compound} age={row.age} size={20} /></td>
-				<td className="py-1 pr-2 pl-2 text-right whitespace-nowrap text-text-2">
+				<td className="py-1 pr-1 pl-1 text-right whitespace-nowrap text-text-2">
 					<span className="text-[13px]" title={row.inLap ? 'Ended in the pits' : row.outLap ? 'Started in the pits' : undefined}>{row.inLap ? 'In' : row.outLap ? 'Out' : ''}</span>
 					{onWatch && (
-						<button type="button" onClick={onWatch} aria-label={`Watch lap ${row.lap}`} title="Watch this lap" className="ml-2 inline-grid h-9 w-9 place-items-center rounded-full text-[11px] text-white/70 hover:bg-white/12 hover:text-white">
+						<button type="button" onClick={onWatch} aria-label={`Watch lap ${row.lap}`} title="Watch this lap" className="ml-1 inline-grid h-9 w-8 place-items-center rounded-full text-[11px] text-white/70 hover:bg-white/12 hover:text-white">
 							<FaPlay aria-hidden />
 						</button>
 					)}

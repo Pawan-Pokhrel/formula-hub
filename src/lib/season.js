@@ -10,6 +10,9 @@ export function resultText(text) {
 	return /^\d+$/.test(text) ? text : (LETTERS[text] ?? text);
 }
 
+/** Took the start. Somebody entered who didn't (W, F) has a result too, but drove no race. */
+export const started = (item) => Boolean(item?.finish_text) && item.finish_text !== 'W' && item.finish_text !== 'F';
+
 /** What a result was: win, podium, points, finish or out. */
 export function resultKind(item) {
 	if (!item?.finish_text) return null;
@@ -79,7 +82,7 @@ export function headToHead(a, b) {
 	const score = { races: [0, 0], grid: [0, 0], both: 0 };
 	for (const mine of a) {
 		const theirs = others.get(mine.round);
-		if (!mine.finish_text || !theirs?.finish_text) continue;
+		if (!started(mine) || !started(theirs)) continue;
 		score.both += 1;
 		if (mine.finish !== theirs.finish && (mine.finish || theirs.finish)) {
 			score.races[(mine.finish ?? 99) < (theirs.finish ?? 99) ? 0 : 1] += 1;
@@ -99,7 +102,7 @@ export function withGaps(seasons) {
 
 /** What a driver did in one team's car, for those who drove for two in a season. */
 export function forTeam(driver, teamId) {
-	const raced = (driver?.rounds ?? []).filter((item) => item.team_id === teamId && item.finish_text);
+	const raced = (driver?.rounds ?? []).filter((item) => item.team_id === teamId && started(item));
 	const places = raced.map((item) => item.finish).filter(Boolean);
 	return {
 		races: raced.length,

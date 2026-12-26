@@ -268,3 +268,24 @@ test('a pair far behind the leader still has odds from the last lap both finishe
 	assert.deepEqual(race.odds('VER', 'HAM', 130), { chance: 22, lap: 1 });
 	assert.equal(race.odds('VER', 'HAM', 60), null);
 });
+
+test('after a red flag the order stands until the cars race again, not only until the line', () => {
+	const stopped = structuredClone(header);
+	stopped.flags = [{ type: 'Red', start_sec: 30, end_sec: 70, racing_sec: 95 }];
+	const race = createRace(stopped);
+	const places = (from, length) =>
+		pack({
+			x: flat(length, [0, 0, 0]), y: flat(length, [0, 0, 0]),
+			pos: flat(length, [(i) => (from + i < 40 ? 1 : 2), (i) => (from + i < 40 ? 2 : 1), 3]),
+			gapLeader: flat(length, [0, 0, 0]), gapAhead: flat(length, [0, 0, 0]), laps: flat(length, [0, 0, 0]),
+		});
+	race.add(0, places(0, 100));
+	assert.deepEqual([20, 50, 92, 97].map((second) => race.board(second)[0].id), ['HAM', 'HAM', 'HAM', 'VER']);
+});
+
+test('the first tyre of a stop is left out when nobody knows it', () => {
+	const race = createRace(structuredClone(header));
+	const stop = { kind: 'pit', car: 'VER', t: 10, sec: 20.3, to: 'HARD' };
+	assert.equal(describe({ ...stop, from: 'UNKNOWN' }, race).detail, 'Hards, 20.3 s in the pit lane');
+	assert.equal(describe({ ...stop, from: 'SOFT' }, race).detail, 'Softs to hards, 20.3 s in the pit lane');
+});
