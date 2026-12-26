@@ -68,9 +68,9 @@ export default function TeamCard({ team, hero = false, label, gold = false }) {
 						src={car}
 						priority={hero}
 						sizes={hero ? '(max-width: 1023px) 95vw, 1300px' : '(max-width: 1023px) 95vw, 760px'}
-						floor={hero ? 'h-9 md:h-12' : 'h-9'}
-						box={hero ? 'left-3 bottom-8 h-[21cqw] w-[95cqw] md:left-[3%] md:bottom-11 md:h-[min(20cqw,340px)] md:w-[90cqw]' : 'left-3 bottom-8 h-[20.5cqw] w-[93cqw] sm:left-4'}
-						reflection={hero ? 'left-3 bottom-[calc(32px-21cqw)] h-[21cqw] w-[95cqw] md:left-[3%] md:bottom-[calc(44px-min(20cqw,340px))] md:h-[min(20cqw,340px)] md:w-[90cqw]' : 'left-3 bottom-[calc(32px-20.5cqw)] h-[20.5cqw] w-[93cqw] sm:left-4'}
+						floor={hero ? 'h-9 md:h-12' : 'h-5'}
+						box={hero ? 'left-3 bottom-8 h-[21cqw] w-[95cqw] md:left-[3%] md:bottom-11 md:h-[min(20cqw,340px)] md:w-[90cqw]' : 'left-3 bottom-4 h-[20.5cqw] w-[93cqw] sm:left-4'}
+						reflection={hero ? 'left-3 bottom-[calc(32px-21cqw)] h-[21cqw] w-[95cqw] md:left-[3%] md:bottom-[calc(44px-min(20cqw,340px))] md:h-[min(20cqw,340px)] md:w-[90cqw]' : 'left-3 bottom-[calc(16px-20.5cqw)] h-[20.5cqw] w-[93cqw] sm:left-4'}
 					/>
 				)}
 				<div className="relative z-10">

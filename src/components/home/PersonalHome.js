@@ -93,7 +93,7 @@ function YourFavourites({ favourites, change, retry, saving, plates }) {
 					</button>
 				</li>
 				{garages.map((team) => (
-					<li key={team.slug} className="col-span-2 self-stretch lg:[grid-column:span_var(--team)] [&_.surface]:!h-full [&_.surface]:min-h-[312px]">
+					<li key={team.slug} className="col-span-2 self-stretch lg:[grid-column:span_var(--team)] [&_.surface]:!h-full [&_.surface]:min-h-[312px] sm:[&_.surface]:min-h-[350px] min-[1800px]:[&_.surface]:min-h-[380px]">
 						<TeamCard team={team} />
 					</li>
 				))}

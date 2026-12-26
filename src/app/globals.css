@@ -9,6 +9,13 @@
 
 /* Only tokens inside @theme become classes: bg-red, text-gold, font-script and so on. */
 @theme {
+	/* In px, as our own min-[1800px]. Mixed with rem the build sorts them wrongly, and on a large
+	   screen the laptop sizes win. */
+	--breakpoint-sm: 640px;
+	--breakpoint-md: 768px;
+	--breakpoint-lg: 1024px;
+	--breakpoint-xl: 1280px;
+	--breakpoint-2xl: 1536px;
 	--color-stage: #000;
 	--color-stage-2: #0b0b0d;
 	--color-panel: rgb(255 255 255 / 0.05);
