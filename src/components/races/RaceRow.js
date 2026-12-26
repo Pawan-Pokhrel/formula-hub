@@ -26,6 +26,7 @@ const WHY = {
 	preparing: 'We are fetching every car’s position for every second. This takes a few minutes.',
 	possible: 'It has to be prepared once, which takes a few minutes. After that it opens at once for everyone.',
 	guess: NO_POSITIONS,
+	absent: 'This race isn’t in our replay library yet. The result is here.',
 	none: 'Replays need every car’s position for every second, and those exist from 2018 on. The result is all there is.',
 	upcoming: 'The replay can be prepared a few hours after the finish.',
 };
