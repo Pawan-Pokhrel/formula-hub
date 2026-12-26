@@ -16,10 +16,12 @@ export function resultOf(race) {
 				: `+${row.gapLeader.toFixed(3)}`;
 			return { car: row.id, atLine: row.position, official: driver.finish, disqualified: driver.status === 'DSQ', gap };
 		});
+	// Places at the line without those who were disqualified later, or a penalty hides behind them.
+	const crossed = rows.filter((row) => !row.disqualified).map((row) => row.car);
 	const counted = rows.filter((row) => !row.disqualified && row.official).sort((a, b) => a.official - b.official);
 	return {
 		podium: counted.slice(0, 3),
-		dropped: timed ? counted.filter((row) => row.official > row.atLine) : [],
+		dropped: timed ? counted.filter((row) => row.official > crossed.indexOf(row.car) + 1) : [],
 		disqualified: timed ? rows.filter((row) => row.disqualified) : [],
 	};
 }

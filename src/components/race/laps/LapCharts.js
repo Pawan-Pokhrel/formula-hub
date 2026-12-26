@@ -8,6 +8,7 @@ import { lapTime } from '@/lib/race/names';
 import { lapRange } from '@/lib/race/session';
 import { useState } from 'react';
 
+const LARGEST_GAP = 600;
 const AXIS = { left: 62, right: 62 };
 const KINDS = {
 	time: { label: 'Lap times', summary: 'Lap times by lap' },
@@ -39,7 +40,8 @@ export default function LapCharts({ session, people, bands, totalLaps }) {
 		// Laps far off the pace would draw one long spike after another, so a session shows its fast laps.
 		time: (row) => (isRace || row.time <= slowest ? row.time : null),
 		place: (row) => row.position ?? null,
-		gap: (row) => (row.end ? row.end - first.get(row.lap) : null),
+		// Standing in the pit lane at a red flag is no gap.
+		gap: (row) => (row.end && row.end - first.get(row.lap) < LARGEST_GAP ? row.end - first.get(row.lap) : null),
 	}[kind];
 	const series = people.map((one, i) => ({
 		id: one.id,

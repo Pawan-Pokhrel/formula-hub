@@ -83,21 +83,31 @@ export function createRace(header) {
 
 	const grid = [...cars].sort((a, b) => (drivers[a].grid ?? 99) - (drivers[b].grid ?? 99));
 
+	/** While the race is stopped, and on the lap behind the safety car after it, the order stands. */
+	const reds = header.flags
+		.filter((flag) => flag.type === 'Red')
+		.map((flag) => ({ from: flag.start_sec, to: lapStarts.find((t) => t > (flag.end_sec ?? Infinity)) ?? flag.end_sec ?? Infinity }));
+	const heldAt = (at) => {
+		const red = reds.find(({ from, to }) => at > from && at < to);
+		return red && isLoaded(Math.floor(red.from)) ? Math.max(1, Math.floor(red.from)) : at;
+	};
+
 	const boards = new Map();
 	function board(second) {
 		const at = Math.max(0, Math.min(Math.floor(second), seconds - 1));
 		if (boards.has(at)) return boards.get(at);
 		if (!isLoaded(at)) return null;
+		const held = heldAt(at);
 		const rows = (at === 0 ? grid : cars).map((car) => {
 			const active = !(retired.has(car) && at > retired.get(car));
 			const status = header.drivers[car].status;
-			const gapAhead = at && !resultOnly ? cell('gapAhead', car, at) : null;
-			const gapLeader = at && !resultOnly ? cell('gapLeader', car, at) : null;
+			const gapAhead = at && !resultOnly ? cell('gapAhead', car, held) : null;
+			const gapLeader = at && !resultOnly ? cell('gapLeader', car, held) : null;
 			const covered = at ? cell('laps', car, at) : 0;
 			return {
 				id: car,
 				abbr: car,
-				place: at ? (cell('pos', car, at) ?? drivers[car].grid ?? 99) : (drivers[car].grid ?? 99),
+				place: at ? (cell('pos', car, held) ?? drivers[car].grid ?? 99) : (drivers[car].grid ?? 99),
 				grid: grid.indexOf(car) + 1,
 				gapAhead: gapAhead === null ? null : gapAhead / 1000,
 				gapLeader: gapLeader === null ? null : gapLeader / 1000,
@@ -124,7 +134,7 @@ export function createRace(header) {
 	const lapAt = (second) => currentLap(lapStarts, second);
 	/** The lap this car is on: a lapped car is behind the leader. */
 	const lapOf = (row, second) =>
-		row?.progressLaps === null || row?.progressLaps === undefined ? lapAt(second) : Math.min(Math.floor(row.progressLaps) + 1, lapAt(second));
+		resultOnly || row?.progressLaps === null || row?.progressLaps === undefined ? lapAt(second) : Math.min(Math.floor(row.progressLaps) + 1, lapAt(second));
 
 	const mark = (car, lap, bit) => Boolean(Number(header.laps[car]?.marks[lap - 1] ?? 0) & bit);
 	const laps = (car) => {

@@ -26,7 +26,7 @@ async function readBody(response) {
 	}
 }
 
-export async function request(method, url, { data, params, headers, signal, timeout } = {}) {
+export async function request(method, url, { data, params, headers, signal, timeout, keepalive } = {}) {
 	const limit = timeout ? AbortSignal.timeout(timeout) : null;
 	const signals = [signal, limit].filter(Boolean);
 	const empty = data === undefined || data === null;
@@ -37,6 +37,7 @@ export async function request(method, url, { data, params, headers, signal, time
 	try {
 		response = await fetch(withParams(url, params), {
 			method,
+			keepalive,
 			credentials: 'same-origin',
 			headers: {
 				Accept: 'application/json',

@@ -56,7 +56,7 @@ export function describe(event, race) {
 			};
 		case 'pit': {
 			const change = event.to ? `${event.from && event.from !== event.to ? `${tyreWord(event.from)} to ` : ''}${tyreWord(event.to)}` : '';
-			const time = event.red ? 'the race is stopped' : event.sec ? `${event.sec.toFixed(1)} s in the pit lane` : '';
+			const time = event.red ? 'the race is stopped' : event.long ? 'a long stay in the garage' : event.sec ? `${event.sec.toFixed(1)} s in the pit lane` : '';
 			return { title: `${name(event.car)} pits`, detail: [capital(change), time].filter(Boolean).join(', ') };
 		}
 		case 'flag':

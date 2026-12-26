@@ -1,5 +1,6 @@
 'use client';
 
+import api from '@/lib/api/api';
 import { toggleTrackFavorite } from '@/lib/api/trackApi';
 import { logActivity } from '@/lib/api/historyApi';
 import { createClock } from '@/lib/race/clock';
@@ -10,7 +11,7 @@ import { useLastRace } from '@/lib/useLastRace';
 import { useStored } from '@/lib/useStored';
 import { useAuth } from '@/providers/AuthProvider';
 import { usePathname } from 'next/navigation';
-import { createContext, use, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 const RaceContext = createContext(null);
 const RESULTS_KEY = 'fh-results';
@@ -205,11 +206,24 @@ export function RaceProvider({ year, round, row, children }) {
 		setChosen((now) => (now.includes(car) ? now.filter((other) => other !== car) : [...now, car].slice(-MAX_CHOSEN)));
 	}, []);
 
+	// The page is the same for everybody; whether this person saved the race is asked apart.
+	const touched = useRef(false);
+	useEffect(() => {
+		if (!isAuthenticated) return undefined;
+		const stop = new AbortController();
+		api.get(`/races/${year}`, { signal: stop.signal }).then(
+			({ data }) => !touched.current && setSaved(Boolean(data.data.find((one) => one.round === round)?.saved)),
+			() => {} // the star stays empty; pressing it still tells the truth
+		);
+		return () => stop.abort();
+	}, [isAuthenticated, year, round]);
+
 	const save = useCallback(async () => {
 		if (!isAuthenticated) {
 			toast('Sign in to keep a list of saved races.', { id: 'save-race' });
 			return;
 		}
+		touched.current = true;
 		setSaved((now) => !now);
 		try {
 			const answer = await toggleTrackFavorite(year, round);

@@ -56,8 +56,14 @@ export function useFavoriteSaver(update = updateMyFavorites) {
 		};
 	}, [update]);
 
-	// Leaving the page right after a change still saves it.
-	useEffect(() => () => void saver.send(), [saver]);
+	// Leaving the page or closing it right after a change still saves it.
+	useEffect(() => {
+		addEventListener('pagehide', saver.send);
+		return () => {
+			removeEventListener('pagehide', saver.send);
+			saver.send();
+		};
+	}, [saver]);
 
 	return { saving, saveFavorites: saver.save, setFavoritesLoaded: saver.setLoaded };
 }

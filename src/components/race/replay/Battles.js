@@ -30,7 +30,8 @@ export default function Battles({ second, trains, settling }) {
 		.sort((a, b) => (b.odds?.chance ?? -1) - (a.odds?.chance ?? -1));
 	const why = race.hasOdds ? whyNoOdds(race.lapAt(second), race.totalLaps, race.oddsHorizon) : 'This race has no overtake odds.';
 	const none =
-		settling ? 'Fights show here once the field has settled after the start.'
+		race.resultOnly ? 'Only the result of this race is known, so there are no gaps, fights or odds to show.'
+		: settling ? 'Fights show here once the field has settled after the start.'
 		: isNeutralised(race.flagsAt(second)) ? 'Nobody may overtake right now, so there are no fights.'
 		: 'No two cars are fighting within a second of each other right now.';
 	return (
@@ -64,8 +65,8 @@ export default function Battles({ second, trains, settling }) {
 					))}
 				</ul>
 			}
-			{why && <p className="mt-3 px-1 text-[13px] text-text-2">{why}</p>}
-			<AnyTwo key={race.header.version} second={second} />
+			{why && !race.resultOnly && <p className="mt-3 px-1 text-[13px] text-text-2">{why}</p>}
+			{!race.resultOnly && <AnyTwo key={race.header.version} second={second} />}
 			<details className="mt-4 rounded-xl border border-white/10 bg-white/4 px-4 py-3 text-[13px] text-text-2">
 				<summary className="cursor-pointer text-sm font-semibold text-white">How the odds work</summary>
 				<p className="mt-2">

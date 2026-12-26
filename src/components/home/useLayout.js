@@ -5,7 +5,7 @@ import { getHomeLayout, saveHomeLayout } from '@/lib/api/preferencesApi';
 import { DEFAULT_LAYOUT, cleanLayout, moveBlock } from '@/lib/home/layout';
 import toast from '@/lib/toast';
 import { useStored } from '@/lib/useStored';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef } from 'react';
 
 const SAVE_DELAY_MS = 600;
 
@@ -41,6 +41,12 @@ export function useLayout() {
 			(error) => toast.error(`This order is kept on this device only. ${error.message}`, { id: 'home-layout' })
 		);
 	};
+	const leaving = useEffectEvent(send);
+	useEffect(() => {
+		const go = () => leaving();
+		addEventListener('pagehide', go);
+		return () => removeEventListener('pagehide', go);
+	}, []);
 	const change = (next) => {
 		setKept(next);
 		unsaved.current = next;
