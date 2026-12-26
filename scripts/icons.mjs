@@ -10,7 +10,7 @@ import sharp from 'sharp';
 const small = readFileSync('src/app/icon.svg', 'utf8');
 const large = readFileSync('scripts/icon-large.svg', 'utf8');
 // Phones cut their own corners, and a maskable icon may lose a tenth on every side.
-const square = large.replace('rx="15" ', '').replace(/<rect id="edge".*\n/, '');
+const square = large.replace('rx="15" ', '').replace(/<rect id="edge"[^>]*>/, '');
 const maskable = square.replace('viewBox="0 0 64 64"', 'viewBox="-8 -8 80 80"').replace('id="shape" width="64" height="64"', 'id="shape" x="-8" y="-8" width="80" height="80"');
 
 const png = (source, size) => sharp(Buffer.from(source), { density: (72 * size) / 32 }).resize(size).png({ compressionLevel: 9 }).toBuffer();
