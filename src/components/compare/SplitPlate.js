@@ -11,11 +11,25 @@ import { FaTrophy } from 'react-icons/fa';
 
 const CAR_PHOTOS_FROM = 2026;
 
-function Side({ row, year, isTeam, right, career }) {
+const carOf = (row, year, isTeam) => (isTeam && year >= CAR_PHOTOS_FROM ? getCarImage(row.name) : null);
+
+const Car = ({ src }) => (
+	<SurfaceCar
+		src={src}
+		priority
+		sizes="(max-width: 767px) 48vw, 760px"
+		floor="h-8 md:h-14"
+		box="inset-x-[3cqw] bottom-5 h-[21cqw] md:inset-x-[6cqw] md:bottom-9 md:h-[19.5cqw]"
+		reflection="inset-x-[3cqw] bottom-[calc(20px-21cqw)] h-[21cqw] md:inset-x-[6cqw] md:bottom-[calc(36px-19.5cqw)] md:h-[19.5cqw]"
+	/>
+);
+
+/** `passing` is the other side's car: after a swap it is the one that drives out of this side. */
+function Side({ row, year, isTeam, right, career, passing }) {
 	const [first, ...rest] = row.name.split(' ');
 	const surname = isTeam ? row.name : rest.join(' ') || first;
 	const photo = !isTeam && row.face ? getDriverCardImage(row.code) : null;
-	const car = isTeam && year >= CAR_PHOTOS_FROM ? getCarImage(row.name) : null;
+	const car = carOf(row, year, isTeam);
 	const page = row.slug && `/${isTeam ? 'teams' : 'drivers'}/${row.slug}`;
 	const key = `${isTeam ? 'team' : 'driver'}-${row.slug ?? row.id}`;
 	const Name = page ? Link : 'span';
@@ -30,6 +44,7 @@ function Side({ row, year, isTeam, right, career }) {
 			kind="plate"
 			data-arrive="go"
 			data-who={key}
+			data-side={right ? 'b' : 'a'}
 			className={`versus-side h-full !rounded-none ${right ? 'versus-right' : 'versus-left'}`}
 			bodyClass="@container !border-0"
 			ghost={isTeam && row.position ? row.position : badgeOf(row, isTeam)}
@@ -41,16 +56,12 @@ function Side({ row, year, isTeam, right, career }) {
 					{picture}
 				</Morph>
 			)}
-			{car && (
-				<SurfaceCar
-					src={car}
-					priority
-					sizes="(max-width: 767px) 48vw, 760px"
-					floor="h-8 md:h-14"
-					box="inset-x-[3cqw] bottom-5 h-[21cqw] md:inset-x-[6cqw] md:bottom-9 md:h-[19.5cqw]"
-					reflection="inset-x-[3cqw] bottom-[calc(20px-21cqw)] h-[21cqw] md:inset-x-[6cqw] md:bottom-[calc(36px-19.5cqw)] md:h-[19.5cqw]"
-				/>
+			{passing && (
+				<span aria-hidden className="versus-passing">
+					<Car src={passing} />
+				</span>
 			)}
+			{car && <Car src={car} />}
 			<span aria-hidden className={`absolute inset-x-0 bottom-0 z-[2] h-3/5 bg-linear-to-t from-black/75 to-transparent ${car ? 'hidden' : ''}`} />
 			<div className={`versus-text relative z-10 flex h-full flex-col p-3.5 md:p-9 ${car ? 'justify-start pt-[68px] md:pt-[108px]' : 'justify-end'} ${right ? 'items-end text-right' : 'items-start'}`}>
 				{!isTeam && <p className="text-[11px] leading-tight font-semibold tracking-[0.1em] uppercase drop-shadow md:text-sm md:tracking-[0.14em]">{row.teamName}</p>}
@@ -86,8 +97,8 @@ export default function SplitPlate({ a, b, choice, colors, score }) {
 		<section aria-label={`${a.name} against ${b.name}`} className="versus relative isolate" style={{ '--a': colors[0], '--b': colors[1] }}>
 			<div className="relative overflow-hidden rounded-3xl border border-white/16 bg-black">
 				<div className="versus-sides versus-height grid grid-cols-2" data-teams={isTeam || undefined}>
-					<Side key={`a-${a.id}`} row={a} year={year} isTeam={isTeam} career={career} />
-					<Side key={`b-${b.id}`} row={b} year={yearB} isTeam={isTeam} career={career} right />
+					<Side key={`a-${a.id}`} row={a} year={year} isTeam={isTeam} career={career} passing={carOf(b, yearB, isTeam)} />
+					<Side key={`b-${b.id}`} row={b} year={yearB} isTeam={isTeam} career={career} passing={carOf(a, year, isTeam)} right />
 				</div>
 				<div className="relative border-t border-white/16 bg-[#0b0b0e]">
 					{all > 0 && (

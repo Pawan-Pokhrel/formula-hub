@@ -7,6 +7,8 @@
 	--d-scene: 900ms;
 	--e-out: cubic-bezier(0.16, 1, 0.3, 1);
 	--e-exit: cubic-bezier(0.4, 0, 1, 1);
+	/* Pulls away, carries its speed, brakes into place. */
+	--e-drive: cubic-bezier(0.5, 0, 0.18, 1);
 	--e-line: cubic-bezier(0.33, 0, 0.2, 1);
 	/* Springs as ready-made curves. Move 510 ms, tab 530 ms, flick 490 ms. */
 	--spring-move: linear(0, 0.0373, 0.1231, 0.2294, 0.3399, 0.4451, 0.5403, 0.6235, 0.6946, 0.7542, 0.8035, 0.8437, 0.8764, 0.9026, 0.9236, 0.9402, 0.9534, 0.9637, 0.9719, 0.9782, 0.9832, 0.987, 0.99, 0.9923, 0.9941, 0.9955, 0.9965, 0.9974, 1);

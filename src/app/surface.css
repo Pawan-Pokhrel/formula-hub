@@ -805,6 +805,55 @@ html:has([data-sideways]) .race-view {
 		}
 	}
 }
+/* Two teams trade places without either car turning round. The left one drives on through the cut:
+   what leaves one side and what enters the other are the same distance apart as the sides are, so
+   it reads as one car. The right one leaves at the edge and comes back in from the left, its nose
+   arriving there as it goes. */
+.versus-passing {
+	visibility: hidden;
+}
+[data-motion='full'] .versus-side[data-arrive='moved'] {
+	--through: calc(100cqw - var(--cut) + 2px);
+	--round: 100cqw;
+	& :is(.surface-car, .surface-reflection) {
+		animation: car-comes-round 1150ms backwards var(--e-drive);
+	}
+	& .versus-passing :is(.surface-car, .surface-reflection) {
+		animation-name: car-goes-on;
+	}
+}
+.versus-left :is(.surface-car, .surface-reflection) {
+	--come: var(--round);
+	--go: var(--through);
+}
+.versus-right :is(.surface-car, .surface-reflection) {
+	--come: var(--through);
+	--go: var(--round);
+}
+/* The colour goes the way the cars go. */
+[data-motion='full'] [data-teams] .versus-side[data-arrive='moved'] .versus-was {
+	--flood-to: 100%;
+	border-width: 0 0 0 3px;
+	animation-duration: 1150ms;
+	animation-timing-function: var(--e-drive);
+}
+@keyframes car-comes-round {
+	from {
+		translate: calc(var(--come) * -1) 0;
+	}
+}
+@keyframes car-goes-on {
+	from {
+		visibility: visible;
+	}
+	to {
+		visibility: visible;
+		translate: var(--go) 0;
+	}
+}
+[data-motion='calm'] .versus-side[data-arrive='moved'] :is(.surface-photo, .versus-text, .surface-ghost, .surface-car) {
+	animation: appear 160ms linear;
+}
 [data-motion='calm'] .versus-side[data-arrive='swap'] :is(.surface-photo, .versus-text, .surface-ghost, .surface-car) {
 	animation: appear 160ms linear;
 }
