@@ -1,14 +1,6 @@
 import api from './api';
 
 /**
- * Get available circuits for strategy simulation
- */
-export async function getCircuits(year) {
-	const { data } = await api.get(`/strategy/circuits/${year}`);
-	return data;
-}
-
-/**
  * Run pit stop strategy simulation (original model-based)
  */
 export async function runSimulation({
@@ -25,16 +17,6 @@ export async function runSimulation({
 		params.append('compounds', compounds.join(','));
 	}
 	const { data } = await api.post(`/strategy/simulate?${params.toString()}`, null, { timeout: 120000 });
-	return data;
-}
-
-/**
- * Load full lap-by-lap race data for replay simulation.
- * First call may take 30-60s (FastF1 loading), cached afterwards.
- */
-export async function loadRaceData({ year, roundNum, signal }) {
-	const params = new URLSearchParams({ year, round_num: roundNum });
-	const { data } = await api.post(`/strategy/race-data?${params.toString()}`, null, { timeout: 120000, signal });
 	return data;
 }
 
@@ -75,9 +57,18 @@ export async function getMLPrediction({ year, roundNum, driver, lap }) {
 }
 
 /**
- * Get ML model training metadata.
+ * Race-engineer call: Monte Carlo over pit plans for a driver at a lap,
+ * using a pace model fitted only on laps up to that point.
  */
-export async function getStrategyModelInfo() {
-	const { data } = await api.get('/strategy/model-info');
+export async function getEngineerCall({ year, roundNum, driver, lap, target, sims = 400 }) {
+	const params = new URLSearchParams({
+		year,
+		round_num: roundNum,
+		driver,
+		lap,
+		sims,
+	});
+	if (target) params.set('target', target);
+	const { data } = await api.post(`/strategy/engineer?${params.toString()}`, null, { timeout: 120000 });
 	return data;
 }

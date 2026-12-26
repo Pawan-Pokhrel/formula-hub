@@ -1,5 +1,7 @@
-import LoginPageClient from '@/components/auth/LoginPageClient';
+import SignIn from '@/components/auth/SignIn';
 
-export default function Page() {
-	return <LoginPageClient />;
+export const metadata = { title: 'Sign in', robots: { index: false } };
+
+export default function LoginPage() {
+	return <SignIn />;
 }

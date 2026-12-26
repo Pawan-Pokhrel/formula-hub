@@ -1,17 +1,21 @@
-export const TOKEN_STORAGE_KEY = 'formulahub_access_token';
+/**
+ * Until December 2026 a page kept the session itself, where any script could read it. It is a
+ * cookie now. This only finds an old one, so AuthProvider can hand it over once and forget it.
+ */
+const OLD_TOKEN_KEY = 'formulahub_access_token';
 
 export function getStoredToken() {
-	if (typeof window === 'undefined') return null;
-	return localStorage.getItem(TOKEN_STORAGE_KEY);
-}
-
-export function setStoredToken(token) {
-	if (typeof window === 'undefined') return;
-	if (!token || typeof token !== 'string') return;
-	localStorage.setItem(TOKEN_STORAGE_KEY, token);
+	try {
+		return typeof window === 'undefined' ? null : localStorage.getItem(OLD_TOKEN_KEY);
+	} catch {
+		return null;
+	}
 }
 
 export function clearStoredToken() {
-	if (typeof window === 'undefined') return;
-	localStorage.removeItem(TOKEN_STORAGE_KEY);
+	try {
+		localStorage.removeItem(OLD_TOKEN_KEY);
+	} catch {
+		// Storage is blocked, so nothing was kept.
+	}
 }

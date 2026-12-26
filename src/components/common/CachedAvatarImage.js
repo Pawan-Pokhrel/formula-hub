@@ -1,78 +1,13 @@
 'use client';
 
-import SafeImage from '@/components/common/SafeImage';
-import { getCachedAvatarObjectUrl } from '@/lib/avatar/avatarCache';
-import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
+import { useState } from 'react';
 
-export default function CachedAvatarImage({
-	src,
-	alt,
-	className = '',
-	referrerPolicy = 'no-referrer',
-	sizes = '100vw',
-	...props
-}) {
-	const [cachedAvatar, setCachedAvatar] = useState({
-		source: '',
-		objectUrl: '',
-	});
-	const objectUrlRef = useRef(null);
-
-	useEffect(() => {
-		if (objectUrlRef.current) {
-			URL.revokeObjectURL(objectUrlRef.current);
-			objectUrlRef.current = null;
-		}
-
-		if (!src || src.startsWith('data:') || src.startsWith('blob:')) {
-			return undefined;
-		}
-
-		const controller = new AbortController();
-		let disposed = false;
-
-		getCachedAvatarObjectUrl(src, { signal: controller.signal })
-			.then((cachedSrc) => {
-				if (disposed || !cachedSrc) {
-					return;
-				}
-				objectUrlRef.current = cachedSrc;
-				setCachedAvatar({
-					source: src,
-					objectUrl: cachedSrc,
-				});
-			})
-			.catch(() => {});
-
-		return () => {
-			disposed = true;
-			controller.abort();
-			if (objectUrlRef.current) {
-				URL.revokeObjectURL(objectUrlRef.current);
-				objectUrlRef.current = null;
-			}
-		};
-	}, [src]);
-
-	const displaySrc =
-		cachedAvatar.source === src && cachedAvatar.objectUrl ?
-			cachedAvatar.objectUrl
-		:	src || '';
-
-	if (!displaySrc) {
-		return null;
-	}
-
+/** Somebody's profile picture. Shows `fallback` if it can't be loaded, so nobody sees a broken one. */
+export default function AvatarImage({ src, alt = '', className = '', sizes = '80px', fallback = null }) {
+	const [broken, setBroken] = useState(null);
+	if (!src || broken === src) return fallback;
 	return (
-		<SafeImage
-			src={displaySrc}
-			alt={alt}
-			fill
-			sizes={sizes}
-			unoptimized
-			referrerPolicy={referrerPolicy}
-			className={className}
-			{...props}
-		/>
+		<Image src={src} alt={alt} fill sizes={sizes} unoptimized referrerPolicy="no-referrer" onError={() => setBroken(src)} className={className} />
 	);
 }

@@ -1,27 +1,34 @@
 import { getStoredToken } from '@/lib/auth/tokenStorage';
-import axios from 'axios';
+import { normalizeApiError } from '@/lib/errors/normalizeApiError';
+import { API_BASE } from './base';
+import { request } from './request';
 
-const api = axios.create({
-	baseURL: process.env.NEXT_PUBLIC_API_URL,
-	headers: {
-		'Content-Type': 'application/json',
-	},
-	withCredentials: true,
-});
+const TIMEOUT_MS = 15_000;
+/** For answers that wait on another company's server or an email. */
+export const SLOW_TIMEOUT_MS = 60_000;
 
-api.interceptors.request.use((config) => {
-	const token = getStoredToken();
-	if (token) {
-		config.headers.Authorization = `Bearer ${token}`;
+// Another website can't add this header, so the API knows the page that asks is ours.
+const OURS = { 'X-Requested-With': 'FormulaHub' };
+
+async function send(method, path, { headers, timeout, ...options } = {}) {
+	const token = getStoredToken(); // only until AuthProvider has moved it into the cookie
+	try {
+		return await request(method, API_BASE + path, {
+			...options,
+			headers: { ...OURS, ...(token && { Authorization: `Bearer ${token}` }), ...headers },
+			timeout: timeout ?? TIMEOUT_MS,
+		});
+	} catch (error) {
+		throw normalizeApiError(error);
 	}
-	return config;
-});
+}
 
-api.interceptors.response.use(
-	(response) => response,
-	(error) => {
-		return Promise.reject(error);
-	}
-);
+const api = {
+	get: (path, options) => send('GET', path, options),
+	delete: (path, options) => send('DELETE', path, options),
+	post: (path, data, options) => send('POST', path, { ...options, data }),
+	patch: (path, data, options) => send('PATCH', path, { ...options, data }),
+	put: (path, data, options) => send('PUT', path, { ...options, data }),
+};
 
 export default api;
