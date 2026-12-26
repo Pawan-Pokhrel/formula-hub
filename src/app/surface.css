@@ -151,12 +151,13 @@
 	-webkit-text-stroke: 0;
 }
 
-/* The light that follows the pointer, and the band that crosses once on hover. */
+/* The light that follows the pointer, and the band that crosses once on hover. Both lie on the
+   card itself, behind the driver and the text. With a car on the card, only the car shines. */
 .surface-spot {
 	position: absolute;
 	top: 0;
 	left: 0;
-	z-index: 1;
+	z-index: -1;
 	width: 520px;
 	height: 520px;
 	margin: -260px;
@@ -169,12 +170,16 @@
 .surface-sweep {
 	position: absolute;
 	inset: 0 auto 0 0;
-	z-index: 11;
+	z-index: -1;
 	width: 38%;
 	pointer-events: none;
 	background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.28), transparent);
 	translate: -140% 0;
 	opacity: 0;
+}
+
+.surface-body:has(.surface-car) > :is(.surface-spot, .surface-sweep) {
+	display: none;
 }
 
 /* Cars: a lit floor, a faint reflection, and light that touches the car only. */
