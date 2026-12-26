@@ -154,7 +154,7 @@ export default function Controls({ choice, years, races, rowsA, rowsB, asOther, 
 			<div className="relative z-30" style={was} data-leaving={leaving}>
 				<div aria-busy={loading} className={`transition-opacity ${loading && !leaving && !swapping ? 'opacity-60' : ''}`}>{plate}</div>
 				{ready && (
-					<div className="versus-height pointer-events-none absolute inset-x-0 top-0 flex justify-between gap-3 p-3 *:pointer-events-auto md:p-6" data-teams={choice.isTeam || undefined}>
+					<div className="versus-height pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3 *:pointer-events-auto md:p-6" data-teams={choice.isTeam || undefined}>
 						<Select look="plate" label={`First ${noun}`} hideLabel value={sameKind ? now.a : choice.a} options={optionsOf(rowsA, now.b)} onChange={(a) => go({ a })} onHint={(key) => fetchPhoto(rowsA, key)} className="flex-1 md:max-w-[300px]" />
 						<button
 							type="button"

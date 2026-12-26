@@ -289,3 +289,15 @@ test('the first tyre of a stop is left out when nobody knows it', () => {
 	assert.equal(describe({ ...stop, from: 'UNKNOWN' }, race).detail, 'Hards, 20.3 s in the pit lane');
 	assert.equal(describe({ ...stop, from: 'SOFT' }, race).detail, 'Softs to hards, 20.3 s in the pit lane');
 });
+
+test('a race that was packed again is loaded anew, and a missing part is not asked for for ever', async (t) => {
+	const real = globalThis.fetch;
+	t.after(() => (globalThis.fetch = real));
+	const asked = [];
+	globalThis.fetch = async (url, { cache } = {}) => {
+		asked.push([url.split('/').at(-1), cache]);
+		return url.endsWith('replay.json') ? new Response(JSON.stringify(header)) : new Response('', { status: 404 });
+	};
+	await assert.rejects(loadRace(2021, 4, {}), { status: 404 });
+	assert.deepEqual(asked.filter(([name]) => name === 'replay.json').map(([, cache]) => cache), [undefined, 'reload']);
+});

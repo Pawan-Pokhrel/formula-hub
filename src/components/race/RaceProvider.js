@@ -138,6 +138,7 @@ export function RaceProvider({ year, round, row, children }) {
 			try {
 				const { race, rest, want } = await loadRace(year, round, {
 					signal: stop.signal,
+					fresh: attempt > 0,
 					start: (race) => startOf(race, wanted),
 					// More of the race is known: a new object, so everything that asked it asks again.
 					onPart: () => {
@@ -157,7 +158,12 @@ export function RaceProvider({ year, round, row, children }) {
 				want(clock.time);
 				setChosen(carsOf(race, wanted));
 				setState({ phase: 'ready', race, replay: race, clock });
-				rest.catch(() => {}); // only when this page is left
+				rest.catch((error) => {
+					// Left the page, or the race was packed again meanwhile: get the new one, once.
+					if (stop.signal.aborted) return;
+					if (attempt === 0) setAttempt(1);
+					else setState({ phase: 'failed', error });
+				});
 			} catch (error) {
 				if (!stop.signal.aborted) setState({ phase: error.status === 404 ? 'missing' : 'failed', error });
 			}

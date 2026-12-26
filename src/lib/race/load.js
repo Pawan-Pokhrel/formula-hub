@@ -11,10 +11,10 @@ export const replayUrl = (year, round) => `${REPLAYS_URL}/${year}/${round}/repla
 export const versionUrl = (year, round, version, name) => `${REPLAYS_URL}/${year}/${round}/${version}/${name}`;
 const fileUrl = (race, name) => versionUrl(race.year, race.round, race.header.version, name);
 
-async function get(url, signal) {
+async function get(url, signal, cache) {
 	let response;
 	try {
-		response = await fetch(url, { signal });
+		response = await fetch(url, { signal, cache });
 	} catch (cause) {
 		if (signal?.aborted) throw cause;
 		throw new Error('Check your connection and try again.', { cause });
@@ -29,10 +29,12 @@ async function get(url, signal) {
 
 /**
  * The race with the minutes around `start` (a second, or a function that finds it in the race):
- * enough to play. `onPart` hears about the rest, and `rest` fails only when `signal` stops it.
+ * enough to play. `onPart` hears about the rest. `rest` fails when `signal` stops it, and with
+ * status 404 when the race was packed again: the files of the version we have are gone then, and
+ * loading it once more with `fresh` gets the new one.
  */
-export async function loadRace(year, round, { signal, start = 0, onPart }) {
-	const header = await (await get(replayUrl(year, round), signal)).json();
+export async function loadRace(year, round, { signal, start = 0, onPart, fresh = false }) {
+	const header = await (await get(replayUrl(year, round), signal, fresh ? 'reload' : undefined)).json();
 	if (header.format !== FORMAT) throw new Error('This replay is newer than the page. Reload the page.');
 	const race = createRace(header);
 	const waiting = header.parts.map((_, i) => i);
@@ -43,7 +45,12 @@ export async function loadRace(year, round, { signal, start = 0, onPart }) {
 		onPart?.();
 	};
 	let wanted = partOf(header, Math.min(typeof start === 'function' ? start(race) : start, header.seconds - 1));
-	await load(wanted);
+	try {
+		await load(wanted);
+	} catch (error) {
+		if (error.status !== 404 || fresh) throw error;
+		return loadRace(year, round, { signal, start, onPart, fresh: true });
+	}
 
 	const rest = (async () => {
 		let missed = 0;
@@ -53,7 +60,7 @@ export async function loadRace(year, round, { signal, start = 0, onPart }) {
 				await load(next);
 				missed = 0;
 			} catch (error) {
-				if (signal?.aborted) throw error;
+				if (signal?.aborted || error.status === 404) throw error;
 				// A bad connection for a moment: ask again, each time a little later.
 				await pause(Math.min(RETRY_MOST_MS, 1000 * 2 ** missed++));
 			}

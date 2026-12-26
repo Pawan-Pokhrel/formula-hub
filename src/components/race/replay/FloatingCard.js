@@ -10,6 +10,9 @@ const STEP = 24;
 /** "As far right as it goes", whatever the size of the window. */
 export const RIGHT = 99_999;
 export const BELOW_BUTTONS = 68;
+const otherSide = (x) => (x === RIGHT ? EDGE : RIGHT);
+/** Where a card stands, when the other card already holds the side it was left at. */
+export const standsAt = (place, taken) => (place.x === taken ? { x: otherSide(taken), y: BELOW_BUTTONS } : place);
 /** The room a card at the side of the map takes from it. */
 export const coverOf = (width) => width + EDGE;
 
@@ -35,20 +38,23 @@ export function CardButtons({ name, small, onSmall, floating, onFloating, onHide
 /**
  * A card over the map: drag it by its top edge, or move it with the arrow keys. Near a side it
  * clicks into place there, and the circuit makes room for it. `small` leaves only the top edge.
+ * `taken` is the side the other card holds: two cards on one side would cover each other.
  */
-export default function FloatingCard({ label, name, store, start, width, small = false, head, children }) {
-	const [place, setPlace] = useStored(store, start);
+export default function FloatingCard({ label, name, store, start, width, taken = null, small = false, head, children }) {
+	const [left, setPlace] = useStored(store, start);
+	const place = standsAt(left, taken);
 	const card = useRef(null);
 	const drag = useRef(null);
 
 	const css = ({ x, y }) => ({ left: `clamp(${EDGE}px, ${x}px, max(${EDGE}px, calc(100% - ${width + EDGE}px)))`, top: `clamp(${EDGE}px, ${y}px, max(${EDGE}px, calc(100% - 120px)))` });
-	const settle = (x, y) => {
+	const settle = (x, y, { snap = false } = {}) => {
 		const stage = card.current.parentElement;
 		const most = stage.clientWidth - width - EDGE;
 		const next = {
 			x: x <= EDGE + SNAP ? EDGE : x >= most - SNAP ? RIGHT : Math.round(x),
-			y: Math.abs(y - start.y) < 2 * SNAP + 4 ? start.y : Math.round(Math.max(EDGE, Math.min(stage.clientHeight - 120, y))),
+			y: snap && Math.abs(y - start.y) < 2 * SNAP + 4 ? start.y : Math.round(Math.max(EDGE, Math.min(stage.clientHeight - 120, y))),
 		};
+		if (next.x === taken) next.x = otherSide(taken);
 		// The map's own buttons are in the top right corner.
 		if (next.x === RIGHT) next.y = Math.max(BELOW_BUTTONS, next.y);
 		Object.assign(card.current.style, css(next));
@@ -57,7 +63,7 @@ export default function FloatingCard({ label, name, store, start, width, small =
 	const drop = () => {
 		if (!drag.current) return;
 		drag.current = null;
-		settle(card.current.offsetLeft, card.current.offsetTop);
+		settle(card.current.offsetLeft, card.current.offsetTop, { snap: true });
 	};
 	return (
 		<section
@@ -84,7 +90,7 @@ export default function FloatingCard({ label, name, store, start, width, small =
 				onPointerUp={drop}
 				onPointerCancel={drop}
 				onKeyDown={(event) => {
-					const move = { ArrowLeft: [-STEP - SNAP, 0], ArrowRight: [STEP + SNAP, 0], ArrowUp: [0, -STEP - SNAP], ArrowDown: [0, STEP + SNAP] }[event.key];
+					const move = { ArrowLeft: [-STEP - SNAP, 0], ArrowRight: [STEP + SNAP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] }[event.key];
 					if (!move || event.target !== event.currentTarget) return;
 					event.preventDefault();
 					event.stopPropagation();

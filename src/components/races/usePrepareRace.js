@@ -13,7 +13,12 @@ export function usePrepareRace({ year, round, state }, onReady) {
 		if (!job.busy) return undefined;
 		const timer = setInterval(async () => {
 			try {
-				const now = await getGenerationStatus(year, round);
+				const now = await getGenerationStatus(year, round).catch(async (error) => {
+					if (error.status !== 401) throw error;
+					// Only an account may ask how it goes. Anybody can see whether the race is there.
+					const { replayUrl } = await import('@/lib/race/load');
+					return { status: (await fetch(replayUrl(year, round), { cache: 'no-store' })).ok ? 'ready' : 'generating' };
+				});
 				if (now.status === 'ready') {
 					setJob({ busy: false });
 					onReady();

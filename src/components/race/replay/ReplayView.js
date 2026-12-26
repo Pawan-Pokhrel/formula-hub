@@ -22,7 +22,7 @@ import { DirectorButton, DirectorCard, DirectorInvite, useDirector, useDirectorL
 import DriverPanel from './DriverPanel';
 import Feed from './Feed';
 import Finish from './Finish';
-import FloatingCard, { BELOW_BUTTONS, CardButtons, RIGHT, coverOf } from './FloatingCard';
+import FloatingCard, { BELOW_BUTTONS, CardButtons, RIGHT, coverOf, standsAt } from './FloatingCard';
 import NewsFlash from './NewsFlash';
 import StartLights from './StartLights';
 import SourceNote from '../SourceNote';
@@ -162,9 +162,10 @@ export default function ReplayView() {
 	const sideways = useMedia('(max-width: 1023px) and (max-height: 520px) and (orientation: landscape)');
 	const [look, setLook] = useStored('fh-replay-look', DEFAULTS);
 	const [towerAt] = useStored(TOWER.store, TOWER.start);
-	const [sideAt] = useStored(SIDE.store, SIDE.start);
+	const [sideLeft] = useStored(SIDE.store, SIDE.start);
 	const [openTab, setSide] = useState(null);
-	const side = openTab ?? (desktop ? 'feed' : 'order');
+	// A turned tablet comes back from the phone's "Order", which is no tab here.
+	const side = desktop && openTab === 'order' ? 'feed' : (openTab ?? (desktop ? 'feed' : 'order'));
 	const [follow, setFollow] = useState(false);
 	const director = useDirector({ setFollow });
 	useDirectorLink(director.start);
@@ -291,10 +292,13 @@ export default function ReplayView() {
 	const sideOpen = look.side && !sideways;
 	const sideDocked = sideOpen && !look.sideFloats;
 	const sideFloats = sideOpen && look.sideFloats;
+	const edgeOf = (open, { x }) => (open && (x === 12 || x === RIGHT) ? x : null);
+	const towerEdge = edgeOf(floats, towerAt);
+	const sideAt = standsAt(sideLeft, towerEdge);
 	const cover = {
 		left: Math.max(room(floats && !look.towerSmall, towerAt, TOWER, 12), room(sideFloats, sideAt, SIDE, 12)),
 		right: Math.max(room(floats && !look.towerSmall, towerAt, TOWER, RIGHT), room(sideFloats, sideAt, SIDE, RIGHT)),
-		board: floats && towerAt.x <= TOWER.start.x && (!look.towerSmall || towerAt.y < 90) ? coverOf(TOWER.width) : 0,
+		board: Math.max(floats && towerAt.x <= TOWER.start.x && (!look.towerSmall || towerAt.y < 90) ? coverOf(TOWER.width) : 0, room(sideFloats, sideAt, SIDE, 12)),
 	};
 	const towerButtons = (
 		<CardButtons name="order" small={look.towerSmall && floats} onSmall={floats ? () => set({ towerSmall: !look.towerSmall }) : null} floating={floats} onFloating={() => set({ towerFloats: !look.towerFloats, towerSmall: false })} onHide={() => set({ tower: false })} />
@@ -350,6 +354,7 @@ export default function ReplayView() {
 							<FloatingCard
 								{...TOWER}
 								label="Order"
+								taken={edgeOf(sideFloats, sideAt)}
 								name="order"
 								small={look.towerSmall}
 								head={
@@ -369,6 +374,7 @@ export default function ReplayView() {
 							<FloatingCard
 								{...SIDE}
 								label="Details"
+								taken={towerEdge}
 								name="side panel"
 								head={
 									<div className="flex items-center gap-2">
