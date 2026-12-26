@@ -71,6 +71,7 @@ export function Missing() {
 	const path = usePathname();
 	const { busy, message, waited, error, start } = usePrepareRace({ year, round, state: row?.state }, retry);
 	const upcoming = row?.state === 'upcoming';
+	const absent = row?.state === 'absent';
 	const possible = !row || ['possible', 'guess', 'preparing', 'ready', 'estimated'].includes(row.state);
 	return (
 		<Middle>
@@ -84,8 +85,8 @@ export function Missing() {
 					</>
 				: !possible ?
 					<>
-						<h2 className="text-xl font-bold">There is no timing data for {year}</h2>
-						<p className="max-w-md text-[15px] text-text-2">Replays need positions for every second, and those exist from 2018 on. The result is known.</p>
+						<h2 className="text-xl font-bold">{absent ? 'There is no replay of this race yet' : `There is no timing data for ${year}`}</h2>
+						<p className="max-w-md text-[15px] text-text-2">{absent ? 'It isn’t in our replay library yet.' : 'Replays need positions for every second, and those exist from 2018 on.'} The result is known.</p>
 						<div className="flex flex-wrap justify-center gap-2">
 							{!path.endsWith('/laps') && <Button look="red" href={raceHref(year, round, 'laps')}>See the result</Button>}
 							<Button href="/races/2021/22/replay">Watch Abu Dhabi 2021</Button>

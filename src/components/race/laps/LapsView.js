@@ -132,6 +132,8 @@ export default function LapsView() {
 							'The source gives the lap times of this race only to paid accounts, which this site doesn’t have.'
 						: row?.state === 'possible' ?
 							'Lap times appear here once this race has been prepared for the replay.'
+						: row?.state === 'absent' ?
+							'This race isn’t in our replay library yet, so its lap times aren’t here either.'
 						:	'The source has no lap times for this session.'}{' '}
 						<Link href={raceHref(2021, 22, 'laps')} className="font-semibold underline underline-offset-4">Abu Dhabi 2021 has every lap</Link>.
 					</p>

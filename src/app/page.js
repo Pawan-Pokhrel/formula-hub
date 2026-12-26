@@ -10,6 +10,9 @@ import { CURRENT_SEASON, getTeams } from '@/lib/teams';
 import { raceHref } from '@/lib/nav';
 import { canWatch, resultTime } from '@/lib/races/find';
 
+// Without this the layout's own rule names the page /index on some hosts.
+export const metadata = { alternates: { canonical: '/' } };
+
 const NEWS_KEPT = 18;
 
 async function getLast() {
