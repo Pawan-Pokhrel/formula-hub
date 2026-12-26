@@ -20,7 +20,7 @@ function Side({ row, year, isTeam, right, career }) {
 	const key = `${isTeam ? 'team' : 'driver'}-${row.slug ?? row.id}`;
 	const Name = page ? Link : 'span';
 	const picture = photo && (
-		<span aria-hidden className={`surface-photo absolute bottom-0 z-[1] h-[80%] w-[96%] md:h-[96%] md:w-[min(52%,390px)] ${right ? 'left-0 md:left-[11%]' : 'right-0 md:right-[11%]'}`}>
+		<span aria-hidden className={`surface-photo absolute bottom-0 z-[1] h-[80%] w-[96%] lg:h-[96%] md:w-[min(52%,390px)] ${right ? 'left-0 md:left-[11%]' : 'right-0 md:right-[11%]'}`}>
 			<Image src={photo} alt="" fill sizes="(max-width: 767px) 48vw, 390px" className="object-cover object-top" priority />
 		</span>
 	);
@@ -29,11 +29,13 @@ function Side({ row, year, isTeam, right, career }) {
 			color={row.color}
 			kind="plate"
 			data-arrive="go"
-			className={`versus-side ${isTeam ? 'h-[200px]' : 'h-[330px]'} !rounded-none md:h-[440px] min-[1800px]:h-[520px] ${right ? 'versus-right' : 'versus-left'}`}
+			data-who={key}
+			className={`versus-side h-full !rounded-none ${right ? 'versus-right' : 'versus-left'}`}
 			bodyClass="@container !border-0"
 			ghost={isTeam && row.position ? row.position : badgeOf(row, isTeam)}
-			ghostClass={`${(isTeam ? !row.position : !row.number) ? 'text-[62px] md:text-[210px] min-[1800px]:text-[270px]' : 'text-[150px] md:text-[380px]'} top-5 ${right ? 'right-3 md:right-6' : 'left-3 md:left-6'}`}
+			ghostClass={`${(isTeam ? !row.position : !row.number) ? 'text-[62px] md:text-[210px] min-[1800px]:text-[270px]' : 'text-[150px] md:text-[380px]'} top-[68px] md:top-[104px] ${right ? 'right-3 md:right-6' : 'left-3 md:left-6'}`}
 		>
+			<span aria-hidden className="versus-was" />
 			{picture && (
 				<Morph name={key} part="photo">
 					{picture}
@@ -50,7 +52,7 @@ function Side({ row, year, isTeam, right, career }) {
 				/>
 			)}
 			<span aria-hidden className={`absolute inset-x-0 bottom-0 z-[2] h-3/5 bg-linear-to-t from-black/75 to-transparent ${car ? 'hidden' : ''}`} />
-			<div className={`relative z-10 flex h-full flex-col p-3.5 md:p-9 ${car ? 'justify-start' : 'justify-end'} ${right ? 'items-end text-right' : 'items-start'}`}>
+			<div className={`versus-text relative z-10 flex h-full flex-col p-3.5 md:p-9 ${car ? 'justify-start pt-[68px] md:pt-[108px]' : 'justify-end'} ${right ? 'items-end text-right' : 'items-start'}`}>
 				{!isTeam && <p className="text-[11px] leading-tight font-semibold tracking-[0.1em] uppercase drop-shadow md:text-sm md:tracking-[0.14em]">{row.teamName}</p>}
 				<Morph name={key} part="name">
 					<h2 className="mt-1.5 max-w-full drop-shadow-[0_6px_20px_rgb(0_0_0/0.45)]">
@@ -83,7 +85,7 @@ export default function SplitPlate({ a, b, choice, colors, score }) {
 	return (
 		<section aria-label={`${a.name} against ${b.name}`} className="versus relative isolate" style={{ '--a': colors[0], '--b': colors[1] }}>
 			<div className="relative overflow-hidden rounded-3xl border border-white/16 bg-black">
-				<div className="versus-sides grid grid-cols-2">
+				<div className="versus-sides versus-height grid grid-cols-2" data-teams={isTeam || undefined}>
 					<Side key={`a-${a.id}`} row={a} year={year} isTeam={isTeam} career={career} />
 					<Side key={`b-${b.id}`} row={b} year={yearB} isTeam={isTeam} career={career} right />
 				</div>

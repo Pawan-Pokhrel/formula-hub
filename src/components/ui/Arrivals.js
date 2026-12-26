@@ -8,7 +8,8 @@ const arrived = new Set();
 /**
  * Lets the cards inside roll or step in as they are first seen: each card needs
  * data-arrive="wait", or "go" for the one the page opens with, which starts without us.
- * Once per page and visit, so never again on Back.
+ * Once per page and visit, so never again on Back. A card with `data-who` that takes another's
+ * place later is marked "swap", or "moved" when the same one was already on screen.
  */
 export default function Arrivals({ children, className, as: Box = 'div', ...props }) {
 	const ref = useRef(null);
@@ -16,8 +17,7 @@ export default function Arrivals({ children, className, as: Box = 'div', ...prop
 	const [seenBefore] = useState(() => arrived.has(path));
 
 	useEffect(() => {
-		if (seenBefore) return undefined;
-		const cards = ref.current.querySelectorAll('[data-arrive=wait]');
+		const cards = seenBefore ? [] : ref.current.querySelectorAll('[data-arrive=wait]');
 		arrived.add(path);
 		const watcher = new IntersectionObserver(
 			(entries) => {
@@ -34,8 +34,10 @@ export default function Arrivals({ children, className, as: Box = 'div', ...prop
 		for (const card of cards) watcher.observe(card);
 		// A card that a filter brings back later is simply there.
 		const later = new MutationObserver((changes) => {
-			for (const { addedNodes } of changes) {
-				for (const node of addedNodes) if (node.dataset?.arrive) node.dataset.arrive = 'done';
+			const cardsIn = (list) => changes.flatMap((change) => [...change[list]]).flatMap((node) => (node.querySelectorAll ? [node, ...node.querySelectorAll('[data-who]')] : []));
+			const gone = new Set(cardsIn('removedNodes').map((node) => node.dataset.who));
+			for (const { dataset } of cardsIn('addedNodes')) {
+				if (dataset.arrive) dataset.arrive = !dataset.who ? 'done' : gone.has(dataset.who) ? 'moved' : 'swap';
 			}
 		});
 		later.observe(ref.current, { childList: true, subtree: true });

@@ -30,8 +30,8 @@ function Opening() {
 		<PageShell>
 			<PageHeader title="Compare" lead="Two drivers or two teams, side by side." />
 			<Slots label="Loading the comparison">
+				<Slot className="mb-5 h-14" />
 				<Slot className="h-[420px] !rounded-3xl md:h-[540px]" />
-				<Slot className="mt-6 h-28" />
 				<Slot className="mt-10 h-[460px]" />
 			</Slots>
 		</PageShell>

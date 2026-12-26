@@ -111,6 +111,7 @@ export default async function Comparison({ searchParams }) {
 		<PageShell lamps={[toRgb(a.color).join(' '), toRgb(b.color).join(' ')]}>
 			<Controls
 				{...controls}
+				ready
 				activity={{
 					title: `${a.name} v ${b.name}`,
 					subtitle: career ? 'Whole careers' : race ? `${race.race_name} ${year}` : `${year} season`,

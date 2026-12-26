@@ -4,98 +4,98 @@
 		"largest": 66
 	},
 	"/": {
-		"js": 217,
-		"css": 26,
+		"js": 218,
+		"css": 27,
 		"fonts": 39
 	},
 	"/drivers": {
-		"js": 195,
-		"css": 26,
+		"js": 196,
+		"css": 27,
 		"fonts": 39
 	},
 	"/drivers/[slug]": {
 		"js": 189,
-		"css": 26,
+		"css": 27,
 		"fonts": 39
 	},
 	"/kit": {
 		"js": 182,
-		"css": 26,
+		"css": 27,
 		"fonts": 39
 	},
 	"/login": {
 		"js": 192,
-		"css": 27,
+		"css": 28,
 		"fonts": 39
 	},
 	"/models": {
 		"js": 188,
-		"css": 26,
+		"css": 27,
 		"fonts": 39
 	},
 	"/privacy": {
 		"js": 182,
-		"css": 26,
+		"css": 27,
 		"fonts": 39
 	},
 	"/profile": {
 		"js": 209,
-		"css": 26,
+		"css": 27,
 		"fonts": 39
 	},
 	"/races/[year]/[round]/forecast": {
-		"js": 237,
-		"css": 26,
+		"js": 238,
+		"css": 27,
 		"fonts": 39
 	},
 	"/races/[year]/[round]/laps": {
-		"js": 222,
-		"css": 26,
+		"js": 223,
+		"css": 27,
 		"fonts": 39
 	},
 	"/races/[year]/[round]/replay": {
-		"js": 245,
-		"css": 26,
+		"js": 246,
+		"css": 27,
 		"fonts": 39
 	},
 	"/races/[year]/[round]/strategy": {
 		"js": 247,
-		"css": 26,
+		"css": 27,
 		"fonts": 39
 	},
 	"/register": {
 		"js": 191,
-		"css": 27,
+		"css": 28,
 		"fonts": 39
 	},
 	"/sources": {
 		"js": 182,
-		"css": 26,
+		"css": 27,
 		"fonts": 39
 	},
 	"/teams": {
 		"js": 183,
-		"css": 26,
+		"css": 27,
 		"fonts": 39
 	},
 	"/teams/[slug]": {
 		"js": 190,
-		"css": 26,
+		"css": 27,
 		"fonts": 39
 	},
 	"/terms": {
 		"js": 182,
-		"css": 26,
+		"css": 27,
 		"fonts": 39
 	},
 	"/your-call": {
 		"js": 182,
-		"css": 26,
+		"css": 27,
 		"fonts": 39
 	},
 	"/your-call/[id]": {
 		"js": 199,
-		"css": 26,
+		"css": 27,
 		"fonts": 39
 	}
 }

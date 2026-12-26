@@ -1,13 +1,31 @@
 'use client';
 
+import { teamVars } from '@/lib/color';
 import { useEffect, useId, useRef, useState } from 'react';
 import { FaChevronDown } from 'react-icons/fa';
 
 const TYPE_AHEAD_MS = 700;
 
+const LOOKS = {
+	field: {
+		button: 'h-12 w-full gap-3 rounded-xl bg-white/6 px-4 text-[15px] hover:border-white/30 hover:bg-white/10',
+		border: ['border-white/12', 'border-white/40'],
+		list: 'mt-2 max-h-80 w-full min-w-max rounded-2xl p-1.5',
+	},
+	// On a team-coloured card: dark glass, and a list of team-coloured plates.
+	plate: {
+		button: 'plate-pick press h-12 w-full gap-2 rounded-xl px-2 text-[13px] hover:border-white/60 md:h-16 md:gap-3 md:rounded-2xl md:pr-5 md:text-[17px]',
+		border: ['border-white/25', 'border-white/70'],
+		list: 'mt-2 grid max-h-[min(30rem,60vh)] grid-cols-2 gap-1.5 rounded-2xl p-2 max-md:inset-x-3 md:w-[min(540px,44vw)] md:gap-2 md:p-3',
+	},
+};
+
 /**
  * The site's one dropdown. Works like the browser's own: arrows, Home, End, Enter, Escape and
- * typing the first letters. `options` are { value, label, icon?, note?, disabled? }.
+ * typing the first letters. `options` are { value, label, icon?, note?, disabled?, color?,
+ * short? }, `short` being the name phones show when it is closed.
+ * `look="plate"` is for team-coloured cards; `end` lines its list up with the right edge.
+ * `before` is quiet text in front of the value. `onHint` hears which option is being looked at.
  */
 export default function Select({
 	label,
@@ -17,6 +35,10 @@ export default function Select({
 	onChange,
 	placeholder = 'Choose',
 	disabled = false,
+	look = 'field',
+	end = false,
+	before,
+	onHint,
 	className = '',
 }) {
 	const id = useId();
@@ -26,6 +48,8 @@ export default function Select({
 	const [active, setActive] = useState(-1);
 	const chosen = options.findIndex((option) => option.value === value);
 	const shown = options[chosen];
+	const plate = look === 'plate';
+	const style = LOOKS[look];
 
 	useEffect(() => {
 		if (!open) return undefined;
@@ -42,6 +66,12 @@ export default function Select({
 		}
 	}, [open, active, id]);
 
+	const light = (index) => {
+		if (index === active) return;
+		setActive(index);
+		onHint?.(options[index].value);
+	};
+
 	const show = () => {
 		setActive(chosen >= 0 ? chosen : options.findIndex((option) => !option.disabled));
 		setOpen(true);
@@ -54,7 +84,7 @@ export default function Select({
 	};
 	const move = (from, step) => {
 		for (let i = from + step; i >= 0 && i < options.length; i += step) {
-			if (!options[i].disabled) return setActive(i);
+			if (!options[i].disabled) return light(i);
 		}
 		return undefined;
 	};
@@ -67,7 +97,7 @@ export default function Select({
 		const order = options.map((_, i) => (i + Math.max(start, 0)) % options.length);
 		const wanted = same ? text[0] : text;
 		const found = order.find((i) => options[i].label.toLowerCase().startsWith(wanted));
-		if (found !== undefined) setActive(found);
+		if (found !== undefined) light(found);
 	};
 
 	const onKeyDown = (event) => {
@@ -79,12 +109,16 @@ export default function Select({
 			}
 			return;
 		}
+		// Plates stand in two columns, so down is two further on.
+		const row = plate ? 2 : 1;
 		if (key === 'Escape') {
 			event.stopPropagation();
 			setOpen(false);
 		} else if (key === 'Tab') setOpen(false);
-		else if (key === 'ArrowDown') move(active, 1);
-		else if (key === 'ArrowUp') move(active, -1);
+		else if (key === 'ArrowDown') move(active, row);
+		else if (key === 'ArrowUp') move(active, -row);
+		else if (plate && key === 'ArrowRight') move(active, 1);
+		else if (plate && key === 'ArrowLeft') move(active, -1);
 		else if (key === 'Home') move(-1, 1);
 		else if (key === 'End') move(options.length, -1);
 		else if (key === 'Enter' || (key === ' ' && Date.now() - typed.current.at > TYPE_AHEAD_MS)) pick(active);
@@ -94,7 +128,7 @@ export default function Select({
 	};
 
 	return (
-		<div ref={box} className={`relative min-w-0 ${className}`}>
+		<div ref={box} className={`min-w-0 ${plate ? 'md:relative' : 'relative'} ${className}`}>
 			<span id={`${id}-label`} className={hideLabel ? 'sr-only' : 'mb-1.5 block text-[13px] font-medium text-text-2'}>
 				{label}
 			</span>
@@ -109,16 +143,22 @@ export default function Select({
 				disabled={disabled}
 				onClick={() => (open ? setOpen(false) : show())}
 				onKeyDown={onKeyDown}
-				className={`flex h-12 w-full items-center gap-3 rounded-xl border bg-white/6 px-4 text-left text-[15px] text-white transition-colors hover:border-white/30 hover:bg-white/10 disabled:opacity-50 ${open ? 'border-white/40' : 'border-white/12'}`}
+				className={`flex items-center border text-left text-white transition-colors disabled:opacity-50 ${before ? 'max-sm:gap-1.5! max-sm:px-3!' : ''} ${style.button} ${style.border[Number(open)]}`}
 			>
 				{shown?.icon}
-				<span id={`${id}-value`} className={`min-w-0 flex-1 truncate ${shown ? 'font-medium' : 'text-text-2'}`}>
-					{shown?.label ?? placeholder}
+				{before && <span className="min-w-0 truncate text-text-2">{before}</span>}
+				<span id={`${id}-value`} className={`min-w-0 ${before ? 'shrink-0' : 'flex-1 truncate'} ${plate ? 'font-bold' : shown ? 'font-medium' : 'text-text-2'}`}>
+					{shown?.short ?
+						<>
+							<span className="md:hidden">{shown.short}</span>
+							<span className="max-md:hidden">{shown.label}</span>
+						</>
+					:	(shown?.label ?? placeholder)}
 				</span>
 				{shown?.note && <span className="shrink-0 text-[13px] text-text-2">{shown.note}</span>}
 				<FaChevronDown
 					aria-hidden
-					className={`shrink-0 text-xs text-white/60 transition-[rotate] duration-200 ${open ? 'rotate-180' : ''}`}
+					className={`ml-auto shrink-0 text-xs text-white/60 transition-[rotate] duration-200 ${open ? 'rotate-180' : ''}`}
 				/>
 			</button>
 			{open && (
@@ -126,7 +166,7 @@ export default function Select({
 					id={`${id}-list`}
 					role="listbox"
 					aria-labelledby={`${id}-label`}
-					className="menu-in absolute z-40 mt-2 max-h-80 w-full min-w-max overflow-y-auto rounded-2xl border border-white/15 bg-[#121216] p-1.5 shadow-[0_24px_60px_rgba(0,0,0,0.75)]"
+					className={`menu-in absolute z-40 overflow-y-auto border border-white/15 bg-[#121216] shadow-[0_24px_60px_rgba(0,0,0,0.75)] ${style.list} ${end ? 'md:right-0' : ''}`}
 				>
 					{options.length === 0 && <li className="px-3 py-2.5 text-sm text-text-2">Nothing to choose from.</li>}
 					{options.map((option, index) => (
@@ -136,17 +176,19 @@ export default function Select({
 							role="option"
 							aria-selected={index === chosen}
 							aria-disabled={option.disabled || undefined}
-							onPointerMove={() => !option.disabled && setActive(index)}
+							onPointerMove={() => !option.disabled && light(index)}
 							onClick={() => pick(index)}
-							className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-[15px] ${
+							data-lit={index === active || undefined}
+							style={plate ? teamVars(option.color) : undefined}
+							className={plate ? 'plate-option' : `flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-[15px] ${
 								option.disabled ? 'cursor-not-allowed text-white/40'
 								: index === active ? 'bg-white/12 text-white'
 								: 'text-white/85'
 							}`}
 						>
-							<span aria-hidden className={`h-5 w-1 shrink-0 rounded-full ${index === chosen ? 'bg-red' : ''}`} />
+							{!plate && <span aria-hidden className={`h-5 w-1 shrink-0 rounded-full ${index === chosen ? 'bg-red' : ''}`} />}
 							{option.icon}
-							<span className="flex-1 whitespace-nowrap">{option.label}</span>
+							<span className={plate ? 'min-w-0 flex-1 leading-tight' : 'flex-1 whitespace-nowrap'}>{option.label}</span>
 							{option.note && <span className="text-[13px] text-text-2">{option.note}</span>}
 						</li>
 					))}
