@@ -44,22 +44,22 @@
 		"fonts": 39
 	},
 	"/races/[year]/[round]/forecast": {
-		"js": 236,
+		"js": 237,
 		"css": 26,
 		"fonts": 39
 	},
 	"/races/[year]/[round]/laps": {
-		"js": 221,
+		"js": 222,
 		"css": 26,
 		"fonts": 39
 	},
 	"/races/[year]/[round]/replay": {
-		"js": 244,
+		"js": 245,
 		"css": 26,
 		"fonts": 39
 	},
 	"/races/[year]/[round]/strategy": {
-		"js": 245,
+		"js": 246,
 		"css": 26,
 		"fonts": 39
 	},
