@@ -8,6 +8,8 @@ import { cache } from 'react';
  */
 const BASE = process.env.API_URL_INTERNAL || process.env.NEXT_PUBLIC_API_URL;
 
+const SECRET = process.env.PROXY_SECRET;
+
 export const MINUTES = 60;
 
 // Whether the API failed to answer while this one page was being made.
@@ -33,7 +35,8 @@ export async function readApi(path, { revalidate = 5 * MINUTES, extra = false } 
 		const response = await fetch(BASE + path, {
 			next: { revalidate },
 			signal: AbortSignal.timeout(6000),
-			headers: { Accept: 'application/json' },
+			// The secret without a visitor tells the API this is us, making a page for everybody.
+			headers: { Accept: 'application/json', ...(SECRET && { 'x-proxy-secret': SECRET }) },
 		});
 		if (!response.ok) return response.status >= 500 || response.status === 429 ? missed() : null;
 		return (await response.json())?.data ?? null;
