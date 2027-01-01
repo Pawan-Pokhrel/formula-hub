@@ -27,6 +27,7 @@ export default async function Image({ params }) {
 			color={winner ? getTeamColor(winner.team_name, year) : RED}
 			winner={winner && getDriverName(winner.driver_name)}
 			date={new Date(race.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })}
-		/>
+		/>,
+		{ whole: !over || Boolean(winner) }
 	);
 }

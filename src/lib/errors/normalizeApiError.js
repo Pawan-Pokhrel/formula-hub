@@ -27,6 +27,7 @@ export function normalizeApiError(error) {
 	const detail = error.response.data?.detail ?? error.response.data?.message;
 	if (typeof detail === 'string' && detail.trim()) error.message = detail;
 	else if (error.kind === 'too-many') error.message = 'Too many requests. Wait a moment and try again.';
+	else if (Array.isArray(detail)) error.message = 'The server can’t use one of those values. Check them and try again.';
 	else if (error.kind === 'server') error.message = 'The server had a problem. Please try again in a moment.';
 	return error;
 }

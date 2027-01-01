@@ -2,16 +2,19 @@ import RaceBar from '@/components/race/RaceBar';
 import { RaceProvider } from '@/components/race/RaceProvider';
 import { replayUrl, versionUrl } from '@/lib/race/load';
 import { MINUTES, readApi } from '@/lib/server/data';
+import { CURRENT_SEASON } from '@/lib/teams';
 import { notFound } from 'next/navigation';
 import { preload } from 'react-dom';
 
 const FIRST_SEASON = 1950;
-const isNumber = (text) => /^\d{1,4}$/.test(text);
+const MOST_ROUNDS = 30;
+// Every address that is let through is kept as a page, so "04", 9999 and the like end here.
+const between = (text, low, high) => /^[1-9]\d{0,3}$/.test(text) && Number(text) >= low && Number(text) <= high;
 
 /** The race from the season's list. Its row is null when the list can't be read; no such race gives null. */
 async function findRace(params) {
 	const { year, round } = await params;
-	if (!isNumber(year) || !isNumber(round) || Number(year) < FIRST_SEASON) return null;
+	if (!between(year, FIRST_SEASON, CURRENT_SEASON + 1) || !between(round, 1, MOST_ROUNDS)) return null;
 	const races = await readApi(`/races/${year}`, { revalidate: MINUTES });
 	const row = races?.find((race) => race.round === Number(round));
 	if (races && !row) return null;

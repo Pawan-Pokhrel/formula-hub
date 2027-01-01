@@ -6,6 +6,8 @@
 import { SHOW_PHOTOS } from './images.js';
 
 export const CURRENT_SEASON = 2026;
+/** The season our photos of drivers and cars are from. It stays when CURRENT_SEASON moves on. */
+export const PHOTO_SEASON = 2026;
 
 export const NO_TEAM_COLOR = '#6B7280';
 

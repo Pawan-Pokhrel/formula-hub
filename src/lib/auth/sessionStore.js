@@ -1,3 +1,4 @@
+import { forget } from '@/lib/useStored';
 import { clearStoredToken, getStoredToken } from './tokenStorage';
 
 /**
@@ -60,6 +61,9 @@ export const sessionStore = {
 	/** Forgets what this browser remembers, without telling the open page. */
 	wipe() {
 		clearStoredToken();
+		// The next person at this computer starts afresh.
+		forget('fh-race');
+		forget('fh-home');
 		try {
 			localStorage.removeItem(USER_KEY);
 			localStorage.removeItem('formulahub.dashboard.preferences.v1');

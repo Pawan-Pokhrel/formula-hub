@@ -2,7 +2,7 @@ import YourCall from '@/components/yourcall/YourCall';
 import { Empty } from '@/components/ui/State';
 import PageShell from '@/components/ui/PageShell';
 import { WALLS, WALL_IDS } from '@/lib/race/yourCalls';
-import { MINUTES, readApi } from '@/lib/server/data';
+import { keepLastPage, MINUTES, readApi } from '@/lib/server/data';
 import { notFound } from 'next/navigation';
 
 export const generateStaticParams = () => WALL_IDS.map((id) => ({ id }));
@@ -20,6 +20,7 @@ export default async function Page({ params }) {
 	const { id } = await params;
 	if (!WALLS[id]) notFound();
 	const prepared = await readApi('/models/your-calls', { revalidate: 60 * MINUTES });
+	keepLastPage();
 	const call = prepared?.calls.find((one) => one.id === id);
 	if (!call) {
 		return (

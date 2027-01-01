@@ -10,7 +10,7 @@ import { Empty } from '@/components/ui/State';
 import { onBlack, teamVars, toRgb } from '@/lib/color';
 import { CURRENT_DRIVERS, getDriverBySlug } from '@/lib/drivers';
 import { headToHead, points } from '@/lib/season';
-import { readApi } from '@/lib/server/data';
+import { keepLastPage, readApi } from '@/lib/server/data';
 import { getDriverSeasons, getSeason } from '@/lib/server/story';
 import { byTeamOrder } from '@/lib/teamOrder';
 import { CURRENT_SEASON, getTeamColor, getTeamName } from '@/lib/teams';
@@ -111,6 +111,7 @@ export default async function DriverPage({ params }) {
 	const totals = standings?.find((candidate) => candidate.driver_code === driver.code);
 	const career = careers?.find((candidate) => candidate.driver_code === driver.code);
 	const seasons = career ? await getDriverSeasons(career.driver_id) : null;
+	keepLastPage();
 	const mate = row && findTeammate(row, story.drivers);
 	const mateDriver = mate && CURRENT_DRIVERS.find((candidate) => candidate.code === mate.code);
 	const entered = row?.rounds.some((item) => item.finish_text);

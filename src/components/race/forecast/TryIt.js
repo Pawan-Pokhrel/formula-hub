@@ -18,6 +18,9 @@ function start(race, car, next) {
 	};
 }
 
+/** The most seconds to the car ahead that the forecast takes. */
+const MAX_GAP = 120;
+
 /** The model with your own numbers. Only what changes its answer is asked. */
 export default function TryIt({ race, car, next, row }) {
 	const [form, setForm] = useState(() => start(race, car, next));
@@ -45,7 +48,7 @@ export default function TryIt({ race, car, next, row }) {
 				tyre_life: age,
 				lap_number: lap,
 				total_race_laps: race.totalLaps,
-				gap_to_ahead: row?.gapAhead ?? 0,
+				gap_to_ahead: Math.min(row?.gapAhead ?? 0, MAX_GAP),
 				...Object.fromEntries(laps.toReversed().map((time, i) => [`prev_lap_${i + 1}`, time])),
 			});
 			setState({ busy: false, time: answer.predicted_lap_time_sec, last: laps.at(-1) });

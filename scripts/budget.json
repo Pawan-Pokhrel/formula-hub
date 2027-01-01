@@ -4,7 +4,7 @@
 		"largest": 66
 	},
 	"/": {
-		"js": 218,
+		"js": 219,
 		"css": 27,
 		"fonts": 39
 	},
@@ -49,12 +49,12 @@
 		"fonts": 39
 	},
 	"/races/[year]/[round]/laps": {
-		"js": 223,
+		"js": 224,
 		"css": 27,
 		"fonts": 39
 	},
 	"/races/[year]/[round]/replay": {
-		"js": 249,
+		"js": 250,
 		"css": 27,
 		"fonts": 39
 	},

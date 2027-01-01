@@ -12,7 +12,7 @@ async function scoreOf({ a, b, choice }) {
 	const { career, year, race } = choice;
 	if (career) {
 		const careers = await getCareers(a, b, choice);
-		if (!careers) return { score: ['', ''], label: 'Whole careers' };
+		if (!careers) return { score: ['', ''], label: 'Whole careers', whole: false };
 		const field = careers.some((row) => row.world_championships) ? 'world_championships' : 'career_wins';
 		return { score: careers.map((row) => row[field]), label: field === 'career_wins' ? 'Wins in their careers' : 'World titles' };
 	}
@@ -39,6 +39,6 @@ export async function GET(request) {
 		photo: !isTeam && row.face ? await picture(getDriverCardImage(row.code)) : null,
 		...(isTeam && { car: at >= CAR_PHOTOS_FROM ? await picture(getCarImage(row.name)) : null }),
 	});
-	const [left, right, { score, label }] = await Promise.all([side(a, year), side(b, yearB), scoreOf(data)]);
-	return shareImage(<CompareCard a={left} b={right} score={score} label={label} />);
+	const [left, right, { score, label, whole }] = await Promise.all([side(a, year), side(b, yearB), scoreOf(data)]);
+	return shareImage(<CompareCard a={left} b={right} score={score} label={label} />, { whole });
 }

@@ -20,6 +20,7 @@ export default async function Image({ params }) {
 			position={row?.position}
 			car={car}
 			pills={row?.position ? [`P${row.position} in ${CURRENT_SEASON}`, `${points(row.points)} points`] : [String(CURRENT_SEASON)]}
-		/>
+		/>,
+		{ whole: Boolean(story) }
 	);
 }

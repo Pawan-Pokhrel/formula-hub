@@ -12,7 +12,7 @@ import { Empty } from '@/components/ui/State';
 import { onBlack, teamVars, toRgb } from '@/lib/color';
 import { CURRENT_DRIVERS } from '@/lib/drivers';
 import { forTeam, points, yearSpans } from '@/lib/season';
-import { readApi } from '@/lib/server/data';
+import { keepLastPage, readApi } from '@/lib/server/data';
 import { getSeason, getTeamSeasons } from '@/lib/server/story';
 import { teamPlate } from '@/lib/teamPlate';
 import { CURRENT_SEASON, getTeam, getTeamBySlug, getTeamLogoPath, getTeams } from '@/lib/teams';
@@ -55,6 +55,7 @@ export default async function TeamPage({ params }) {
 		readApi(`/standings/drivers/career?year=${CURRENT_SEASON}`),
 		getTeamSeasons(team.id),
 	]);
+	keepLastPage();
 	const plate = teamPlate(team, story);
 	const row = story?.teams.find((candidate) => candidate.slug === team.slug);
 	const totals = compared?.constructors?.find((item) => getTeam(item.team_name)?.id === team.id);

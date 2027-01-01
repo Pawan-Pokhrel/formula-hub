@@ -23,7 +23,7 @@ export async function getResult(year, round) {
  */
 export async function getNextRace() {
 	const [brief, stored] = await Promise.all([
-		readApi('/schedule/current/weekend-brief'),
+		readApi('/schedule/current/weekend-brief', { extra: true }),
 		readApi('/schedule/current/next', { revalidate: 15 * MINUTES }),
 	]);
 	const event = brief?.event;
