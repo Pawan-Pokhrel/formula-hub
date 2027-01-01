@@ -1,21 +1,6 @@
-import { API_BASE } from './api/base.js';
 import { CURRENT_SEASON, getTeam } from './teams.js';
 
-/** Team ids from first to last in the real constructors' standings. Empty if they can't be had. */
-export async function fetchTeamOrder(season = CURRENT_SEASON) {
-	try {
-		const response = await fetch(
-			`${API_BASE}/standings/constructors/${season}`,
-			{ next: { revalidate: 300 }, signal: AbortSignal.timeout(10_000) }
-		);
-		if (!response.ok) return [];
-		const { data } = await response.json();
-		return teamOrderFrom(data, season);
-	} catch {
-		return [];
-	}
-}
-
+/** Team ids from first to last in the constructors’ standings. */
 export function teamOrderFrom(standings, season = CURRENT_SEASON) {
 	return (Array.isArray(standings) ? [...standings] : [])
 		.sort((a, b) => a.position - b.position)

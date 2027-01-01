@@ -3,6 +3,7 @@ import TeamCard from '@/components/teams/TeamCard';
 import Arrivals from '@/components/ui/Arrivals';
 import PageShell, { PageHeader, Section } from '@/components/ui/PageShell';
 import { toRgb } from '@/lib/color';
+import { keepLastPage } from '@/lib/server/data';
 import { getSeason } from '@/lib/server/story';
 import { teamPlate } from '@/lib/teamPlate';
 import { CURRENT_SEASON, getTeams } from '@/lib/teams';
@@ -16,6 +17,7 @@ export const revalidate = 300;
 
 export default async function TeamsPage() {
 	const story = await getSeason(CURRENT_SEASON);
+	keepLastPage();
 	const teams = getTeams()
 		.map((team) => teamPlate(team, story))
 		.sort((a, b) => (a.position ?? 99) - (b.position ?? 99));

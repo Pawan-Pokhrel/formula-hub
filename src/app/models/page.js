@@ -1,5 +1,5 @@
 import ModelsView from '@/components/models/ModelsView';
-import { MINUTES, readApi } from '@/lib/server/data';
+import { keepLastPage, MINUTES, readApi } from '@/lib/server/data';
 
 export const metadata = {
 	title: 'How often the models are right',
@@ -8,5 +8,7 @@ export const metadata = {
 };
 
 export default async function ModelsPage() {
-	return <ModelsView card={await readApi('/models/scorecard', { revalidate: 60 * MINUTES })} />;
+	const card = await readApi('/models/scorecard', { revalidate: 60 * MINUTES });
+	keepLastPage();
+	return <ModelsView card={card} />;
 }

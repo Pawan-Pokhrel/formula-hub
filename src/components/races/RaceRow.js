@@ -11,7 +11,7 @@ import { teamVars } from '@/lib/color';
 import { RACE_VIEWS, loginHref, raceHref } from '@/lib/nav';
 import { NO_POSITIONS, canPrepare, canWatch, resultTime } from '@/lib/races/find';
 import { shortRace } from '@/lib/season';
-import { CURRENT_SEASON } from '@/lib/teams';
+import { PHOTO_SEASON } from '@/lib/teams';
 import { useAuth } from '@/providers/AuthProvider';
 import { FaChevronDown, FaRegStar, FaStar, FaTrophy } from 'react-icons/fa';
 import { usePrepareRace } from './usePrepareRace';
@@ -33,7 +33,7 @@ const WHY = {
 
 /** Our photos are from this season; for any other the code does the work. */
 export function Face({ year, driver, size }) {
-	if (year === CURRENT_SEASON) return <Photo code={driver.code} color={driver.color} size={size} />;
+	if (year === PHOTO_SEASON) return <Photo code={driver.code} color={driver.color} size={size} />;
 	return (
 		<span aria-hidden className="driver-photo grid shrink-0 place-items-center rounded-xl font-hero font-black text-white" style={{ ...teamVars(driver.color), width: size, height: size, fontSize: Math.max(12, size * 0.29) }}>
 			{driver.code ?? driver.name.split(' ').at(-1).slice(0, 3).toUpperCase()}

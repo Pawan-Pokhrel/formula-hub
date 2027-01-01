@@ -3,7 +3,7 @@
 import { getDriverFace } from '@/lib/drivers';
 import { useMotion } from '@/lib/motion/motion';
 import { createPainter } from '@/lib/race/painter';
-import { CURRENT_SEASON } from '@/lib/teams';
+import { PHOTO_SEASON } from '@/lib/teams';
 import { useEffect, useRef, useState } from 'react';
 import { useRace } from '../RaceProvider';
 
@@ -23,7 +23,7 @@ export default function TrackMap({ battle, follow, insets }) {
 		const faces = {};
 		let made = null;
 		// Our photos are from 2026, and would put 2021's Hamilton in red.
-		for (const code of race.year === CURRENT_SEASON ? race.cars : []) {
+		for (const code of race.year === PHOTO_SEASON ? race.cars : []) {
 			const src = getDriverFace(code);
 			if (!src) continue;
 			faces[code] = Object.assign(new Image(), { src });

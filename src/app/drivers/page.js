@@ -1,5 +1,6 @@
 import DriversView from '@/components/drivers/DriversView';
 import { CURRENT_DRIVERS, getDrivers } from '@/lib/drivers';
+import { keepLastPage } from '@/lib/server/data';
 import { getSeason } from '@/lib/server/story';
 import { CURRENT_SEASON, getTeams } from '@/lib/teams';
 
@@ -14,6 +15,7 @@ const fromGrid = ({ slug, code, number, fullName, nationality, teamId, teamName,
 
 export default async function DriversPage() {
 	const story = await getSeason(CURRENT_SEASON);
+	keepLastPage();
 	const grid = new Map(CURRENT_DRIVERS.map((driver) => [driver.code, fromGrid(driver)]));
 	const known = new Map([...getDrivers(CURRENT_SEASON + 1), ...CURRENT_DRIVERS].map((driver) => [driver.code, driver]));
 	const drivers =

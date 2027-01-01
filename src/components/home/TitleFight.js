@@ -48,6 +48,7 @@ export default function TitleFight({ season, favourites, height = 340 }) {
 			};
 		});
 		const [first, next] = rows;
+		if (!first) return { series: [] }; // a season before its first race
 		return {
 			series: lines.sort((a, b) => Number(a.quiet) - Number(b.quiet)),
 			summary: `Points after every round of ${season.year}. ${first.name} has ${points(first.total)}${next ? `, ${next.name} ${points(next.total)}` : ''}.`,

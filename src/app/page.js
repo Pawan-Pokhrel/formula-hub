@@ -1,7 +1,7 @@
 import HomeView from '@/components/home/HomeView';
 import { CURRENT_DRIVERS } from '@/lib/drivers';
 import { points, shortRace } from '@/lib/season';
-import { readApi } from '@/lib/server/data';
+import { keepLastPage, readApi } from '@/lib/server/data';
 import { getNextRace, getRaces, getResult } from '@/lib/server/races';
 import { getShellData } from '@/lib/server/season';
 import { getSeason } from '@/lib/server/story';
@@ -53,8 +53,9 @@ export default async function HomePage() {
 		getLast(),
 		getNextRace(),
 		getShellData(),
-		readApi(`/schedule/news/latest?limit=${NEWS_KEPT}`),
+		readApi(`/schedule/news/latest?limit=${NEWS_KEPT}`, { extra: true }),
 	]);
+	keepLastPage();
 	const standing = new Map(story?.drivers.map((row) => [row.code, row]));
 	return (
 		<HomeView

@@ -91,16 +91,9 @@ const nextConfig = {
 		// Smaller than WebP; browsers without it still get WebP.
 		formats: ['image/avif', 'image/webp'],
 		remotePatterns: [
-			{
-				protocol: 'https',
-				hostname: '**.googleusercontent.com',
-				pathname: '/**',
-			},
-			{
-				protocol: 'https',
-				hostname: '**.formula1.com',
-				pathname: '/**',
-			},
+			// The news pictures, and nothing else: whatever fits here, anybody can have resized at our cost.
+			// Profile pictures are shown as they are. `search: ''` allows no "?", which would make each address new.
+			{ protocol: 'https', hostname: 'media.formula1.com', pathname: '/image/upload/**', search: '' },
 		],
 	},
 };

@@ -20,6 +20,8 @@ test('every failure gets a status, a kind and a readable message', () => {
 	assert.equal(server.kind, 'server');
 	assert.match(server.message, /server had a problem/);
 	assert.equal(normalizeApiError(failed({ status: 400, data: { detail: 'Email already registered' } })).message, 'Email already registered');
+	const badValue = normalizeApiError(failed({ status: 422, data: { detail: [{ loc: ['body', 'lap'], msg: 'too big' }] } }));
+	assert.match(badValue.message, /one of those values/);
 });
 
 test('a cancelled request is left alone', () => {

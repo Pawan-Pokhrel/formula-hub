@@ -18,6 +18,17 @@ function read(key, fallback) {
 	return value;
 }
 
+/** Back to the default, here and on this device. */
+export function forget(key) {
+	cache.delete(key);
+	try {
+		localStorage.removeItem(key);
+	} catch {
+		// Nothing was kept.
+	}
+	for (const tell of listeners) tell();
+}
+
 /** A small choice kept on this device: [value, set]. `fallback` must not be made anew each time. */
 export function useStored(key, fallback) {
 	const value = useSyncExternalStore(

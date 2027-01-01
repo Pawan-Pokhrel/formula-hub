@@ -43,8 +43,8 @@ export const circuitLine = once(async (path) => {
 	}
 });
 
-/** Turns a drawing into the picture other sites show beside a link. */
-export async function shareImage(element) {
+/** Turns a drawing into the picture other sites show beside a link. Kept briefly when `whole` is false: something could not be read. */
+export async function shareImage(element, { whole = true } = {}) {
 	const [hero, script, text] = await Promise.all(['Sora-ExtraBold.ttf', 'Yellowtail-Regular.ttf', 'Poppins-SemiBold.ttf'].map(font));
 	const drawn = new ImageResponse(element, {
 		...SIZE,
@@ -57,6 +57,6 @@ export async function shareImage(element) {
 	// As PNG a picture with a photo is about 600 KB, more than some chat apps accept.
 	const jpeg = await sharp(await drawn.arrayBuffer()).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
 	return new Response(jpeg, {
-		headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': `public, max-age=3600, s-maxage=${DAY}, stale-while-revalidate=${7 * DAY}` },
+		headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': whole ? `public, max-age=3600, s-maxage=${DAY}, stale-while-revalidate=${7 * DAY}` : 'public, max-age=60' },
 	});
 }

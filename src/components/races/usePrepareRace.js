@@ -11,7 +11,12 @@ export function usePrepareRace({ year, round, state }, onReady) {
 
 	useEffect(() => {
 		if (!job.busy) return undefined;
-		const timer = setInterval(async () => {
+		let timer;
+		let over = false;
+		const next = () => {
+			if (!over) timer = setTimeout(ask, ASK_EVERY_MS);
+		};
+		async function ask() {
 			try {
 				const now = await getGenerationStatus(year, round).catch(async (error) => {
 					if (error.status !== 401) throw error;
@@ -19,16 +24,24 @@ export function usePrepareRace({ year, round, state }, onReady) {
 					const { replayUrl } = await import('@/lib/race/load');
 					return { status: (await fetch(replayUrl(year, round), { cache: 'no-store' })).ok ? 'ready' : 'generating' };
 				});
+				if (over) return;
 				if (now.status === 'ready') {
 					setJob({ busy: false });
 					onReady();
 				} else if (now.status === 'error') setJob({ busy: false, error: new Error(now.message || 'This race could not be prepared.') });
 				else setJob((before) => (before.message === now.message ? before : { ...before, message: now.message }));
-			} catch {
-				// The next question may be answered again.
+			} catch (error) {
+				if (over) return;
+				// A clear no stays one. Anything else may be answered the next time.
+				if (error.status >= 400 && error.status < 500 && error.status !== 429) return setJob({ busy: false, error });
 			}
-		}, ASK_EVERY_MS);
-		return () => clearInterval(timer);
+			next();
+		}
+		next();
+		return () => {
+			over = true;
+			clearTimeout(timer);
+		};
 	}, [job.busy, year, round, onReady]);
 
 	const [seconds, setSeconds] = useState(0);

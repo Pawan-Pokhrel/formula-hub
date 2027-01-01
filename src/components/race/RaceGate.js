@@ -10,7 +10,7 @@ import { usePathname } from 'next/navigation';
 import { usePrepareRace } from '../races/usePrepareRace';
 import { useRace } from './RaceProvider';
 
-const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 function Middle({ children }) {
 	return <div className="grid flex-1 place-items-center px-4 py-16">{children}</div>;
